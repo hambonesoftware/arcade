@@ -8,6 +8,25 @@
  */
 const PROJECTS = [
   {
+    "id": "burpman",
+    "repo": "arcade",
+    "url": "https://hambonesoftware.github.io/arcade/games/burp-man/",
+    "sourcePath": "/tree/main/burp-man",
+    "title": "Burp Man: Trouble on Toot Street",
+    "category": "Arcade",
+    "type": "3D superhero comedy",
+    "description": "Collect soda, unleash charged burps, send props tumbling, and defeat Officer No-Fun in a colorful neighborhood with smooth animated characters.",
+    "emoji": "🦸",
+    "sideEmoji": "🥤",
+    "colors": [
+      "#329e9e",
+      "#294b68",
+      "#fce66e"
+    ],
+    "playable": true,
+    "featured": true
+  },
+  {
     "id": "critterrescue",
     "repo": "arcade",
     "url": "https://hambonesoftware.github.io/arcade/games/critter-rescue/pocket/",

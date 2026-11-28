@@ -2,7 +2,7 @@
 'use strict';
 
 const SCOPE = self.registration.scope;
-const SHELL_CACHE = 'hambone-shell-v4';
+const SHELL_CACHE = 'hambone-shell-v5';
 const GAME_PREFIX = 'hambone-game-v1-';
 const INDEX_URL = new URL('game-packages.json', SCOPE).href;
 const CORE_FILES = [

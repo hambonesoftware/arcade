@@ -130,12 +130,15 @@ jobs:
           node --check _site/offline-return.js
           python -m json.tool _site/game-packages.json >/dev/null
           du -sh _site
-          test "$(python -c 'import json; print(len(json.load(open("_site/game-packages.json"))["games"]))')" = 20
+          test "$(python -c 'import json; print(len(json.load(open("_site/game-packages.json"))["games"]))')" = 21
 
       - name: Install headless Chromium for offline mobile checks
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1
           npx playwright install --with-deps chromium --only-shell
+
+      - name: Play Burp Man from start to victory in Chromium
+        run: node tests/burp-man-browser.test.mjs
 
       - name: Verify download, open, update and remove in an offline PWA
         run: node tests/offline-browser.test.mjs

@@ -189,11 +189,13 @@ def prepare() -> None:
     package_mechanical_world()
     package_sunward()
     copy_dir(ROOT / "critter-rescue", GAMES / "critter-rescue")
+    copy_dir(ROOT / "burp-man", GAMES / "burp-man")
 
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
 
 
 SPECS = {
+    "burpman": (None, "games/burp-man/", "games/burp-man/index.html"),
     "critterrescue": (None, "games/critter-rescue/", "games/critter-rescue/pocket/index.html"),
     "garage": ("garage-pages", "games/garage-gauntlet/", "games/garage-gauntlet/index.html"),
     "trashrac": ("trash-rac-pages", "games/trash-rac-unity/", "games/trash-rac-unity/index.html"),
@@ -214,6 +216,7 @@ SPECS = {
 }
 
 GAME_ENTRIES = {
+    "burpman": ("burpman", "games/burp-man/index.html"),
     "critterrescue": ("critterrescue", "games/critter-rescue/pocket/index.html"),
     "willowbend": ("willowbend", "games/willowbend/index.html"),
     "trashpanda": ("trashpanda", "games/trash-panda-heist/index.html"),
