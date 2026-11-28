@@ -1,0 +1,43 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+const port=8767,server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'}),base='http://127.0.0.1:'+port+'/critter-rescue/market/';
+let browser;
+try {
+ await mkdir('test-results/market',{recursive:true});
+ for(let i=0;i<50;i++){try{if((await fetch(base)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+ browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ for(const [name,width,height,touch] of [['desktop',1440,900,false],['iphone',390,844,true],['ipad',820,1180,true]]){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base);await page.locator('#begin').click({timeout:30000});
+  await page.waitForFunction(()=>window.marketState()?.started);
+  await page.locator('#zoomIn').click();assert.ok(await page.evaluate(()=>marketState().camera.zoom>1));
+  await page.locator('#orbitRight').click();assert.ok(await page.evaluate(()=>marketState().camera.yaw>0));
+  await page.locator('#camera').click();await page.locator('#camera').click();
+  await page.waitForTimeout(600);
+  const box=await page.locator('#world').boundingBox(),x=box.x+box.width*.48,y=box.y+box.height*.5;
+  if(touch){const c=await page.context().newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-20,y,id:1},{x:x+20,y,id:2}]});await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-50,y:y+12,id:1},{x:x+50,y:y+12,id:2}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();assert.ok(await page.evaluate(()=>marketState().camera.zoom>1));}else{await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+70,y+25,{steps:5});await page.mouse.up();assert.ok(await page.evaluate(()=>marketState().camera.pan.some(v=>Math.abs(v)>.1)));}
+  await page.locator('#camera').click();await page.locator('#camera').click();await page.waitForTimeout(700);
+  const machine=page.locator('[data-machine="water"]');await machine.click({timeout:15000});
+  await page.waitForFunction(()=>marketState().study?.step==='observe'&&marketState().job?.phase==='study',{},{timeout:30000});
+  await page.screenshot({path:'test-results/market/'+name+'-observe.png'});
+  for(let i=0;i<2;i++){await page.locator('#operate').click();await page.waitForFunction(()=>!marketState().study.busy);}
+  assert.equal(await page.evaluate(()=>marketState().study.step),'remove');
+  const part=n=>page.locator('#studyPanel [data-part="'+n+'"]');
+  await part('Axle').click();assert.equal(await page.evaluate(()=>marketState().study.removed.length),0);
+  for(const n of ['Gear','Paddle wheel','Axle','Support frame']){await part(n).click();await page.waitForFunction(()=>!marketState().study.busy);}
+  assert.equal(await page.evaluate(()=>marketState().study.step),'test');
+  await page.screenshot({path:'test-results/market/'+name+'-disassembled.png'});
+  for(const n of ['Gear','Paddle wheel','Axle','Support frame']){await part(n).click();await page.waitForFunction(()=>!marketState().study.busy);}
+  for(const n of ['Support frame','Axle','Paddle wheel','Gear']){await part(n).click();await page.waitForFunction(()=>!marketState().study.busy);}
+  assert.equal(await page.evaluate(()=>marketState().study.step),'verify');assert.equal(await page.evaluate(()=>marketState().known.length),0);
+  for(let i=0;i<2;i++){await page.locator('#operate').click();await page.waitForFunction(()=>!marketState().study?.busy);}
+  assert.equal(await page.evaluate(()=>marketState().known.length),4);
+  assert.ok(await page.evaluate(()=>marketState().studied.includes('water')));
+  await page.waitForTimeout(1600);await page.locator('#library').click();assert.match(await page.locator('#modalBody').textContent(),/4 \/ 16/);await page.locator('#close').click();
+  await page.locator('#restart').click();assert.equal(await page.evaluate(()=>marketState().studied.length),0);assert.equal(await page.evaluate(()=>marketState().known.length),4);
+  assert.deepEqual(errors,[],name+' browser exceptions');console.log('PASS '+name);await page.close();
+ }
+}finally{await browser?.close();server.kill();}
