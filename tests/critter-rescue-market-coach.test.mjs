@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../critter-rescue/market/index.html',import.met
 const source=html.match(/<script>'use strict';([\s\S]*?)<\/script>/)[1];
 function boot(storage=new Map()){
  const script=source.slice(0,source.indexOf("try{bootMarket();}"))+"bootMarket(true);";
- const instrumented=script.replace("// Expose read-only diagnostic state for browser regression tests.", "window.test={examine:id=>examine(stalls.find(s=>s.id===id)),tick,operateStudy,choosePart,coachAction,beginDirect,moveDirect,endDirect,handleInfo,getDirect:()=>directGesture,setAssistHeld,visitHome,homeKeepsakes,openJournal,twoBone,localPoint,trs,qbetween,machineParts,studyPose,openBuild,chooseBuilder:id=>{chosenBuilder=id},setBuildSelection:()=>{for(const slot of slots)buildSelection[slot.id]=slot.answer},studyExpected:()=>studyExpected(job),getJob:()=>job,updateCamera,stalls,heavyParts,crew};");
+ const instrumented=script.replace("// Expose read-only diagnostic state for browser regression tests.", "window.test={examine:id=>examine(stalls.find(s=>s.id===id)),tick,operateStudy,choosePart,coachAction,beginDirect,moveDirect,endDirect,handleInfo,getDirect:()=>directGesture,setAssistHeld,visitHome,homeKeepsakes,openJournal,startCross,mara,twoBone,localPoint,trs,qbetween,machineParts,studyPose,openBuild,chooseBuilder:id=>{chosenBuilder=id},setBuildSelection:()=>{for(const slot of slots)buildSelection[slot.id]=slot.answer},studyExpected:()=>studyExpected(job),getJob:()=>job,updateCamera,stalls,heavyParts,crew};");
  const nodes=new Map(),noop=()=>{},make=()=>({hidden:false,style:{},dataset:{},classList:{toggle:noop},setAttribute:noop,append:noop,querySelector:()=>make(),querySelectorAll:()=>[],getBoundingClientRect:()=>({width:390,height:844}),getContext:()=>({}),addEventListener:noop,replaceChildren:noop,offsetHeight:200});
  const document={getElementById:id=>{if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)},createElement:make,body:make(),querySelectorAll:()=>[]};
  document.getElementById("modal").hidden=true;const window={},localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
@@ -40,7 +40,7 @@ test('all four machines require real coach decisions and complete mechanical dis
  assert.equal(state().known.length,16);assert.equal(state().team.memories.filter(e=>e.kind==='machine').length,4);assert.ok(state().team.assists>=8);t.visitHome();assert.ok(state().team.home);assert.ok(t.homeKeepsakes().length>0);
  t.openBuild();assert.ok(document.getElementById('modalBody').innerHTML.includes('data-builder'));
  t.setBuildSelection();document.getElementById('assemble').onclick();assert.equal(state().job,null);
- t.chooseBuilder(3);document.getElementById('assemble').onclick();assert.equal(state().job.builder,3);advance(350);assert.equal(state().built,true);
+ t.chooseBuilder(3);document.getElementById('assemble').onclick();assert.equal(state().job.builder,3);advance(350);assert.equal(state().built,true);advance(40);t.startCross();advance(500);assert.equal(state().won,true);assert.ok(state().team.memories.some(e=>e.kind==='victory'));assert.ok(t.mara.p[2]>-7);assert.ok(document.getElementById('modalBody').innerHTML.includes('Mara the baker'));
 });
 
 test('direct operation is interactive and cancellation never commits a discovery',()=>{
