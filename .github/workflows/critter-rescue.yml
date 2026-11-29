@@ -27,8 +27,6 @@ jobs:
         run: node tests/critter-rescue-browser.mjs
       - name: Test Pocket Puzzles direct touch mechanics
         run: node tests/critter-rescue-pocket-browser.mjs
-      - name: Test Market of Makers interaction and camera
-        run: node tests/critter-rescue-market-browser.mjs
       - name: Upload actual gameplay captures
         if: always()
         uses: actions/upload-artifact@v4
@@ -37,5 +35,29 @@ jobs:
           path: |
             test-results/critter-rescue/
             test-results/critter-rescue-pocket/
-            test-results/market/
+          if-no-files-found: warn
+
+  market:
+    name: Little Engineers coach and cinematic camera playback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Coach simulation and camera regression
+        run: node --test tests/critter-rescue-market-coach.test.mjs
+      - name: Install headless Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium --only-shell
+      - name: Actual coach playback on desktop, iPhone and iPad
+        run: node tests/critter-rescue-market-browser.mjs
+      - name: Upload actual examination screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-coach-gameplay
+          path: test-results/market/
           if-no-files-found: warn
