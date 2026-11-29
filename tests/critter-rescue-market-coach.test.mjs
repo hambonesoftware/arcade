@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../critter-rescue/market/index.html',import.met
 const source=html.match(/<script>'use strict';([\s\S]*?)<\/script>/)[1];
 function boot(){
  const script=source.slice(0,source.indexOf("try{bootMarket();}"))+"bootMarket(true);";
- const instrumented=script.replace("// Expose read-only diagnostic state for browser regression tests.", "window.test={examine:id=>examine(stalls.find(s=>s.id===id)),tick,operateStudy,choosePart,coachAction,openBuild,chooseBuilder:id=>{chosenBuilder=id},setBuildSelection:()=>{for(const slot of slots)buildSelection[slot.id]=slot.answer},studyExpected:()=>studyExpected(job),getJob:()=>job,updateCamera,stalls,heavyParts,crew};");
+ const instrumented=script.replace("// Expose read-only diagnostic state for browser regression tests.", "window.test={examine:id=>examine(stalls.find(s=>s.id===id)),tick,operateStudy,choosePart,coachAction,beginDirect,moveDirect,endDirect,handleInfo,getDirect:()=>directGesture,openBuild,chooseBuilder:id=>{chosenBuilder=id},setBuildSelection:()=>{for(const slot of slots)buildSelection[slot.id]=slot.answer},studyExpected:()=>studyExpected(job),getJob:()=>job,updateCamera,stalls,heavyParts,crew};");
  const nodes=new Map(),noop=()=>{},make=()=>({hidden:false,style:{},dataset:{},classList:{toggle:noop},setAttribute:noop,append:noop,querySelector:()=>make(),querySelectorAll:()=>[],getBoundingClientRect:()=>({width:390,height:844}),getContext:()=>({}),addEventListener:noop,replaceChildren:noop,offsetHeight:200});
  const document={getElementById:id=>{if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)},createElement:make,body:make(),querySelectorAll:()=>[]};
  document.getElementById("modal").hidden=true;const window={},localStorage={getItem:()=>null,setItem:noop};
@@ -41,4 +41,16 @@ test('all four machines require real coach decisions and complete mechanical dis
  t.openBuild();assert.ok(document.getElementById('modalBody').innerHTML.includes('data-builder'));
  t.setBuildSelection();document.getElementById('assemble').onclick();assert.equal(state().job,null);
  t.chooseBuilder(3);document.getElementById('assemble').onclick();assert.equal(state().job.builder,3);advance(350);assert.equal(state().built,true);
+});
+
+test('direct operation is interactive and cancellation never commits a discovery',()=>{
+ const {t,state,advance}=boot();t.examine('water');advance(300);
+ assert.equal(t.handleInfo().kind,'turn');assert.ok(t.beginDirect(120,160,1));t.moveDirect(190,160);assert.equal(state().study.direct.progress,1);t.endDirect(true);
+ assert.equal(state().study.busy,false);assert.equal(state().study.turns,0);
+ assert.ok(t.beginDirect(120,160,2));t.moveDirect(200,160);t.endDirect();
+ assert.equal(state().study.motion,'operate');advance(70);
+ assert.equal(state().study.turns,1);t.operateStudy();advance(70);
+ t.choosePart('Gear');t.coachAction();advance(60);assert.equal(t.handleInfo().kind,'remove');
+ assert.ok(t.beginDirect(120,160,3));t.endDirect(true);assert.equal(state().study.removed.length,0);
+ assert.ok(t.beginDirect(120,160,4));let d=t.getDirect();if(Math.hypot(d.dx,d.dy)<30)t.moveDirect(200,160);else t.moveDirect(120+d.dx,160+d.dy);t.endDirect();assert.equal(state().study.motion,'remove');advance(95);assert.ok(state().study.removed.includes('Gear'));
 });
