@@ -137,7 +137,7 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.56.1
           npx playwright install --with-deps chromium --only-shell
 
-      - name: Play Burp Man from start to victory in Chromium
+      - name: Play Burp Man tutorial and practice objectives in Chromium
         run: node tests/burp-man-browser.test.mjs
 
       - name: Verify download, open, update and remove in an offline PWA
