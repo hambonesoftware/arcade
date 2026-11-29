@@ -1,0 +1,42 @@
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+
+const html=readFileSync(new URL('../critter-rescue/market/index.html',import.meta.url),'utf8');
+const source=html.match(/<script>'use strict';([\s\S]*?)<\/script>/)[1];
+function boot(){
+ const script=source.slice(0,source.indexOf("try{bootMarket();}"))+"bootMarket(true);";
+ const instrumented=script.replace("// Expose read-only diagnostic state for browser regression tests.", "window.test={examine:id=>examine(stalls.find(s=>s.id===id)),tick,operateStudy,choosePart,coachAction,selectWorker,studyExpected:()=>studyExpected(job),getJob:()=>job,updateCamera,stalls,heavyParts,crew};");
+ const nodes=new Map(),noop=()=>{},make=()=>({hidden:false,style:{},dataset:{},classList:{toggle:noop},setAttribute:noop,append:noop,querySelector:()=>make(),querySelectorAll:()=>[],getBoundingClientRect:()=>({width:390,height:844}),getContext:()=>({}),addEventListener:noop,replaceChildren:noop,offsetHeight:200});
+ const document={getElementById:id=>{if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)},createElement:make,body:make()};
+ document.getElementById("modal").hidden=true;const window={},localStorage={getItem:()=>null,setItem:noop};
+ new Function("document","window","localStorage","ResizeObserver","requestAnimationFrame","devicePixelRatio","MODEL_DATA",instrumented)(document,window,localStorage,class{observe(){}},noop,1,[]);
+ document.getElementById("begin").onclick();
+ const t=window.test,state=window.marketState,advance=n=>{for(let i=0;i<n;i++){t.tick(.05);t.updateCamera(.05);}};
+ return {t,state,advance,document};
+}
+test('all four machines require real coach decisions and complete mechanical discovery',()=>{
+ const {t,state,advance,document}=boot();
+ for(const st of t.stalls){
+  t.examine(st.id);advance(300);assert.equal(state().study.step,'observe');
+  t.selectWorker(2);
+  for(let i=0;i<2;i++){t.operateStudy();assert.equal(t.getJob().motion.worker,2);advance(70);}
+  assert.equal(state().study.step,'remove');
+  t.choosePart(st.parts.find(n=>n!==t.studyExpected()));t.coachAction();assert.equal(state().study.busy,false);
+  while(state().study.step==='remove'){
+   const n=t.studyExpected();t.selectWorker(1);t.choosePart(n);assert.equal(state().study.busy,false);
+   t.coachAction();assert.equal(t.getJob().motion.type,'inspect');advance(60);assert.ok(state().study.inspected.includes(n));
+   if(t.heavyParts.has(n)){t.coachAction();assert.equal(state().study.busy,false);document.getElementById("chooseHelper").onclick();t.selectWorker(3);assert.equal(state().study.helper,3);}
+   t.coachAction();assert.equal(t.getJob().motion.worker,1);advance(58);
+   assert.equal(state().camera.shot,'FOLLOWING THE LOAD');assert.ok(state().camera.target.every(Number.isFinite));
+   if(t.heavyParts.has(n)){assert.equal(state().crew[1].clip,'Carry');assert.equal(state().crew[3].clip,'Carry');}
+   advance(38);assert.ok(state().study.removed.includes(n));
+  }
+  for(const n of st.parts){t.choosePart(n);t.coachAction();advance(60);}
+  assert.equal(state().study.step,'install');
+  while(state().study.step==='install'){const n=t.studyExpected();t.choosePart(n);if(t.heavyParts.has(n)){document.getElementById("chooseHelper").onclick();t.selectWorker(3);}t.coachAction();advance(95);}
+  assert.equal(state().study.step,'verify');assert.ok(!state().studied.includes(st.id));
+  for(let i=0;i<2;i++){t.operateStudy();advance(70);}advance(35);assert.ok(state().studied.includes(st.id));
+ }
+ assert.equal(state().known.length,16);
+});
