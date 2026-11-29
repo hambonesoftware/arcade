@@ -23,29 +23,28 @@ try {
   const machine=page.locator('[data-machine="water"]');await machine.click({timeout:15000});
   await page.waitForFunction(()=>marketState().study?.step==='observe'&&marketState().job?.phase==='study',{},{timeout:30000});
   await page.screenshot({path:'test-results/market/'+name+'-observe.png'});
-  const worker=id=>page.locator('#studyPanel [data-crew="'+id+'"]');
+  assert.equal(await page.locator('#studyPanel [data-crew]').count(),0);
+  assert.equal(await page.locator('#studyPanel .team-status span').count(),4);
   const part=n=>page.locator('#studyPanel [data-part="'+n+'"]');
   const act=()=>page.locator('#coachAction');
   const idle=()=>page.waitForFunction(()=>!marketState().study?.busy,{},{timeout:30000});
-  await worker(2).click();assert.equal(await page.evaluate(()=>marketState().study.worker),2);
   for(let i=0;i<2;i++){await page.locator('#operate').click();await idle();}
   assert.equal(await page.evaluate(()=>marketState().study.step),'remove');
   await part('Axle').click();assert.ok(await act().isDisabled());
   assert.equal(await page.evaluate(()=>marketState().study.removed.length),0);
-  await worker(1).click();
   for(const n of ['Gear','Paddle wheel','Axle','Support frame']){
    await part(n).click();assert.equal(await page.evaluate(()=>marketState().study.busy),false);
    await act().click();assert.equal(await page.evaluate(()=>marketState().study.motion),'inspect');await idle();
    assert.ok(await page.evaluate(n=>marketState().study.inspected.includes(n),n));
-   if(['Paddle wheel','Support frame'].includes(n)){assert.ok(await act().isDisabled());await page.locator('#chooseHelper').click();await worker(3).click();assert.equal(await page.evaluate(()=>marketState().study.helper),3);}
+   assert.equal(await page.evaluate(()=>marketState().study.participants.length),4);assert.ok(await act().isEnabled());assert.equal(await page.locator('#chooseHelper').count(),0);
    await act().click();
-   if(n==='Paddle wheel'){await page.waitForFunction(()=>marketState().camera.shot==='FOLLOWING THE LOAD',{},{timeout:30000});const state=await page.evaluate(()=>marketState());assert.equal(state.study.worker,1);assert.equal(state.study.helper,3);assert.equal(state.crew[1].clip,'Carry');assert.equal(state.crew[3].clip,'Carry');await page.screenshot({path:'test-results/market/'+name+'-team-carry.png'});}
+   if(n==='Paddle wheel'){await page.waitForFunction(()=>marketState().camera.shot==='FOLLOWING THE LOAD',{},{timeout:30000});const state=await page.evaluate(()=>marketState());assert.notEqual(state.study.worker,state.study.helper);assert.equal(state.crew[state.study.worker].clip,'Carry');assert.equal(state.crew[state.study.helper].clip,'Carry');await page.screenshot({path:'test-results/market/'+name+'-team-carry.png'});}
    await idle();
   }
   assert.equal(await page.evaluate(()=>marketState().study.step),'test');
   await page.screenshot({path:'test-results/market/'+name+'-disassembled.png'});
   for(const n of ['Gear','Paddle wheel','Axle','Support frame']){await part(n).click();await act().click();await idle();}
-  for(const n of ['Support frame','Axle','Paddle wheel','Gear']){await part(n).click();if(['Paddle wheel','Support frame'].includes(n)){await page.locator('#chooseHelper').click();await worker(3).click();}await act().click();await idle();}
+  for(const n of ['Support frame','Axle','Paddle wheel','Gear']){await part(n).click();await act().click();await idle();}
   assert.equal(await page.evaluate(()=>marketState().study.step),'verify');assert.equal(await page.evaluate(()=>marketState().known.length),0);
   for(let i=0;i<2;i++){await page.locator('#operate').click();await idle();}
   assert.equal(await page.evaluate(()=>marketState().known.length),4);
