@@ -46,6 +46,30 @@ try {
   assert.equal(await page.locator('#overlay').isHidden(), true);
   assert.equal(await page.locator('#bossHUD').isVisible(), true);
   assert.equal(await page.locator('canvas').first().isVisible(), true);
+  // Keep the combat exclusion while checking the HUD at phone sizes.
+  for (const viewport of [{width:390,height:700},{width:320,height:568},{width:700,height:360}]) {
+    await page.setViewportSize(viewport);
+    const ids=['#hud','#mission','#map','#bossHUD','#stick','#jump','#burp'];
+    const boxes=await Promise.all(ids.map(id=>page.locator(id).boundingBox()));
+    for(let i=0;i<boxes.length;i++){
+      const b=boxes[i];assert.ok(b && b.x>=0 && b.y>=0 && b.x+b.width<=viewport.width+1 && b.y+b.height<=viewport.height+1,'HUD outside viewport: '+ids[i]);
+      for(let j=0;j<i;j++){const a=boxes[j];assert.ok(!(a.x<b.x+b.width && b.x<a.x+a.width && a.y<b.y+b.height && b.y<a.y+a.height),'HUD overlap: '+ids[j]+' / '+ids[i]);}
+    }
+    await page.locator('#menuToggle').click();
+    assert.equal(await page.locator('#pauseMenu').isVisible(),true);
+    assert.equal(await page.locator('#hamboneReturn').isVisible(),true);
+    const paused=await state();
+    await page.keyboard.down('w');await page.waitForTimeout(150);await page.keyboard.up('w');
+    assert.deepEqual((await state()).position,paused.position,'Pause must freeze movement');
+    await page.locator('#inspect').click();
+    assert.equal(await page.locator('#exitInspect').isVisible(),true);
+    await page.locator('#exitInspect').click();
+    assert.equal(await page.locator('#controls').isVisible(),true);
+    await page.locator('#menuToggle').click();
+    await page.locator('#resume').click();
+    assert.equal(await page.locator('#pauseMenu').isHidden(),true);
+    console.log('PASS: HUD layout and pause/hero controls '+viewport.width+'x'+viewport.height);
+  }
   assert.deepEqual(errors, []);
   console.log('PASS: boss encounter loaded; combat and victory intentionally out of scope; no uncaught page errors');
 } finally {
