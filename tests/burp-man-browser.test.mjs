@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (!['/arcade/games/burp-man/index.html', '/arcade/offline-return.js'].includes(path)) {
+    if (!['/arcade/games/burp-man/index.html', '/arcade/offline-return.js', '/arcade/games/burp-man/campaign.js'].includes(path)) {
       res.writeHead(404); res.end(); return;
     }
     const body = await readFile(new URL('../_site/' + path.slice('/arcade/'.length), import.meta.url));
@@ -69,6 +69,26 @@ try {
     await page.locator('#resume').click();
     assert.equal(await page.locator('#pauseMenu').isHidden(),true);
     console.log('PASS: HUD layout and pause/hero controls '+viewport.width+'x'+viewport.height);
+  }
+  // Campaign menu uses real persisted progress; verify the fresh profile cannot skip levels.
+  await page.locator('#menuToggle').click();
+  await page.locator('#selectPause').click();
+  assert.equal(await page.locator('#levelList button').count(),10);
+  assert.equal(await page.locator('#levelList button:disabled').count(),9);
+  await page.locator('#levelClose').click();
+  await page.locator('#resume').click();
+  // Fixture represents a previously completed campaign, not a gameplay bypass.
+  await page.evaluate(()=>{const completed={};for(let i=1;i<10;i++)completed[i]={score:100};localStorage.setItem('hambone-burpman-campaign-v1',JSON.stringify({completed}));});
+  for(let n=2;n<=10;n++){
+    await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/games/burp-man/index.html?level='+n);
+    await wait(()=>window.__burpReady===true);
+    assert.equal((await state()).level,n);
+    await page.locator('#start').click();
+    await page.keyboard.down('w');
+    await wait(()=>window.__levelState.collected>=1);
+    await page.keyboard.up('w');
+    assert.equal((await state()).started,true);
+    console.log('PASS: episode '+n+' loads and accepts movement and pickup input');
   }
   assert.deepEqual(errors, []);
   console.log('PASS: boss encounter loaded; combat and victory intentionally out of scope; no uncaught page errors');

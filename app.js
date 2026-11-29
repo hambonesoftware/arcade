@@ -15,7 +15,7 @@ const PROJECTS = [
     "title": "Burp Man: Trouble on Toot Street",
     "category": "Arcade",
     "type": "3D superhero comedy",
-    "description": "Collect soda, unleash charged burps, send props tumbling, and defeat Officer No-Fun in a colorful neighborhood with smooth animated characters.",
+    "description": "Play a ten-episode 3D superhero campaign: collect Fizz, unleash charged burps, tackle distinct neighborhood challenges, defeat bosses and unlock new districts.",
     "emoji": "🦸",
     "sideEmoji": "🥤",
     "colors": [
