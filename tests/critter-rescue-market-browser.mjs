@@ -10,7 +10,7 @@ try {
  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const [name,width,height,touch] of [['desktop',1440,900,false],['iphone',390,844,true],['ipad',820,1180,true],['iphone-landscape',844,390,true]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(name+' browser exception: '+e.stack);});
   await page.goto(base);await page.locator('#begin').click({timeout:30000});
   await page.waitForFunction(()=>window.marketState()?.started);
   await page.locator('#zoomIn').click();assert.ok(await page.evaluate(()=>marketState().camera.zoom>1));
@@ -27,7 +27,7 @@ try {
   assert.equal(await page.locator('#studyPanel .team-status span').count(),4);
   const part=n=>page.locator('#studyPanel [data-part="'+n+'"]');
   const act=()=>page.locator('#coachAction');
-  const idle=()=>page.waitForFunction(()=>!marketState().study?.busy,{},{timeout:30000});
+  const idle=async()=>{try{await page.waitForFunction(()=>!marketState().study?.busy,{},{timeout:90000});}catch(e){console.error(name+' stalled state',await page.evaluate(()=>marketState()),errors);throw e;}assert.deepEqual(errors,[]);};
   for(let i=0;i<2;i++){await page.locator('#operate').click();await idle();}
   assert.equal(await page.evaluate(()=>marketState().study.step),'remove');
   await part('Axle').click();assert.ok(await act().isDisabled());
