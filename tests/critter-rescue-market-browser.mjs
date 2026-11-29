@@ -2,11 +2,13 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
+import {request} from 'node:http';
 const port=8767,server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'}),base='http://127.0.0.1:'+port+'/critter-rescue/market/';
 let browser;
 try {
  await mkdir('test-results/market',{recursive:true});
- for(let i=0;i<50;i++){try{if((await fetch(base)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+ const reachable=()=>new Promise(resolve=>{const req=request(base,{method:'HEAD'},res=>{res.resume();resolve(res.statusCode===200);});req.on('error',()=>resolve(false));req.setTimeout(1000,()=>{req.destroy();resolve(false);});req.end();});
+ let ready=false;for(let i=0;i<50;i++){if(await reachable()){ready=true;break;}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,'local test server ready');
  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const [name,width,height,touch] of [['desktop',1440,900,false],['iphone',390,844,true],['ipad',820,1180,true],['iphone-landscape',844,390,true]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
@@ -28,7 +30,7 @@ try {
   const part=n=>page.locator('#studyPanel [data-part="'+n+'"]');
   const act=()=>page.locator('#coachAction');
   const idle=async()=>{try{await page.waitForFunction(()=>!marketState().study?.busy,{},{timeout:90000});}catch(e){console.error(name+' stalled state',await page.evaluate(()=>marketState()),errors);throw e;}assert.deepEqual(errors,[]);};
-  assert.equal(await page.evaluate(()=>marketState().edition),'living-workshop-v1');
+  assert.equal(await page.evaluate(()=>marketState().edition),'living-workshop-v2');
   await page.waitForTimeout(1000);
   const handle=page.locator('#directHandle');await handle.waitFor({state:'visible'});const hr=await handle.boundingBox(),hx=hr.x+hr.width/2,hy=hr.y+hr.height/2;
   if(touch){const c=await page.context().newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:hx,y:hy,id:1}]});await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:hx+(hx>width/2?-85:85),y:hy,id:1}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}else{await page.mouse.move(hx,hy);await page.mouse.down();await page.mouse.move(hx+(hx>width/2?-85:85),hy,{steps:6});await page.mouse.up();}
@@ -43,7 +45,7 @@ try {
    assert.ok(await page.evaluate(n=>marketState().study.inspected.includes(n),n));
    assert.equal(await page.evaluate(()=>marketState().study.participants.length),4);assert.ok(await act().isEnabled());assert.equal(await page.locator('#chooseHelper').count(),0);
    await act().click();
-   if(n==='Paddle wheel'){await page.waitForFunction(()=>marketState().camera.shot==='FOLLOWING THE LOAD',{},{timeout:30000});const state=await page.evaluate(()=>marketState());assert.notEqual(state.study.worker,state.study.helper);assert.equal(state.crew[state.study.worker].clip,'Carry');assert.equal(state.crew[state.study.helper].clip,'Carry');await page.screenshot({path:'test-results/market/'+name+'-team-carry.png'});}
+   if(n==='Paddle wheel'){await page.waitForFunction(()=>marketState().camera.shot==='FOLLOWING THE LOAD',{},{timeout:30000});const state=await page.evaluate(()=>marketState());assert.notEqual(state.study.worker,state.study.helper);assert.equal(state.crew[state.study.worker].clip,'Carry');assert.equal(state.crew[state.study.helper].clip,'Carry');assert.ok(state.crew[state.study.worker].contact?.hands.length===2);assert.ok(state.crew[state.study.helper].contact?.hands.length===2);if(!state.compatibility){assert.ok(state.crew[state.study.worker].gripErrors.every(Number.isFinite));assert.ok(state.crew[state.study.helper].gripErrors.every(Number.isFinite));}await page.screenshot({path:'test-results/market/'+name+'-team-carry.png'});}
    await idle();
   }
   assert.equal(await page.evaluate(()=>marketState().study.step),'test');
