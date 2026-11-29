@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../critter-rescue/market/index.html',import.met
 const source=html.match(/<script>'use strict';([\s\S]*?)<\/script>/)[1];
 function boot(){
  const script=source.slice(0,source.indexOf("try{bootMarket();}"))+"bootMarket(true);";
- const instrumented=script.replace("// Expose read-only diagnostic state for browser regression tests.", "window.test={examine:id=>examine(stalls.find(s=>s.id===id)),tick,operateStudy,choosePart,coachAction,beginDirect,moveDirect,endDirect,handleInfo,getDirect:()=>directGesture,openBuild,chooseBuilder:id=>{chosenBuilder=id},setBuildSelection:()=>{for(const slot of slots)buildSelection[slot.id]=slot.answer},studyExpected:()=>studyExpected(job),getJob:()=>job,updateCamera,stalls,heavyParts,crew};");
+ const instrumented=script.replace("// Expose read-only diagnostic state for browser regression tests.", "window.test={examine:id=>examine(stalls.find(s=>s.id===id)),tick,operateStudy,choosePart,coachAction,beginDirect,moveDirect,endDirect,handleInfo,getDirect:()=>directGesture,twoBone,localPoint,trs,qbetween,machineParts,studyPose,openBuild,chooseBuilder:id=>{chosenBuilder=id},setBuildSelection:()=>{for(const slot of slots)buildSelection[slot.id]=slot.answer},studyExpected:()=>studyExpected(job),getJob:()=>job,updateCamera,stalls,heavyParts,crew};");
  const nodes=new Map(),noop=()=>{},make=()=>({hidden:false,style:{},dataset:{},classList:{toggle:noop},setAttribute:noop,append:noop,querySelector:()=>make(),querySelectorAll:()=>[],getBoundingClientRect:()=>({width:390,height:844}),getContext:()=>({}),addEventListener:noop,replaceChildren:noop,offsetHeight:200});
  const document={getElementById:id=>{if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)},createElement:make,body:make(),querySelectorAll:()=>[]};
  document.getElementById("modal").hidden=true;const window={},localStorage={getItem:()=>null,setItem:noop};
@@ -53,4 +53,25 @@ test('direct operation is interactive and cancellation never commits a discovery
  t.choosePart('Gear');t.coachAction();advance(60);assert.equal(t.handleInfo().kind,'remove');
  assert.ok(t.beginDirect(120,160,3));t.endDirect(true);assert.equal(state().study.removed.length,0);
  assert.ok(t.beginDirect(120,160,4));let d=t.getDirect();if(Math.hypot(d.dx,d.dy)<30)t.moveDirect(200,160);else t.moveDirect(120+d.dx,160+d.dy);t.endDirect();assert.equal(state().study.motion,'remove');advance(95);assert.ok(state().study.removed.includes('Gear'));
+});
+
+test('two-bone arm solver preserves segment lengths and clamps unreachable targets',()=>{
+ const {t}=boot(),dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ for(let i=0;i<120;i++){const angle=i*.37,target=[.45*Math.cos(angle),.45*Math.sin(angle),i%2?.1:-.2],shoulder=[0,0,0],solution=t.twoBone(shoulder,target,.23,.24,[.5,.2,-.4]);
+ assert.ok(Math.abs(dist(shoulder,solution.elbow)-.23)<1e-6);
+ assert.ok(Math.abs(dist(solution.elbow,solution.hand)-.24)<1e-6);
+ assert.ok(solution.hand.every(Number.isFinite));assert.ok(solution.error>=0);}
+ const near=t.twoBone([0,0,0],[.16,.21,.12],.23,.24,[.4,.2,-.4]);assert.ok(dist(near.hand,[.16,.21,.12])<1e-6);
+ const far=t.twoBone([0,0,0],[5,0,0],.23,.24,[0,1,0]);assert.ok(far.error>4.5);assert.ok(dist([0,0,0],far.hand)<.47);
+});
+test('heavy component keeps stable material grips during a coordinated carry',()=>{
+ const {t,state,advance}=boot();t.examine('water');advance(300);t.operateStudy();advance(70);t.operateStudy();advance(70);
+ t.choosePart('Gear');t.coachAction();advance(60);t.coachAction();advance(95);t.choosePart('Paddle wheel');t.coachAction();advance(60);t.coachAction();advance(42);
+ const m=t.getJob().motion,lead=m.worker,helper=m.helper;assert.ok(m.grips[lead]&&m.grips[helper]);const anchors=JSON.stringify(m.grips);advance(16);
+ const a=state();assert.equal(a.crew[lead].clip,'Carry');assert.equal(a.crew[helper].clip,'Carry');assert.equal(JSON.stringify(m.grips),anchors);
+ for(const id of [lead,helper]){assert.ok(a.crew[id].contact.hands.flat().every(Number.isFinite));assert.ok(a.crew[id].contact.weight>.9);}
+ assert.ok(t.machineParts.water.filter(p=>p.part==='Gear'&&p.pivot).some(p=>p.ratio<0));assert.ok(t.machineParts.water.filter(p=>p.part==='Paddle wheel').length>35);
+});
+test('all four original GLB models expose actual rig joints for the IK solver',()=>{
+ for(let i=0;i<4;i++){const source=readFileSync(new URL('../critter-rescue/market/model-'+i+'.js',import.meta.url),'utf8'),encoded=source.match(/"([A-Za-z0-9+/=]{100,})"/)[1],bytes=Buffer.from(encoded,'base64'),len=bytes.readUInt32LE(12),g=JSON.parse(bytes.subarray(20,20+len).toString('utf8')),nodes=new Map(g.nodes.map((n,i)=>[n.name,i]));for(const side of ['L','R']){for(const joint of ['Upper_','Fore_','Paw_'])assert.ok(nodes.has(joint+side),'model '+i+' '+joint+side);assert.ok(g.skins.some(s=>s.joints.includes(nodes.get('Upper_'+side))&&s.joints.includes(nodes.get('Fore_'+side))));}assert.ok(nodes.has('MotionRoot'));}
 });
