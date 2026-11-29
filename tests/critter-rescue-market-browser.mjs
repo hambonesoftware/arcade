@@ -28,7 +28,12 @@ try {
   const part=n=>page.locator('#studyPanel [data-part="'+n+'"]');
   const act=()=>page.locator('#coachAction');
   const idle=async()=>{try{await page.waitForFunction(()=>!marketState().study?.busy,{},{timeout:90000});}catch(e){console.error(name+' stalled state',await page.evaluate(()=>marketState()),errors);throw e;}assert.deepEqual(errors,[]);};
-  for(let i=0;i<2;i++){await page.locator('#operate').click();await idle();}
+  assert.equal(await page.evaluate(()=>marketState().edition),'living-workshop-v1');
+  await page.waitForTimeout(1000);
+  const handle=page.locator('#directHandle');await handle.waitFor({state:'visible'});const hr=await handle.boundingBox(),hx=hr.x+hr.width/2,hy=hr.y+hr.height/2;
+  if(touch){const c=await page.context().newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:hx,y:hy,id:1}]});await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:hx+(hx>width/2?-85:85),y:hy,id:1}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}else{await page.mouse.move(hx,hy);await page.mouse.down();await page.mouse.move(hx+(hx>width/2?-85:85),hy,{steps:6});await page.mouse.up();}
+  await idle();assert.equal(await page.evaluate(()=>marketState().study.turns),1,'gesture turned machine');
+  await page.locator('#operate').click();await idle();
   assert.equal(await page.evaluate(()=>marketState().study.step),'remove');
   await part('Axle').click();assert.ok(await act().isDisabled());
   assert.equal(await page.evaluate(()=>marketState().study.removed.length),0);
