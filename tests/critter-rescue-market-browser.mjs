@@ -8,7 +8,7 @@ try {
  await mkdir('test-results/market',{recursive:true});
  for(let i=0;i<50;i++){try{if((await fetch(base)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const [name,width,height,touch] of [['desktop',1440,900,false],['iphone',390,844,true],['ipad',820,1180,true]]){
+ for(const [name,width,height,touch] of [['desktop',1440,900,false],['iphone',390,844,true],['ipad',820,1180,true],['iphone-landscape',844,390,true]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base);await page.locator('#begin').click({timeout:30000});
@@ -23,17 +23,31 @@ try {
   const machine=page.locator('[data-machine="water"]');await machine.click({timeout:15000});
   await page.waitForFunction(()=>marketState().study?.step==='observe'&&marketState().job?.phase==='study',{},{timeout:30000});
   await page.screenshot({path:'test-results/market/'+name+'-observe.png'});
-  for(let i=0;i<2;i++){await page.locator('#operate').click();await page.waitForFunction(()=>!marketState().study.busy);}
-  assert.equal(await page.evaluate(()=>marketState().study.step),'remove');
+  const worker=id=>page.locator('#studyPanel [data-crew="'+id+'"]');
   const part=n=>page.locator('#studyPanel [data-part="'+n+'"]');
-  await part('Axle').click();assert.equal(await page.evaluate(()=>marketState().study.removed.length),0);
-  for(const n of ['Gear','Paddle wheel','Axle','Support frame']){await part(n).click();await page.waitForFunction(()=>!marketState().study.busy);}
+  const act=()=>page.locator('#coachAction');
+  const idle=()=>page.waitForFunction(()=>!marketState().study?.busy,{},{timeout:30000});
+  await worker(2).click();assert.equal(await page.evaluate(()=>marketState().study.worker),2);
+  for(let i=0;i<2;i++){await page.locator('#operate').click();await idle();}
+  assert.equal(await page.evaluate(()=>marketState().study.step),'remove');
+  await part('Axle').click();assert.ok(await act().isDisabled());
+  assert.equal(await page.evaluate(()=>marketState().study.removed.length),0);
+  await worker(1).click();
+  for(const n of ['Gear','Paddle wheel','Axle','Support frame']){
+   await part(n).click();assert.equal(await page.evaluate(()=>marketState().study.busy),false);
+   await act().click();assert.equal(await page.evaluate(()=>marketState().study.motion),'inspect');await idle();
+   assert.ok(await page.evaluate(n=>marketState().study.inspected.includes(n),n));
+   if(['Paddle wheel','Support frame'].includes(n)){assert.ok(await act().isDisabled());await page.locator('#chooseHelper').click();await worker(3).click();assert.equal(await page.evaluate(()=>marketState().study.helper),3);}
+   await act().click();
+   if(n==='Paddle wheel'){await page.waitForFunction(()=>marketState().camera.shot==='FOLLOWING THE LOAD',{},{timeout:30000});const state=await page.evaluate(()=>marketState());assert.equal(state.study.worker,1);assert.equal(state.study.helper,3);assert.equal(state.crew[1].clip,'Carry');assert.equal(state.crew[3].clip,'Carry');await page.screenshot({path:'test-results/market/'+name+'-team-carry.png'});}
+   await idle();
+  }
   assert.equal(await page.evaluate(()=>marketState().study.step),'test');
   await page.screenshot({path:'test-results/market/'+name+'-disassembled.png'});
-  for(const n of ['Gear','Paddle wheel','Axle','Support frame']){await part(n).click();await page.waitForFunction(()=>!marketState().study.busy);}
-  for(const n of ['Support frame','Axle','Paddle wheel','Gear']){await part(n).click();await page.waitForFunction(()=>!marketState().study.busy);}
+  for(const n of ['Gear','Paddle wheel','Axle','Support frame']){await part(n).click();await act().click();await idle();}
+  for(const n of ['Support frame','Axle','Paddle wheel','Gear']){await part(n).click();if(['Paddle wheel','Support frame'].includes(n)){await page.locator('#chooseHelper').click();await worker(3).click();}await act().click();await idle();}
   assert.equal(await page.evaluate(()=>marketState().study.step),'verify');assert.equal(await page.evaluate(()=>marketState().known.length),0);
-  for(let i=0;i<2;i++){await page.locator('#operate').click();await page.waitForFunction(()=>!marketState().study?.busy);}
+  for(let i=0;i<2;i++){await page.locator('#operate').click();await idle();}
   assert.equal(await page.evaluate(()=>marketState().known.length),4);
   assert.ok(await page.evaluate(()=>marketState().studied.includes('water')));
   await page.waitForTimeout(1600);await page.locator('#library').click();assert.match(await page.locator('#modalBody').textContent(),/4 \/ 16/);await page.locator('#close').click();
