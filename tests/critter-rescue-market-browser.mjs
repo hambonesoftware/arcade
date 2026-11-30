@@ -10,7 +10,7 @@ try {
  const reachable=()=>new Promise(resolve=>{const req=request(base,{method:'HEAD'},res=>{res.resume();resolve(res.statusCode===200);});req.on('error',()=>resolve(false));req.setTimeout(1000,()=>{req.destroy();resolve(false);});req.end();});
  let ready=false;for(let i=0;i<50;i++){if(await reachable()){ready=true;break;}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,'local test server ready');
  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const [name,width,height,touch] of [['desktop',1440,900,false],['iphone',390,844,true],['ipad',820,1180,true],['iphone-landscape',844,390,true]]){
+ for(const [name,width,height,touch] of [['desktop',1440,900,false],['iphone',390,844,true],['ipad',820,1180,true],['iphone-landscape',844,390,true]].filter(v=>!process.env.MARKET_VIEWPORT||v[0]===process.env.MARKET_VIEWPORT)){
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(name+' browser exception: '+e.stack);});
   await page.goto(base);await page.locator('#begin').click({timeout:30000});
