@@ -189,6 +189,8 @@ def prepare() -> None:
     package_mechanical_world()
     package_sunward()
     copy_dir(ROOT / "critter-rescue", GAMES / "critter-rescue")
+    # A network-first standalone route avoids the installed-game cache while preserving offline packages.
+    copy_dir(ROOT / "critter-rescue" / "market", SITE / "critter-rescue" / "market")
     copy_dir(ROOT / "burp-man", GAMES / "burp-man")
 
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
