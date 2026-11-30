@@ -38,9 +38,13 @@ jobs:
           if-no-files-found: warn
 
   market:
-    name: Little Engineers coach and cinematic camera playback
+    name: Little Engineers playback (${{ matrix.viewport }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: [desktop, iphone, ipad, iphone-landscape]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,12 +56,14 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1
           npx playwright install --with-deps chromium --only-shell
-      - name: Actual coach playback on desktop, iPhone and iPad
+      - name: Actual coach playback
+        env:
+          MARKET_VIEWPORT: ${{ matrix.viewport }}
         run: node tests/critter-rescue-market-browser.mjs
       - name: Upload actual examination screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: market-coach-gameplay
+          name: market-coach-gameplay-${{ matrix.viewport }}
           path: test-results/market/
           if-no-files-found: warn
