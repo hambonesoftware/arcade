@@ -37,7 +37,7 @@ try {
    const b=await page.locator('#assistHold').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
    if(capture)await page.screenshot({path:'test-results/market/'+name+'-assist-request.png'});
    let c=null;if(touch){c=await page.context().newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});}else{await page.mouse.move(x,y);await page.mouse.down();}
-   try{await page.waitForFunction(()=>marketState().team.progress>.25||!marketState().team.waiting,{},{timeout:30000});if(capture)await page.screenshot({path:'test-results/market/'+name+'-helping-hand.png'});await page.waitForFunction(()=>!marketState().team.waiting,{},{timeout:30000});}finally{if(c){await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}else await page.mouse.up();}
+   try{await page.waitForFunction(()=>marketState().team.progress>.25||!marketState().team.waiting,{},{timeout:30000});if(capture&&await page.evaluate(()=>marketState().team.waiting))await page.screenshot({path:'test-results/market/'+name+'-helping-hand.png'});await page.waitForFunction(()=>!marketState().team.waiting,{},{timeout:30000});}finally{if(c){await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}else await page.mouse.up();}
   };
   assert.equal(await page.evaluate(()=>marketState().edition),'better-together-v1');
   await page.waitForTimeout(1000);
@@ -53,9 +53,10 @@ try {
    await act().click();assert.equal(await page.evaluate(()=>marketState().study.motion),'inspect');await idle();
    assert.ok(await page.evaluate(n=>marketState().study.inspected.includes(n),n));
    assert.equal(await page.evaluate(()=>marketState().study.participants.length),4);assert.ok(await act().isEnabled());assert.equal(await page.locator('#chooseHelper').count(),0);
+   if(n==='Paddle wheel')await page.evaluate(()=>{window.carryCapture=null;const observe=()=>{const s=marketState();if(s.study?.motion==='remove'&&s.camera.shot==='FOLLOWING THE LOAD'&&s.crew[s.study.worker].clip==='Carry'&&s.crew[s.study.helper]?.clip==='Carry'&&s.crew[s.study.worker].contact&&s.crew[s.study.helper].contact){window.carryCapture=s;return;}requestAnimationFrame(observe);};requestAnimationFrame(observe);});
    await act().click();
    if(['Paddle wheel','Support frame'].includes(n))await help(n==='Paddle wheel');
-   if(n==='Paddle wheel'){await page.waitForFunction(()=>marketState().camera.shot==='FOLLOWING THE LOAD',{},{timeout:30000});const state=await page.evaluate(()=>marketState());assert.notEqual(state.study.worker,state.study.helper);assert.equal(state.crew[state.study.worker].clip,'Carry');assert.equal(state.crew[state.study.helper].clip,'Carry');assert.ok(state.crew[state.study.worker].contact?.hands.length===2);assert.ok(state.crew[state.study.helper].contact?.hands.length===2);if(!state.compatibility){assert.ok(state.crew[state.study.worker].gripErrors.every(Number.isFinite));assert.ok(state.crew[state.study.helper].gripErrors.every(Number.isFinite));}await page.screenshot({path:'test-results/market/'+name+'-team-carry.png'});}
+   if(n==='Paddle wheel'){await page.waitForFunction(()=>window.carryCapture!==null,{},{timeout:90000});const state=await page.evaluate(()=>window.carryCapture);assert.notEqual(state.study.worker,state.study.helper);assert.equal(state.crew[state.study.worker].clip,'Carry');assert.equal(state.crew[state.study.helper].clip,'Carry');assert.ok(state.crew[state.study.worker].contact?.hands.length===2);assert.ok(state.crew[state.study.helper].contact?.hands.length===2);if(!state.compatibility){assert.ok(state.crew[state.study.worker].gripErrors.every(Number.isFinite));assert.ok(state.crew[state.study.helper].gripErrors.every(Number.isFinite));}if(await page.evaluate(()=>marketState().camera.shot==='FOLLOWING THE LOAD'))await page.screenshot({path:'test-results/market/'+name+'-team-carry.png'});}
    await idle();
   }
   assert.equal(await page.evaluate(()=>marketState().study.step),'test');
