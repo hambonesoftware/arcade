@@ -9,7 +9,7 @@ const server=createServer(async(req,res)=>{
   let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\/arcade\//,'');
   if(path.endsWith('/'))path+='index.html';
   const file=resolve(root,path);if(!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
-  const type={'.html':'text/html','.js':'text/javascript','.json':'application/json'}[extname(file)]||'application/octet-stream';
+  const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'}[extname(file)]||'application/octet-stream';
   res.writeHead(200,{'Content-Type':type});res.end(await readFile(file));
  }catch{res.writeHead(404);res.end();}
 });
@@ -18,10 +18,12 @@ let browser;
 try{
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&/pickle-panic\//.test(r.url()))errors.push('HTTP '+r.status()+' '+r.url());});
  await page.addInitScript(()=>{Math.random=()=>.5;});
  await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/games/pickle-panic/');
  await page.getByRole('button',{name:"LET'S ROLL!"}).click();
+ assert.equal(await page.locator('#speed').isVisible(),true);
+ assert.equal(await page.locator('#world').evaluate(c=>c.getContext('2d').getImageData(20,100,1,1).data[3]),255);
  await page.waitForFunction(()=>Number(document.querySelector('#score').textContent.replace(/,/g,''))>0,{},{timeout:8000});
  assert.ok(parseFloat(await page.locator('#size').textContent())>.68);
  await page.getByRole('button',{name:'Pause',exact:true}).click();
