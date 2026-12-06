@@ -17,7 +17,7 @@ function resize(){W=canvas.clientWidth;H=canvas.clientHeight;DPR=Math.min(2,devi
 window.addEventListener('resize',resize);resize();
 function seedHill(){state.objects=[];for(let z=7;z<48;z+=8.8)state.objects.push(...row(state,z));state.next=51;}
 seedHill();boardView('menuBoard');
-function setMode(m){mode=m;for(const [id,name] of [['menu','menu'],['paused','paused'],['over','over']])$(id).hidden=m!==name;$('controls').hidden=m!=='play';$('pause').hidden=m!=='play';keys.clear();buttonDir=0;buttonPointer=null;pointer=null;drag=0;$('left').classList.remove('active');$('right').classList.remove('active');}
+function setMode(m){mode=m;for(const [id,name] of [['menu','menu'],['paused','paused'],['over','over']])$(id).hidden=m!==name;$('controls').hidden=m!=='play';$('pause').hidden=m!=='play';$('speed').hidden=m!=='play';$('zone').hidden=m!=='play';keys.clear();buttonDir=0;buttonPointer=null;pointer=null;drag=0;$('left').classList.remove('active');$('right').classList.remove('active');}
 function start(){state=newRun();seedHill();renderer.reset();toastTime=hitStop=0;lastScore=lastHealth=-1;lastZone='';saved=false;$('toast').textContent='';setMode('play');updateHUD();}
 function end(){setMode('over');$('finalScore').textContent=state.score.toLocaleString();$('summary').textContent=Math.floor(state.distance)+' m rolled · '+state.broken+' things smashed · '+state.peak.toFixed(1)+' m biggest';$('initials').value='';$('entry').hidden=state.score===0||(board.length>=10&&state.score<board[9].score);$('saved').hidden=true;boardView('endBoard');}
 $('start').onclick=$('retry').onclick=start;
@@ -51,7 +51,7 @@ function updateHUD(){
 }
 function loop(now){const dt=Math.min(.045,(now-last)/1000||0);last=now;
  if(mode==='play'){
-  hitStop=Math.max(0,hitStop-dt);const events=advance(state,hitStop>0?0:dt,steer());
+  hitStop=Math.max(0,hitStop-dt);const events=(hitStop>0?[]:advance(state,dt,steer()));
   while(state.next-state.distance<48){state.objects.push(...row(state,state.next-state.distance));state.next+=Math.max(8,12-state.distance*.001);}
   for(const e of events){const hit=e.kind==='hit';e.o.destroyed=!hit;renderer.impact(e.o,hit,state);hitStop=reduced?0:Math.max(hitStop,hit?.045:Math.min(.075,e.o.r*.018));toastTime=.95;$('toast').textContent=hit?'OUCH! −'+e.damage+'%':'+'+e.gain+' · '+e.o.name;$('toast').style.color=hit?'#ffbc9e':'#f0ff9d';if(!reduced)pop($('toast'),'impact-pop');}
   if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').textContent='';}
