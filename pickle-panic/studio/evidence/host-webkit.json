@@ -1,0 +1,60 @@
+{
+  "engine": "Playwright WebKit, actual WebGL; desktop host, not physical iPhone Safari",
+  "rows": [
+    {
+      "asset": "hero-pickle",
+      "environment": "studio",
+      "lod": "mobile",
+      "damage": 100,
+      "samples": 213,
+      "meanFrameMS": 28.305164319248828,
+      "p50FrameMS": 28,
+      "p95FrameMS": 46,
+      "fps": 35.32924199701443,
+      "viewport": [
+        390,
+        481
+      ],
+      "drawingBuffer": [
+        390,
+        481
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 22502,
+      "gpu": "Apple GPU",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+      "ssao": false,
+      "quality": "mobile",
+      "label": "webkit-portrait"
+    },
+    {
+      "asset": "hero-pickle",
+      "environment": "studio",
+      "lod": "mobile",
+      "damage": 100,
+      "samples": 174,
+      "meanFrameMS": 34.735632183908045,
+      "p50FrameMS": 32,
+      "p95FrameMS": 56,
+      "fps": 28.788881535407015,
+      "viewport": [
+        594,
+        334
+      ],
+      "drawingBuffer": [
+        594,
+        334
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 22502,
+      "gpu": "Apple GPU",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+      "ssao": false,
+      "quality": "mobile",
+      "label": "webkit-landscape"
+    }
+  ],
+  "errors": []
+}

@@ -37,6 +37,8 @@ Run Chrome and WebKit sampling sequentially when comparing performance. Playwrig
 
 The studio uses blurred variance shadows on supported desktop WebGL2 hardware and PCF shadows on mobile. Static shadows are cached and invalidated when the asset, lighting or preset changes. This is appropriate for an orbiting asset viewer; later gameplay would need dynamic shadow updates for moving objects.
 
+`evidence/host-performance.json` and `host-webkit.json` preserve the locally measured review-session results. The gallery uses these explicitly labeled host results. CI produces its own `performance.json` and `webkit.json`; those may use a software GPU and must not be presented as measurements of the user's Intel GPU or of an iPhone. CI captures remain downloadable as a separate workflow evidence artifact.
+
 Blender 5.2.4 was exercised locally. Unmodified downloads go in ignored `source-assets/`; editable derived master `.blend` files and reference renders go in ignored `work/`. Runtime GLBs go in `assets/models/`. Download receipts, source dimensions, creators, licenses, runtime counts, texture resolutions and optimization history are in the manifest. Original geometry is never overwritten.
 
 ```sh

@@ -1,5 +1,5 @@
 {
-  "version": "17ec6c49f4d22759a94c",
+  "version": "e7d5eae3e0ec05375672",
   "files": [
     "CREDITS.txt",
     "asset-manifest.json",
@@ -67,6 +67,8 @@
     "evidence/hero-ssao.png",
     "evidence/hero-studio-desktop.png",
     "evidence/hero-wireframe.png",
+    "evidence/host-performance.json",
+    "evidence/host-webkit.json",
     "evidence/metal_trash_can.png",
     "evidence/mobile-landscape.png",
     "evidence/mobile-portrait.png",

@@ -10,8 +10,8 @@ for(const [id,items] of Object.entries(sections))for(const [file,caption] of ite
  img.src=`evidence/${file}.png`;img.alt=caption;img.loading='lazy';label.textContent=caption;figure.append(img,label);document.getElementById(id).append(figure);
 }
 try{
- const chrome=await fetch('evidence/performance.json').then(r=>r.json());
- const webkit=await fetch('evidence/webkit.json').then(r=>r.json());
+ const chrome=await fetch('evidence/host-performance.json').then(r=>r.json());
+ const webkit=await fetch('evidence/host-webkit.json').then(r=>r.json());
  for(const row of [...chrome.measurements,...webkit.rows]){
   const tr=document.createElement('tr');
   for(const value of [row.label,row.samples,row.fps.toFixed(1),row.p95FrameMS.toFixed(1)+' ms',row.drawingBuffer.join(' × ')]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
