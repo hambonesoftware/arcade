@@ -21,7 +21,26 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&/pickle-panic\//.test(r.url()))errors.push('HTTP '+r.status()+' '+r.url());});
  await page.addInitScript(()=>{Math.random=()=>.5;});
  await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/games/pickle-panic/');
+
+ async function assertCompactHud(width,height){
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(()=>document.querySelector('#world').clientWidth===innerWidth);
+  const layout=await page.evaluate(()=>{
+   const box=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
+   return {viewport:{w:innerWidth,h:innerHeight},hud:box(document.querySelector('#hud')),cards:[...document.querySelectorAll('#hud .stat')].map(el=>({rect:box(el),overflow:[...el.querySelectorAll('.small')].some(label=>label.scrollWidth>label.clientWidth+1)})),left:box(document.querySelector('#left')),right:box(document.querySelector('#right')),back:document.querySelector('#hamboneReturn')?box(document.querySelector('#hamboneReturn')):null};
+  });
+  const overlap=(a,b)=>a.x<b.right&&a.right>b.x&&a.y<b.bottom&&a.bottom>b.y;
+  assert.ok(layout.hud.h<=120,'HUD must never fill the game viewport: '+JSON.stringify(layout));
+  for(const {rect,overflow} of layout.cards){
+   assert.ok(rect.h<=100&&rect.bottom<height*.38,'HUD card covers the playable area');
+   assert.ok(rect.x>=0&&rect.right<=width+1,'HUD card outside viewport');
+   assert.equal(overflow,false,'HUD labels must fit at '+width+'px');
+  }
+  assert.ok(layout.left.y>layout.hud.bottom&&layout.right.y>layout.hud.bottom,'Steering controls overlap HUD');
+  if(layout.back){assert.ok(!overlap(layout.back,layout.left)&&!overlap(layout.back,layout.right),'Arcade link overlaps steering');assert.ok(!overlap(layout.back,layout.hud),'Arcade link overlaps HUD');}
+ }
  await page.getByRole('button',{name:"LET'S ROLL!"}).click();
+ await assertCompactHud(390,844);
  assert.equal(await page.locator('#speed').isVisible(),true);
  assert.equal(await page.locator('#world').evaluate(c=>c.getContext('2d').getImageData(20,100,1,1).data[3]),255);
  await page.waitForFunction(()=>Number(document.querySelector('#score').textContent.replace(/,/g,''))>0,{},{timeout:8000});
@@ -31,6 +50,9 @@ try{
  await page.getByRole('button',{name:'Keep rolling'}).click();
  await page.keyboard.down('ArrowRight');await page.waitForTimeout(300);await page.keyboard.up('ArrowRight');
  assert.equal(await page.locator('#world').count(),1);
+ await assertCompactHud(320,568);
+ await assertCompactHud(844,390);
+ await assertCompactHud(390,640);
  assert.deepEqual(errors,[]);
  console.log('Pickle Panic mobile play, destruction, growth, pause and steering passed');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
