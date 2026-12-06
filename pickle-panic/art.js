@@ -122,11 +122,18 @@ export function paintProp(c,kind,col,seed=1,name=''){
  case 'mail':block(c,-.07,0,.14,1.09,.09,'#87664a');rr(c,-.54,-1.47,1.08,.48,.18,'#7b9ba6');rr(c,-.51,-1.42,.14,.36,.04,'#a8c0c4');rr(c,.18,-1.7,.07,.45,.02,'#c9684f');rr(c,.18,-1.7,.28,.12,.02,'#c9684f');break;
  }
 }
-export function spriteFactory(){
+const REAL_HEIGHTS={crate:1.5,bin:1.74,rock:1.6,pot:1.5};
+function paintReal(c,img,kind){
+ const h=REAL_HEIGHTS[kind],w=h*(img.naturalWidth/img.naturalHeight);
+ c.drawImage(img,-w/2,-h,w,h);
+}
+export function spriteFactory(realImages={}){
  const cache=new Map(),resolution=96;
  return (kind,col,seed=1,name='')=>{
-  const key=[kind,col,Math.floor(seed*4),name].join('|');if(cache.has(key))return cache.get(key);
-  const el=document.createElement('canvas');el.width=4*resolution;el.height=4*resolution;const c=el.getContext('2d');c.translate(2*resolution,3.35*resolution);c.scale(resolution,resolution);paintProp(c,kind,col,Math.floor(seed*4),name);
+  const real=realImages[kind],ready=real&&real.complete&&real.naturalWidth>0;
+  const key=[kind,col,Math.floor(seed*4),name,ready].join('|');if(cache.has(key))return cache.get(key);
+  const el=document.createElement('canvas');el.width=4*resolution;el.height=4*resolution;const c=el.getContext('2d');c.translate(2*resolution,3.35*resolution);c.scale(resolution,resolution);
+  if(ready)paintReal(c,real,kind);else paintProp(c,kind,col,Math.floor(seed*4),name);
   cache.set(key,el);if(cache.size>160)cache.delete(cache.keys().next().value);return el;
  };
 }

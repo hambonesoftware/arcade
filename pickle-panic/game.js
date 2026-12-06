@@ -1,7 +1,10 @@
 import {clamp,newRun,advance,row,addScore} from './core.js';
 import {makeRenderer} from './renderer.js';
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
-const renderer=makeRenderer(canvas);
+function loadSprite(file){const img=new Image();img.decoding='async';img.src='./assets/sprites/'+file;return img;}
+const heroSprites=Object.fromEntries([100,75,50,25,0].map(t=>[t,loadSprite('hero-pickle-'+t+'.png')]));
+const propSprites={crate:loadSprite('wooden_crate_01.png'),bin:loadSprite('metal_trash_can.png'),rock:loadSprite('boulder_01.png'),pot:loadSprite('planter_pot_clay.png')};
+const renderer=makeRenderer(canvas,heroSprites,propSprites);
 let W=0,H=0,DPR=1,state=newRun(),mode='menu',last=0,toastTime=0,hitStop=0,lastZone='',lastScore=-1,lastHealth=-1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let keys=new Set(),pointer=null,drag=0,buttonDir=0,buttonPointer=null,saved=false;

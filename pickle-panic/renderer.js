@@ -1,8 +1,13 @@
 import {hash,mix,clamp,THEMES,themeIndex,rgba,shade,ellipse,poly,line,rr,grad,spriteFactory} from './art.js';
 const TAU=Math.PI*2;
 const mats={pot:['#b75b39','#ed9866','shard'],crate:['#a66f3f','#e2bb7e','wood'],fence:['#d6c5a2','#fff2d4','wood'],bin:['#557575','#c1d3cf','metal'],rock:['#697c70','#d0d0b8','stone'],tree:['#53883c','#a7cd6c','leaf'],car:['#d45c48','#f4cf9c','metal'],shed:['#a96b46','#e4bc82','wood'],tower:['#798b83','#c8cabc','stone']};
-export function makeRenderer(canvas){
- const c=canvas.getContext('2d'),sprite=spriteFactory();
+export function makeRenderer(canvas,heroSprites={},propSprites={}){
+ const c=canvas.getContext('2d'),sprite=spriteFactory(propSprites);
+ const heroTiers=[100,75,50,25,0];
+ function heroImage(health){
+  const tier=heroTiers.find(t=>health>=t)??0,img=heroSprites[tier];
+  return img&&img.complete&&img.naturalWidth>0?img:null;
+ }
  let W=1,H=1,cam=1,cx=0,tilt=0,horizon=.24,particles=[],rings=[],flash=0,shake=0,punch=0,impactSquash=0,clock=0,state=null;
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  function resize(w,h){W=w;H=h}
@@ -67,6 +72,13 @@ export function makeRenderer(canvas){
   const q=projection(state.x,0),unit=q.s*Math.max(1.03,state.size),s=Math.min(unit,Math.min(W*.31,H*.23));
   const rx=s*1.53*(1+impactSquash*.08),ry=s*.72*(1-impactSquash*.14),x=q.x,y=q.y-state.jump*q.s-ry;
   shadow(x+s*.17,q.y,s*1.83,s*.45,clamp(.48-state.jump*.07,.12,.48));
+  const hero=heroImage(state.health);
+  if(hero){
+   c.save();c.translate(x,y);
+   c.rotate(clamp(state.vx*.035,-.2,.2)+Math.sin(clock*11)*impactSquash*.09);
+   c.drawImage(hero,-rx,-ry,rx*2,ry*2);
+   c.restore();return;
+  }
   c.save();c.translate(x,y);c.rotate(clamp(state.vx*.035,-.2,.2)+Math.sin(clock*11)*impactSquash*.09);
   const damage=(100-state.health)/100,phase=state.angle;
   c.beginPath();for(let i=0;i<=64;i++){const a=i/64*TAU,noise=1+.021*Math.sin(a*9+phase)+damage*.033*Math.sin(a*17+1);const xx=Math.cos(a)*rx*noise,yy=Math.sin(a)*ry*noise;i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.closePath();

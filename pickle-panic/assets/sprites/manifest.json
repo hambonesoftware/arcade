@@ -1,0 +1,64 @@
+{
+  "hero-pickle": {
+    "100": {
+      "file": "assets/sprites/hero-pickle-100.png",
+      "metersPerPixel": 0.00043611132074147465,
+      "pixelSize": 640
+    },
+    "75": {
+      "file": "assets/sprites/hero-pickle-75.png",
+      "metersPerPixel": 0.00043611132074147465,
+      "pixelSize": 640
+    },
+    "50": {
+      "file": "assets/sprites/hero-pickle-50.png",
+      "metersPerPixel": 0.00032050346489995716,
+      "pixelSize": 640
+    },
+    "25": {
+      "file": "assets/sprites/hero-pickle-25.png",
+      "metersPerPixel": 0.00023337775259278716,
+      "pixelSize": 640
+    },
+    "0": {
+      "file": "assets/sprites/hero-pickle-0.png",
+      "metersPerPixel": 0.0005451508797705174,
+      "pixelSize": 640
+    }
+  },
+  "wooden_crate_01": {
+    "default": {
+      "file": "assets/sprites/wooden_crate_01.png",
+      "metersPerPixel": 0.0019987078476697206,
+      "pixelSize": 640
+    }
+  },
+  "planter_pot_clay": {
+    "default": {
+      "file": "assets/sprites/planter_pot_clay.png",
+      "metersPerPixel": 0.0006442108168266714,
+      "pixelSize": 640
+    }
+  },
+  "metal_trash_can": {
+    "default": {
+      "file": "assets/sprites/metal_trash_can.png",
+      "metersPerPixel": 0.002194606098346412,
+      "pixelSize": 640
+    }
+  },
+  "boulder_01": {
+    "default": {
+      "file": "assets/sprites/boulder_01.png",
+      "metersPerPixel": 0.00443284060806036,
+      "pixelSize": 640
+    }
+  },
+  "potted_plant_02": {
+    "default": {
+      "file": "assets/sprites/potted_plant_02.png",
+      "metersPerPixel": 0.002037229700945318,
+      "pixelSize": 640
+    }
+  }
+}
