@@ -51,7 +51,9 @@ export function row(s,z,rng=Math.random){
  const risky=TYPES.filter(t=>t.need>s.size&&t.need<=Math.max(3,s.size*2.2));
  const safe=unlocked.filter(t=>t.need<=s.size);
  const lanes=[-7.8,-3.9,0,3.9,7.8];
- const chosen=lanes.sort(()=>rng()-.5).slice(0,3+(s.distance>240?1:0));
+ const near=lanes.filter(x=>Math.abs(x-(s.safeLane??0))<=3.9);const safeX=near[Math.floor(rng()*near.length)];s.safeLane=safeX;
+ const other=lanes.filter(x=>x!==safeX);for(let i=other.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[other[i],other[j]]=[other[j],other[i]];}
+ const chosen=[safeX,...other.slice(0,2+(s.distance>240?1:0))];
  return chosen.map((x,i)=>{
   const pool=i===0?safe:(i===1&&risky.length&&rng()<.82?risky:unlocked);
   const t=pool[Math.floor(rng()*pool.length)]||TYPES[0];
