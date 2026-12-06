@@ -1,0 +1,385 @@
+{
+  "capturedAt": "2026-12-06T20:05:51.007Z",
+  "note": "Real browser WebGL measurements on the recorded host GPU. Mobile viewport emulation is not an iPhone hardware benchmark. Screenshots include actual rasterized GLB models. No mocked renderer.",
+  "measurements": [
+    {
+      "asset": "hero-pickle",
+      "environment": "studio",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 303,
+      "meanFrameMS": 19.846534653465362,
+      "p50FrameMS": 19.700000000000728,
+      "p95FrameMS": 21.40000000000009,
+      "fps": 50.38663008231475,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 50002,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop hero / neutral studio"
+    },
+    {
+      "asset": "hero-pickle",
+      "environment": "daylight",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 317,
+      "meanFrameMS": 18.959305993690855,
+      "p50FrameMS": 18.899999999999636,
+      "p95FrameMS": 19.80000000000109,
+      "fps": 52.744546679755736,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 50002,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop hero / daylight"
+    },
+    {
+      "asset": "hero-pickle",
+      "environment": "overcast",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 294,
+      "meanFrameMS": 20.447278911564627,
+      "p50FrameMS": 20.600000000002183,
+      "p95FrameMS": 21.5,
+      "fps": 48.90626299592447,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 50002,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop hero / overcast"
+    },
+    {
+      "asset": "hero-pickle",
+      "environment": "golden",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 298,
+      "meanFrameMS": 20.212751677852353,
+      "p50FrameMS": 20.30000000000291,
+      "p95FrameMS": 21.299999999999272,
+      "fps": 49.47371916193511,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 50002,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop hero / golden"
+    },
+    {
+      "asset": "hero-pickle",
+      "environment": "indoor",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 289,
+      "meanFrameMS": 20.777508650519046,
+      "p50FrameMS": 20.799999999995634,
+      "p95FrameMS": 21.799999999995634,
+      "fps": 48.128965643579164,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 50002,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop hero / indoor"
+    },
+    {
+      "asset": "wooden_crate_01",
+      "environment": "studio",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 303,
+      "meanFrameMS": 19.807920792079194,
+      "p50FrameMS": 19.799999999995634,
+      "p95FrameMS": 21.099999999998545,
+      "fps": 50.48485454363694,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 4,
+      "renderedTriangles": 6578,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop wooden_crate_01"
+    },
+    {
+      "asset": "planter_pot_clay",
+      "environment": "studio",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 293,
+      "meanFrameMS": 20.540273037542672,
+      "p50FrameMS": 20.60000000000582,
+      "p95FrameMS": 21.39999999999418,
+      "fps": 48.68484455743314,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 3082,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop planter_pot_clay"
+    },
+    {
+      "asset": "metal_trash_can",
+      "environment": "studio",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 298,
+      "meanFrameMS": 20.158724832214777,
+      "p50FrameMS": 20.30000000000291,
+      "p95FrameMS": 21.19999999999709,
+      "fps": 49.60631232001062,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 5,
+      "renderedTriangles": 6430,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop metal_trash_can"
+    },
+    {
+      "asset": "boulder_01",
+      "environment": "studio",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 294,
+      "meanFrameMS": 20.492517006802732,
+      "p50FrameMS": 20.59999999999127,
+      "p95FrameMS": 21.5,
+      "fps": 48.7983003585181,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 66124,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop boulder_01"
+    },
+    {
+      "asset": "potted_plant_02",
+      "environment": "studio",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 311,
+      "meanFrameMS": 19.350803858520873,
+      "p50FrameMS": 19.30000000000291,
+      "p95FrameMS": 20.30000000000291,
+      "fps": 51.67743972350085,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 4,
+      "renderedTriangles": 69808,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop potted_plant_02"
+    },
+    {
+      "asset": "contact-sheet",
+      "environment": "studio",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 291,
+      "meanFrameMS": 20.60893470790377,
+      "p50FrameMS": 20.60000000000582,
+      "p95FrameMS": 21.5,
+      "fps": 48.52264390048692,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 14,
+      "renderedTriangles": 202014,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "high",
+      "label": "Desktop contact-sheet"
+    },
+    {
+      "asset": "hero-pickle",
+      "environment": "studio",
+      "lod": "desktop",
+      "damage": 100,
+      "samples": 261,
+      "meanFrameMS": 23.112643678160897,
+      "p50FrameMS": 20.60000000000582,
+      "p95FrameMS": 40.60000000000582,
+      "fps": 43.266361647105676,
+      "viewport": [
+        1140,
+        740
+      ],
+      "drawingBuffer": [
+        1140,
+        740
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 1,
+      "renderedTriangles": 1,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": true,
+      "quality": "high",
+      "label": "Desktop hero / optional SSAO"
+    },
+    {
+      "asset": "hero-pickle",
+      "environment": "studio",
+      "lod": "mobile",
+      "damage": 100,
+      "samples": 298,
+      "meanFrameMS": 20.203020134228186,
+      "p50FrameMS": 20.30000000000291,
+      "p95FrameMS": 21.30000000000291,
+      "fps": 49.497550037372314,
+      "viewport": [
+        390,
+        481
+      ],
+      "drawingBuffer": [
+        390,
+        481
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 22502,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "mobile",
+      "label": "Chromium mobile viewport mobile-portrait"
+    },
+    {
+      "asset": "hero-pickle",
+      "environment": "studio",
+      "lod": "mobile",
+      "damage": 100,
+      "samples": 298,
+      "meanFrameMS": 20.201006711409377,
+      "p50FrameMS": 20.39999999999418,
+      "p95FrameMS": 21.40000000000873,
+      "fps": 49.50248342995735,
+      "viewport": [
+        594,
+        334
+      ],
+      "drawingBuffer": [
+        594,
+        334
+      ],
+      "pixelRatio": 1,
+      "drawCalls": 2,
+      "renderedTriangles": 22502,
+      "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "ssao": false,
+      "quality": "mobile",
+      "label": "Chromium mobile viewport mobile-landscape"
+    }
+  ],
+  "errors": []
+}

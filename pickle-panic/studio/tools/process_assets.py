@@ -211,6 +211,11 @@ def damage(objects,state):
         for obj in objects:
             lo,hi=bounds([obj]);p=Vector((0,hi.y*.94,hi.z*.72))
             bisect_piece(obj,p,Vector((.12,1,.7)),False,True,len(obj.data.materials)-1)
+            tint=obj.data.color_attributes.new(name='DamageTint',type='FLOAT_COLOR',domain='POINT')
+            obj.data.color_attributes.active_color=tint
+            for v in obj.data.vertices:
+                w=math.exp(-((v.co.x+.012)/.027)**2-((v.co.y-.014)/.018)**2-((v.co.z-.034)/.012)**2)
+                tint.data[v.index].color=(1-w*.5,1-w*.67,1-w*.52,1)
     elif state in [50,25]:
         for obj in objects:
             lo,hi=bounds([obj]);p=Vector((.040 if state==50 else .009,0,0))
@@ -272,6 +277,7 @@ def export(objects,path):
     bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,
         export_apply=True,export_image_format='JPEG',export_jpeg_quality=90,
         export_texcoords=True,export_normals=True,export_tangents=True,export_yup=True,
+        export_vertex_color='ACTIVE',
         export_extras=True,export_cameras=False,export_lights=False)
 
 def collision(objects,path):
@@ -326,6 +332,7 @@ def process(record,args):
         o['source']=record.get('source','local');o['license']=record.get('license','unverified')
     source_stats=inspect(objects)
     # Editable high quality derivative. Downloaded source is never overwritten.
+    bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(WORK/(record['id']+'-master.blend')))
     master=WORK/(record['id']+'-master.blend')
     variants={}

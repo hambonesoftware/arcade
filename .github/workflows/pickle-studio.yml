@@ -1,0 +1,156 @@
+name: Pickle Panic asset and rendering laboratory
+
+on:
+  push:
+    branches: [main]
+    paths: ['pickle-panic/studio/**', '.github/workflows/pickle-studio.yml']
+  pull_request:
+    paths: ['pickle-panic/studio/**', '.github/workflows/pickle-studio.yml', 'scripts/package_offline_games.py']
+  workflow_dispatch:
+    inputs:
+      rebuild_assets:
+        description: 'Reacquire CC0 originals and regenerate GLBs with Blender'
+        type: boolean
+        default: false
+      publish:
+        description: 'Publish only the studio over the last successful complete Arcade artifact'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pickle-panic/studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci --no-audit --no-fund
+      - name: Rebuild source assets when explicitly requested
+        if: ${{ inputs.rebuild_assets == true }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libxi6 libxrender1 libxfixes3 libegl1 libxkbcommon0
+          python -m pip install requests Pillow
+          mkdir -p work/blender
+          cd work/blender
+          curl -fLsS https://download.blender.org/release/Blender5.2/blender-5.2.4-linux-x64.tar.xz -o blender.tar.xz
+          curl -fLsS https://download.blender.org/release/Blender5.2/blender-5.2.4.sha256 -o checksums.txt
+          expected=$(awk '$2 == "blender-5.2.4-linux-x64.tar.xz" {print $1}' checksums.txt)
+          test -n "$expected"
+          echo "$expected  blender.tar.xz" | sha256sum --check
+          tar -xf blender.tar.xz
+          cd ../..
+          python tools/acquire.py
+          python tools/source_receipts.py
+          work/blender/blender-5.2.4-linux-x64/blender -b --python tools/process_assets.py -- --all --render
+          python tools/optimize_glb.py
+          python tools/repair_tangents.py
+      - name: Validate real exported meshes and local dependencies
+        run: |
+          node --check studio.js
+          node --check sw.js
+          node --check tools/capture.mjs
+          npm run validate
+          python -m pip install Pillow
+          python tools/inspect_glb.py
+          node tools/offline_catalog.mjs
+      - name: Capture real WebGL renders, desktop/mobile layouts and offline reload
+        run: |
+          npx playwright install --with-deps chromium webkit
+          node tools/capture.mjs
+          node tools/interaction.mjs
+          node tools/webkit.mjs
+          node tools/offline_catalog.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pickle-studio-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pickle-panic/studio/evidence
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.rebuild_assets == true }}
+        with:
+          name: pickle-studio-processed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            pickle-panic/studio/assets
+            pickle-panic/studio/asset-manifest.json
+            pickle-panic/studio/work/*-master.blend
+            pickle-panic/studio/work/*-reference.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pickle-studio-runtime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            pickle-panic/studio/assets
+            pickle-panic/studio/asset-manifest.json
+            pickle-panic/studio/offline-files.json
+
+  publish:
+    needs: validate
+    if: ${{ github.event_name != 'pull_request' && (github.event_name == 'push' || inputs.publish == true) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: hambone-arcade-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}pickle-panic/studio/
+    steps:
+      - uses: actions/checkout@v4
+      - name: Locate last successful full Arcade deployment artifact
+        id: baseline
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runs = await github.rest.actions.listWorkflowRuns({ ...context.repo, workflow_id: 'pages.yml', status: 'success', per_page: 1 });
+            const run = runs.data.workflow_runs[0];
+            if (!run) throw new Error('No successful complete Arcade artifact. Refusing partial-site deployment.');
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({ ...context.repo, run_id: run.id });
+            const artifact = artifacts.data.artifacts.find(a => a.name.startsWith('github-pages-') && !a.expired);
+            if (!artifact) throw new Error('Complete Arcade artifact expired. Run the normal full deployment first.');
+            core.setOutput('run_id', String(run.id)); core.setOutput('name', artifact.name);
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.baseline.outputs.run_id }}
+          name: ${{ steps.baseline.outputs.name }}
+          path: _baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: pickle-studio-runtime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pickle-panic/studio
+      - uses: actions/download-artifact@v4
+        with:
+          name: pickle-studio-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pickle-panic/studio/evidence
+      - name: Preserve every deployed game and overlay only the lab route
+        run: |
+          mkdir _preview
+          tar -xf _baseline/artifact.tar -C _preview
+          python pickle-panic/studio/tools/verify_overlay.py --site _preview
+          test -s _preview/games/pickle-panic/index.html
+          test -s _preview/game-packages.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _preview
+          name: pickle-studio-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Publish laboratory alongside the playable Arcade
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: pickle-studio-pages-${{ github.run_id }}-${{ github.run_attempt }}

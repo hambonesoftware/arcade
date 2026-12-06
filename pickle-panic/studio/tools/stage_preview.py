@@ -7,8 +7,8 @@ import argparse, shutil
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-FILES=['index.html','studio.js','studio.css','asset-manifest.json','manifest.webmanifest','icon.svg','sw.js','offline-files.json','review.html','review.js','CREDITS.txt']
-DIRS=['assets','vendor','evidence']
+FILES=['index.html','studio.js','studio.css','asset-manifest.json','asset-research.json','manifest.webmanifest','icon.svg','sw.js','offline-files.json','review.html','review.js','CREDITS.txt']
+DIRS=['assets','vendor','evidence','icons']
 
 def stage(site):
     target=site/'pickle-panic'/'studio'

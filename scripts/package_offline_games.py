@@ -42,10 +42,15 @@ def ignored(directory: str, filenames: list[str]) -> set[str]:
     return ignored_names
 
 
-def copy_dir(source: Path, dest: Path, *, filter_dev: bool = True) -> None:
+def copy_dir(source: Path, dest: Path, *, filter_dev: bool = True, exclude_top: set[str] | None = None) -> None:
     if not source.is_dir():
         raise RuntimeError(f"Required game files missing: {source}")
-    shutil.copytree(source, dest, dirs_exist_ok=True, ignore=ignored if filter_dev else None)
+    def filter_names(directory: str, filenames: list[str]) -> set[str]:
+        names = ignored(directory, filenames) if filter_dev else set()
+        if Path(directory) == source and exclude_top:
+            names |= set(filenames) & exclude_top
+        return names
+    shutil.copytree(source, dest, dirs_exist_ok=True, ignore=filter_names)
 
 
 def git_version(source: Path) -> str:
@@ -192,7 +197,13 @@ def prepare() -> None:
     # A network-first standalone route avoids the installed-game cache while preserving offline packages.
     copy_dir(ROOT / "critter-rescue" / "market", SITE / "critter-rescue" / "market")
     copy_dir(ROOT / "burp-man", GAMES / "burp-man")
-    copy_dir(ROOT / "pickle-panic", GAMES / "pickle-panic")
+    # Keep the art laboratory independent from the installed, playable game package.
+    copy_dir(ROOT / "pickle-panic", GAMES / "pickle-panic", exclude_top={"studio"})
+    import importlib.util
+    studio_spec = importlib.util.spec_from_file_location("pickle_studio_stage", ROOT / "pickle-panic/studio/tools/stage_preview.py")
+    studio_stage = importlib.util.module_from_spec(studio_spec)
+    studio_spec.loader.exec_module(studio_stage)
+    studio_stage.stage(SITE)
 
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
 

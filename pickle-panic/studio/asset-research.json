@@ -20,7 +20,7 @@
     {
       "library": "BlenderKit / Blendkit",
       "source": "https://www.blendkit.com/get-blendkit/c0443ddb-3d76-4863-81a4-33fa4e73b3b5/",
-      "result": "Cucumber model candidate found; listing availability is not proof of public redistribution. No download or assumption of license."
+      "result": "Paid Full Plan cucumber found; source redistribution license not verified, not acquired."
     },
     {
       "library": "Fab",
@@ -84,7 +84,7 @@
           "creator": "3dror",
           "license": "Unresolved listing license selection; NOT cleared for public source redistribution",
           "licenseUrl": "https://www.fab.com/eula",
-          "polygonCountReported": null,
+          "polygonCountReported": 5782,
           "maximumTextureResolution": 4096,
           "fileSize": null,
           "dimensions": "Real-world scale claimed by listing; not measured",

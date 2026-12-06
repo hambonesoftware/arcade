@@ -45,7 +45,7 @@ def build():
     add('Whole dill pickle',[
         {'name':'3D Cucumber 001','source':'https://ambientcg.com/view?id=3DCucumber001','creator':'Lennart Demes / ambientCG','license':'CC0-1.0','status':'acquired and rendered; fresh cucumber scan adapted, not a true dill scan','realism':'Real photogrammetry; ridges dominate over gherkin bumps. Final hero likeness not approved.','meshQuality':'50,000-triangle HQ surface selected; source OBJ also contained an SQ duplicate. UVs validated.','maximumTextureResolution':4096,'dimensionsMM':[300,50,50],'candidateDownloadBytes':70394096,'mobileSuitability':'22,500 triangle / 1K derivative measured on desktop GPU only.','fragmentationPotential':'Source-surface bisect with closed flesh caps; five geometric damage states.'},
         sf('eb4bd06db59b4c1686b0461051b2a1ca','Jar arrangement; inspect whether whole cucumbers are modeled separately, rather than represented through jar textures.'),
-        fab('2eb93f85-a83f-43e3-bed3-582de5f1990a','Pickled Cucumber 01 – 3D Scanned','3dror',None,4096,'Strong true-dill candidate if a redistribution-compatible license is obtained.'),
+        fab('2eb93f85-a83f-43e3-bed3-582de5f1990a','Pickled Cucumber 01 – 3D Scanned','3dror',5782,4096,'Strong true-dill candidate if a redistribution-compatible license is obtained.'),
         fab('5c97a919-7ab3-4494-ab65-b6f28c27a874','Pickled Cucumber','strubedigital',None,8192,'Whole pickle plus three slices; valuable authentic interior source, but not cleared.')])
     add('Pickle slices and interior flesh',[
         fab('6d11dce2-d459-4a1f-a618-10d6f1454d4e','Pickle Slice – 3D Scanned','3dror',6591,4096,'High-quality seed cross-section candidate.'),

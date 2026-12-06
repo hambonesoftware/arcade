@@ -1,0 +1,212 @@
+[
+  {
+    "file": "assets/models/hero-pickle-100-desktop.glb",
+    "beforeBytes": 3894112,
+    "bytes": 3900232,
+    "textureCeiling": 2048,
+    "sha256": "1e0d082b36a9bc592c84ccd51f9c7914e6707615f148555c862a2a752f3c841d"
+  },
+  {
+    "file": "assets/models/hero-pickle-75-desktop.glb",
+    "beforeBytes": 4208480,
+    "bytes": 4214564,
+    "textureCeiling": 2048,
+    "sha256": "821e572dd092964ecbc28c660077acb1338c515f99a4eaf2f872cd38fd06580e"
+  },
+  {
+    "file": "assets/models/hero-pickle-50-desktop.glb",
+    "beforeBytes": 3616196,
+    "bytes": 3622280,
+    "textureCeiling": 2048,
+    "sha256": "88bdf7887cd79e85ce1a6d7d28169fd279b517c36a46c3aa97fa62ee35f9e555"
+  },
+  {
+    "file": "assets/models/hero-pickle-25-desktop.glb",
+    "beforeBytes": 3227320,
+    "bytes": 3233404,
+    "textureCeiling": 2048,
+    "sha256": "6da63e25b1ce534c059cf69c68326f8126ea3693ac8614f4970563cee4a762df"
+  },
+  {
+    "file": "assets/models/hero-pickle-0-desktop.glb",
+    "beforeBytes": 4481556,
+    "bytes": 4487640,
+    "textureCeiling": 2048,
+    "sha256": "c121dfafc6223595dd8b5fbdc2c9724e89f0139eb89dd667a5cd05c18d8e5b1f"
+  },
+  {
+    "file": "assets/models/hero-pickle-100-mobile.glb",
+    "beforeBytes": 1288732,
+    "bytes": 1291008,
+    "textureCeiling": 1024,
+    "sha256": "8973a3f0e6932c65619f2b0615ec8c58c6325e5b4e24419647e9cd13ceef8cd3"
+  },
+  {
+    "file": "assets/models/hero-pickle-75-mobile.glb",
+    "beforeBytes": 1511528,
+    "bytes": 1513772,
+    "textureCeiling": 1024,
+    "sha256": "1cd238de57205da0fd7bf7d347f4614f6e1534e88dc043b80cfcbe795f98ed4d"
+  },
+  {
+    "file": "assets/models/hero-pickle-50-mobile.glb",
+    "beforeBytes": 1216640,
+    "bytes": 1218880,
+    "textureCeiling": 1024,
+    "sha256": "30197d158de3eb3f403af69d84d60b11f0a7d1ddbac1e6922be0a94f359723be"
+  },
+  {
+    "file": "assets/models/hero-pickle-25-mobile.glb",
+    "beforeBytes": 1058684,
+    "bytes": 1060928,
+    "textureCeiling": 1024,
+    "sha256": "64295673165c0e0d112f8be14451e69871e6b92fe44c0182ca1c065bbf8e36e3"
+  },
+  {
+    "file": "assets/models/hero-pickle-0-mobile.glb",
+    "beforeBytes": 1761924,
+    "bytes": 1764164,
+    "textureCeiling": 1024,
+    "sha256": "1643b70b03e6db9f6852676d955af6f621e78ee06d0ca162b57bac8304817d8a"
+  },
+  {
+    "file": "assets/models/hero-pickle-100-distant.glb",
+    "beforeBytes": 343136,
+    "bytes": 343724,
+    "textureCeiling": 512,
+    "sha256": "abddaae07680087d7552d766d88c248cc9e429c16f2e05a9ab60877989e9b3ca"
+  },
+  {
+    "file": "assets/models/hero-pickle-75-distant.glb",
+    "beforeBytes": 412776,
+    "bytes": 413376,
+    "textureCeiling": 512,
+    "sha256": "c9465c156fa978bab978db39ffe0827064f2d09fd6b10e93ec46a30607968682"
+  },
+  {
+    "file": "assets/models/hero-pickle-50-distant.glb",
+    "beforeBytes": 331756,
+    "bytes": 332356,
+    "textureCeiling": 512,
+    "sha256": "0f6e2573125ef6fc0e3a0634b186d6e3ca81bb896eaba325f79712e8dd25c386"
+  },
+  {
+    "file": "assets/models/hero-pickle-25-distant.glb",
+    "beforeBytes": 296672,
+    "bytes": 297272,
+    "textureCeiling": 512,
+    "sha256": "c1d59085991799632c22280ad606b3c2a3905a9ecda09bde284b6c811cf052f3"
+  },
+  {
+    "file": "assets/models/hero-pickle-0-distant.glb",
+    "beforeBytes": 569904,
+    "bytes": 570504,
+    "textureCeiling": 512,
+    "sha256": "9b245998a792b0f3dd84afead1d2f45f0a99e91ac530db2154f5ae81f1c1efa6"
+  },
+  {
+    "file": "assets/models/wooden_crate_01-desktop.glb",
+    "beforeBytes": 4065652,
+    "bytes": 4069968,
+    "textureCeiling": 2048,
+    "sha256": "10978a39bc4393d74533087e46a69ea16391f0d0cc4563ffdb88aba5c57df544"
+  },
+  {
+    "file": "assets/models/wooden_crate_01-mobile.glb",
+    "beforeBytes": 1181660,
+    "bytes": 1183588,
+    "textureCeiling": 1024,
+    "sha256": "748257c90dee567326c5b0c79f09e8f7b3ce4c2562dfcb041274724926ffe671"
+  },
+  {
+    "file": "assets/models/wooden_crate_01-distant.glb",
+    "beforeBytes": 354956,
+    "bytes": 355728,
+    "textureCeiling": 512,
+    "sha256": "2b962a2784db1601fe776c0599c68e121591265003a895ab68493e87653aee8e"
+  },
+  {
+    "file": "assets/models/planter_pot_clay-desktop.glb",
+    "beforeBytes": 2831400,
+    "bytes": 2833896,
+    "textureCeiling": 2048,
+    "sha256": "b95c22dd5f4465736abf125b2b456fe8f5d8e3fef7be26b793623425bf457039"
+  },
+  {
+    "file": "assets/models/planter_pot_clay-mobile.glb",
+    "beforeBytes": 874944,
+    "bytes": 875640,
+    "textureCeiling": 1024,
+    "sha256": "e361c558f1c4146b12e6019c4195f18e0608f94020535d4c40d24a0b9b6c8364"
+  },
+  {
+    "file": "assets/models/planter_pot_clay-distant.glb",
+    "beforeBytes": 252296,
+    "bytes": 252536,
+    "textureCeiling": 512,
+    "sha256": "087d65e8717120077a1172c81dc683f3e8b8e8fcb70c69acf01d4bee89f046b8"
+  },
+  {
+    "file": "assets/models/metal_trash_can-desktop.glb",
+    "beforeBytes": 4087204,
+    "bytes": 4089196,
+    "textureCeiling": 2048,
+    "sha256": "fa0de45e5fa3d51164a23627d8ce379b02bd718a4ca5f32b61c255dab5e2e968"
+  },
+  {
+    "file": "assets/models/metal_trash_can-mobile.glb",
+    "beforeBytes": 1308704,
+    "bytes": 1308964,
+    "textureCeiling": 1024,
+    "sha256": "57000706eab81c76b32402d6618a14ba368455ca8153740671beace64b5fd0c4"
+  },
+  {
+    "file": "assets/models/metal_trash_can-distant.glb",
+    "beforeBytes": 414952,
+    "bytes": 415112,
+    "textureCeiling": 512,
+    "sha256": "69236a2b984ed722f338839c29ecbcd437ea1396840badcc7aab6b83bebb7be7"
+  },
+  {
+    "file": "assets/models/boulder_01-desktop.glb",
+    "beforeBytes": 12108452,
+    "bytes": 12109280,
+    "textureCeiling": 2048,
+    "sha256": "8266af5dcb5eb4effb173b4fcff45b3143e3d8037585d281e82f6b656e64653d"
+  },
+  {
+    "file": "assets/models/boulder_01-mobile.glb",
+    "beforeBytes": 4879796,
+    "bytes": 4880060,
+    "textureCeiling": 1024,
+    "sha256": "97d32953f02d8a597b3ea14f9c0c36b377f575cc55fd703a30da76f7d9827a55"
+  },
+  {
+    "file": "assets/models/boulder_01-distant.glb",
+    "beforeBytes": 13509148,
+    "bytes": 3435920,
+    "textureCeiling": 512,
+    "sha256": "c5d11229accb9e4d3bf172d7cd1b224abe477b25fcc29275e872dea2bcccf733"
+  },
+  {
+    "file": "assets/models/potted_plant_02-desktop.glb",
+    "beforeBytes": 9668000,
+    "bytes": 6886896,
+    "textureCeiling": 2048,
+    "sha256": "89616828a1a37a0c8873403568a9017ede5e542d8ee00519958e01064437095d"
+  },
+  {
+    "file": "assets/models/potted_plant_02-mobile.glb",
+    "beforeBytes": 5129640,
+    "bytes": 2729884,
+    "textureCeiling": 1024,
+    "sha256": "a1c77c3a8550af101ca925796a19837ecf2daec689f52f50bcafef9dfb8065d5"
+  },
+  {
+    "file": "assets/models/potted_plant_02-distant.glb",
+    "beforeBytes": 3270708,
+    "bytes": 868204,
+    "textureCeiling": 512,
+    "sha256": "c7fe768366b015fb685ed03c047c428b4a3b1064d56a38eb5a961b2680d39cf6"
+  }
+]

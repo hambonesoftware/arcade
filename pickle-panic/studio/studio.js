@@ -26,7 +26,7 @@ const environments=[
  {id:'indoor',name:'Indoor overhead',file:'small_empty_room_1',key:3,fill:.35,intensity:.7,color:0xffedca,pos:[0,6,1],background:0xdfdfd4,exposure:1}
 ];
 const descriptions={100:'Intact scanned surface with a wet clearcoat.',75:'Shallow abrasion removes actual skin geometry.',50:'Deep cut changes the silhouette and exposes flesh.',25:'Large missing section with a second angled wound.',0:'Five separate, capped pieces cut from the source scan.'};
-const isMobile=matchMedia('(max-width:600px)').matches;
+const isMobile=matchMedia('(max-width:600px)').matches||matchMedia('(pointer:coarse)').matches;
 const state={asset:params.get('asset')||'hero-pickle',environment:params.get('light')||'studio',lod:params.get('lod')||(isMobile?'mobile':'desktop'),damage:Number(params.get('damage')??100),display:'beauty',quality:'auto',ready:false,frames:[],pixelRatio:Math.min(devicePixelRatio,isMobile?1.25:1.75),loadSerial:0,envSerial:0};
 let renderer,scene,camera,controls,root,composer,ssao,key,fill,manifest,currentAsset,modelStats,envTarget;
 const gltf=new GLTFLoader(),hdr=new RGBELoader();
@@ -46,7 +46,7 @@ function applyDisplay(){
   const mats=[].concat(originalMaterials.get(o));
   for(const m of mats)m.roughness=(m.userData.originalRoughness??1)*Number($('roughness').value);
   if(state.display==='beauty'){o.material=originalMaterials.get(o);return;}
-  o.material=mats.map(m=>{
+  const replacements=mats.map(m=>{
    let result;
    if(state.display==='normal')result=new THREE.MeshNormalMaterial({side:m.side});
    else if(state.display==='clay')result=new THREE.MeshStandardMaterial({color:0xbdbdb0,roughness:.65,side:m.side});
@@ -54,9 +54,15 @@ function applyDisplay(){
    else{
     const prop={baseColor:'map',roughness:'roughnessMap',normalMap:'normalMap',aoMap:'aoMap'}[state.display];
     result=new THREE.MeshBasicMaterial({map:m[prop]||null,color:m[prop]?0xffffff:0x999999,side:m.side,toneMapped:false});
+    if(m[prop]&&(state.display==='roughness'||state.display==='aoMap')){
+     const channel=state.display==='roughness'?'g':'r';
+     result.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`diffuseColor *= vec4(vec3(texture2D(map, vMapUv).${channel}), 1.0);`);};
+     result.customProgramCacheKey=()=>`inspect-${channel}`;
+    }
    }
    inspectionMaterials.push(result);return result;
   });
+  o.material=Array.isArray(originalMaterials.get(o))?replacements:replacements[0];
  });
 }
 function frameCamera(contact=false){
@@ -99,7 +105,7 @@ async function loadAsset(){
   }
   restoreMaterials();if(root){scene.remove(root);disposeObject(root);}root=nextRoot;scene.add(root);originalMaterials=new Map();
   root.traverse(o=>{if(o.isMesh)originalMaterials.set(o,o.material);});
-  applyDisplay();frameCamera(contact);updateLabels(totalBytes,triangles);resize();
+  applyDisplay();frameCamera(contact);updateLabels(totalBytes,triangles);resize();renderer.shadowMap.needsUpdate=true;
   state.ready=true;$('loading').hidden=true;state.loadedAt=performance.now();state.frames=[];
  }catch(e){disposeObject(nextRoot);if(serial===state.loadSerial)fail(e);}
 }
@@ -128,6 +134,7 @@ async function lightEnvironment(){
  scene.environment=next.texture;if(envTarget)envTarget.dispose();envTarget=next;
  scene.environmentIntensity=spec.intensity;scene.background=new THREE.Color(spec.background);
  key.color.setHex(spec.color);key.position.set(...spec.pos);key.intensity=spec.key;fill.intensity=spec.fill;
+ renderer.shadowMap.needsUpdate=true;
  renderer.toneMappingExposure=spec.exposure;$('exposure').value=spec.exposure;$('exposureValue').textContent=spec.exposure.toFixed(2);
  $('key').value=spec.key;$('keyValue').textContent=spec.key.toFixed(1);
  document.querySelectorAll('#environments button').forEach(b=>b.classList.toggle('active',b.dataset.id===state.environment));
@@ -143,6 +150,7 @@ function quality(){
  const q=$('quality').value;state.quality=q;
  const preset={high:[Math.min(2,devicePixelRatio),2048],balanced:[Math.min(1.25,devicePixelRatio),1024],mobile:[1,512],auto:[Math.min(devicePixelRatio,isMobile?1.25:1.75),isMobile?1024:2048]}[q];
  state.pixelRatio=preset[0];key.shadow.mapSize.setScalar(preset[1]);key.shadow.map?.dispose();key.shadow.map=null;
+ renderer.shadowMap.needsUpdate=true;
  resize();state.frames=[];
 }
 function ui(){
@@ -168,8 +176,11 @@ async function installOffline(){
  $('offline').disabled=true;$('offlineStatus').textContent='Preparing offline download…';
  try{
   const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
-  await navigator.serviceWorker.ready;
-  if(!navigator.serviceWorker.controller){await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));}
+  const pending=registration.installing||registration.waiting;
+  if(pending&&pending.state!=='activated')await new Promise((resolve,reject)=>pending.addEventListener('statechange',()=>{
+   if(pending.state==='activated')resolve();if(pending.state==='redundant')reject(Error('Offline worker activation failed'));
+  }));
+  if(navigator.serviceWorker.controller?.scriptURL!==registration.active?.scriptURL)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
   const channel=new MessageChannel();
   channel.port1.onmessage=e=>{const d=e.data;$('offlineStatus').textContent=d.error?'Download failed: '+d.error:d.done?'Lab downloaded. Ready offline.':`Downloading ${d.completed} / ${d.total}`;if(d.error||d.done)$('offline').disabled=false;};
   registration.active.postMessage({type:'DOWNLOAD'},[channel.port2]);
@@ -179,14 +190,16 @@ async function init(){
  manifest=await fetch('asset-manifest.json').then(r=>{if(!r.ok)throw Error('Missing asset manifest');return r.json();});
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:isMobile?'default':'high-performance'});
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=!isMobile&&renderer.extensions.has('EXT_color_buffer_float')?THREE.VSMShadowMap:THREE.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  $('view').append(renderer.domElement);
  scene=new THREE.Scene();scene.background=new THREE.Color(0xe4e4d9);
  camera=new THREE.PerspectiveCamera(32,1,.01,80);
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.maxPolarAngle=Math.PI*.49;controls.autoRotateSpeed=.7;
  key=new THREE.DirectionalLight(0xfff4e2,3);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
  key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;
- key.shadow.camera.near=.2;key.shadow.camera.far=25;key.shadow.normalBias=.008;key.shadow.bias=-.0001;key.shadow.radius=4;
+ key.shadow.camera.near=.2;key.shadow.camera.far=25;key.shadow.normalBias=.008;key.shadow.bias=-.0001;key.shadow.radius=4;key.shadow.blurSamples=8;
  scene.add(key);fill=new THREE.HemisphereLight(0xf4f5e9,0x797967,.7);scene.add(fill);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0xc9cbbd,roughness:.88,metalness:0}));ground.rotation.x=-Math.PI/2;ground.position.y=-.008;ground.receiveShadow=true;scene.add(ground);
  composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));ssao=new SSAOPass(scene,camera,1,1,16);
