@@ -12,7 +12,7 @@ function boardView(id){
 }
 function resize(){W=canvas.clientWidth;H=canvas.clientHeight;DPR=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
 window.addEventListener('resize',resize);resize();
-function seedHill(){state.objects=[];for(let z=7;z<110;z+=8.8)state.objects.push(...row(state,z));state.next=110;}
+function seedHill(){state.objects=[];for(let z=7;z<48;z+=8.8)state.objects.push(...row(state,z));state.next=51;}
 seedHill();boardView('menuBoard');
 function setMode(m){mode=m;for(const [id,name] of [['menu','menu'],['paused','paused'],['over','over']])$(id).hidden=m!==name;$('controls').hidden=m!=='play';$('pause').hidden=m!=='play';keys.clear();buttonDir=0;buttonPointer=null;pointer=null;drag=0;$('left').classList.remove('active');$('right').classList.remove('active');}
 function start(){state=newRun();seedHill();particles=[];flash=shake=toastTime=0;cam=1;saved=false;$('toast').textContent='';setMode('play');updateHUD();}
@@ -95,7 +95,7 @@ function draw(dt){ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(
 function loop(now){const dt=Math.min(.045,(now-last)/1000||0);last=now;clock+=dt;
  if(mode==='play'){
   const events=advance(state,dt,steer());
-  while(state.next-state.distance<105){state.objects.push(...row(state,state.next-state.distance));state.next+=Math.max(8,12-state.distance*.001);}
+  while(state.next-state.distance<48){state.objects.push(...row(state,state.next-state.distance));state.next+=Math.max(8,12-state.distance*.001);}
   for(const e of events){const hit=e.kind==='hit';e.o.destroyed=!hit;burst(e.o,hit);toastTime=.95;$('toast').textContent=hit?'OUCH! −'+e.damage+'%':'+'+e.gain+' · '+e.o.name;$('toast').style.color=hit?'#ffbc9e':'#f0ff9d';if(hit){flash=.85;shake=12;}else shake=Math.min(6,2+state.size*.3);}
   if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').textContent='';}
   cam+=(1/(1+Math.max(0,state.size-1)*.09)-cam)*Math.min(1,dt*3);updateHUD();if(state.dead)end();
