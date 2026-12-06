@@ -1,0 +1,46 @@
+Pickle Panic Rendering Laboratory — asset credits
+
+All model/HDR files distributed here: Creative Commons CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Hero source: 3D Cucumber 001, ambientCG / Lennart Demes
+https://ambientcg.com/view?id=3DCucumber001
+https://docs.ambientcg.com/license/
+Modified: selected HQ surface; corrected transforms; resized proportions;
+brined color and roughness baking; clearcoat; procedural skin displacement;
+geometric damage cuts, bruising tint, procedural flesh/seed cross-section;
+LODs, tangent repair, runtime texture resize/compression, GLB export.
+This source is a fresh cucumber scan, not a scanned dill pickle.
+
+Wooden Crate 01 — James Ray Cock
+https://polyhaven.com/a/wooden_crate_01
+Planter Pot Clay — Amal Kumar
+https://polyhaven.com/a/planter_pot_clay
+Metal Trash Can — GurJas Studios
+https://polyhaven.com/a/metal_trash_can
+Selected the galvanized assembly; the alternate rust assembly is not displayed.
+Boulder 01 — Rico Cilliers
+https://polyhaven.com/a/boulder_01
+Potted Plant 02 — Rico Cilliers
+https://polyhaven.com/a/potted_plant_02
+Prop modifications: transforms/origins, normals, LOD decimation, texture
+resize/re-encoding, normalized tangent frames, collision hulls, GLB export.
+Poly Haven asset license: https://polyhaven.com/license
+
+HDR lighting (authors and SHA-256 download receipts in asset-manifest.json):
+https://polyhaven.com/a/studio_small_09
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+https://polyhaven.com/a/overcast_soil_puresky
+https://polyhaven.com/a/qwantani_dusk_2_puresky
+https://polyhaven.com/a/small_empty_room_1
+
+Three.js r181.2 — Three.js authors, MIT License
+Full license: vendor/three/LICENSE
+Locally hosted core, loaders, controls, shaders and postprocessing.
+
+Existing Arcade PNG app icons: Hambone Software, copied from this repository.
+Other study UI/code: Hambone Arcade repository terms.
+
+Asset-research.json includes unacquired candidates. No Fab, Sketchfab,
+BlenderKit/Blendkit or other restricted candidate file is distributed here.
+Listing screenshots and vendor preview pictures are not used as rendered assets.

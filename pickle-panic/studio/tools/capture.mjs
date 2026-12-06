@@ -17,11 +17,22 @@ try{
  browser=await chromium.launch({headless:true,channel:'chrome'}).catch(()=>chromium.launch({headless:true}));
  const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
  page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push('HTTP '+r.status()+' '+r.url());});
- await page.goto(base);await ready(page);await sample(page,'Desktop hero / neutral studio');await shot(page,'hero-studio-desktop');
+ await page.goto(base);await ready(page);await page.selectOption('#quality','high');await sample(page,'Desktop hero / neutral studio');await shot(page,'hero-studio-desktop');
  if(!quick){
   for(const light of ['daylight','overcast','golden','indoor']){
    await page.evaluate(l=>window.studio.select('hero-pickle',l),light);await ready(page);await sample(page,'Desktop hero / '+light);await shot(page,'hero-'+light);
   }
+  await page.evaluate(()=>window.studio.select('hero-pickle','studio'));await ready(page);
+  for(const light of ['studio','golden','indoor']){
+   await page.evaluate(async light=>{
+    document.body.classList.add('clean');
+    await window.studio.select('hero-pickle',light,100,'desktop');
+   },light);
+   await page.waitForTimeout(500);
+   await page.evaluate(()=>{document.getElementById('resetCamera').click();const s=window.studio;s.controls.target.y=.33;s.camera.position.lerp(s.controls.target,.22);s.controls.update();});
+   await page.waitForTimeout(1000);await shot(page,'hero-closeup-'+light);
+  }
+  await page.evaluate(()=>document.body.classList.remove('clean'));
   await page.evaluate(()=>window.studio.select('hero-pickle','studio'));await ready(page);
   for(const [i,angle] of [0,Math.PI/2,Math.PI].entries()){await page.evaluate(a=>window.studio.view(a),angle);await page.waitForTimeout(800);await shot(page,'hero-angle-'+i);}
   for(const damage of [75,50,25,0]){await page.evaluate(d=>window.studio.select('hero-pickle','studio',d),damage);await ready(page);await shot(page,'hero-integrity-'+damage);}
@@ -29,8 +40,13 @@ try{
    await page.evaluate(a=>window.studio.select(a,'studio',100),asset);await ready(page);await sample(page,'Desktop '+asset);await shot(page,asset);
   }
   await page.evaluate(()=>window.studio.select('hero-pickle','studio',100));await ready(page);
-  for(const display of ['wireframe','roughness','normalMap']){await page.selectOption('#display',display);await page.waitForTimeout(300);await shot(page,'hero-'+display);}
-  await page.selectOption('#display','beauty');await page.check('#ao');await page.waitForTimeout(500);await shot(page,'hero-ssao');await page.uncheck('#ao');
+  for(const display of ['wireframe','roughness','normalMap']){
+   await page.selectOption('#display',display);await page.waitForTimeout(300);
+   const count=await page.evaluate(()=>({triangles:window.studio.renderer.info.render.triangles,lines:window.studio.renderer.info.render.lines}));
+   assert.ok(display==='wireframe'?count.lines>500:count.triangles>500,'Inspector mode lost the model: '+display);
+   await shot(page,'hero-'+display);
+  }
+  await page.selectOption('#display','beauty');await page.check('#ao');await sample(page,'Desktop hero / optional SSAO');await shot(page,'hero-ssao');await page.uncheck('#ao');
   for(const [width,height,name] of [[390,844,'mobile-portrait'],[844,390,'mobile-landscape']]){
    await page.setViewportSize({width,height});await page.evaluate(()=>window.studio.select('hero-pickle','studio',100,'mobile'));await ready(page);
    await page.selectOption('#quality','mobile');await shot(page,name);await sample(page,'Chromium mobile viewport '+name);

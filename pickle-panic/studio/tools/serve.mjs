@@ -9,7 +9,7 @@ export const server=createServer(async(req,res)=>{
   let path=decodeURIComponent(new URL(req.url,'http://local').pathname).replace(/^\/arcade\//,'');
   if(path.startsWith('games/pickle-panic/'))path=path.replace(/^games\//,'');
   let file=resolve(root,'.'+(path.startsWith('/')?path:'/'+path));
-  if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
+  if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403).end();return;}
   if((await stat(file)).isDirectory())file=resolve(file,'index.html');
   if(file.includes(sep+'source-assets'+sep)||file.includes(sep+'work'+sep)){res.writeHead(403).end();return;}
   const data=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-cache'}).end(data);

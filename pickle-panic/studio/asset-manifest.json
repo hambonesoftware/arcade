@@ -298,7 +298,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-100-desktop.glb",
-            "bytes": 3200628
+            "bytes": 3900232,
+            "sha256": "8509c00b3e024f2e3c47d7adbd1afc591baa0b3e16db40f87937d7f5907364e4",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1655983,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 508500,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 204899,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "75-desktop": {
             "triangles": 48148,
@@ -311,7 +341,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-75-desktop.glb",
-            "bytes": 3310696
+            "bytes": 4214564,
+            "sha256": "5bf99aff696211455d4a0e64a3c6dc75a35c4bb459684e6879a75dae9840f6ed",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1655983,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 508500,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 204899,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 134172,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "50-desktop": {
             "triangles": 35384,
@@ -324,7 +393,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-50-desktop.glb",
-            "bytes": 2921352
+            "bytes": 3622280,
+            "sha256": "1d735cdb5817e9c9ad284fd91ff53ab066cf6df017e06a74168b0b1bb090ccc9",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1655983,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 508500,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 204899,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 134172,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "25-desktop": {
             "triangles": 20962,
@@ -337,7 +445,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-25-desktop.glb",
-            "bytes": 2532476
+            "bytes": 3233404,
+            "sha256": "42dab04d063cf2276b48fb85402d46a1ad3dfa5f41a81d3de013fb804f8f40be",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1655983,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 508500,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 204899,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 134172,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "0-desktop": {
             "triangles": 54192,
@@ -350,7 +497,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-0-desktop.glb",
-            "bytes": 3786712
+            "bytes": 4487640,
+            "sha256": "a84c57570c2b6dae564992e90f046b0ad726ae373f8d8abb544b1096eda60fc9",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1655983,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 508500,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 204899,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 134172,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "100-mobile": {
             "triangles": 22500,
@@ -363,7 +549,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-100-mobile.glb",
-            "bytes": 1126276
+            "bytes": 1291008,
+            "sha256": "02183b3cb6c4c97e536c455750fa850d13fd2ceadfdb140cbbc1e7f472ed4ad4",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 364627,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 155321,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 67949,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "75-mobile": {
             "triangles": 21490,
@@ -376,7 +592,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-75-mobile.glb",
-            "bytes": 1253256
+            "bytes": 1513772,
+            "sha256": "d30eb9dc4266e6afb44c5964680a57caee7e0cd4069dc4a69914b9e61f987c69",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 364627,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 155321,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 67949,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 134172,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "50-mobile": {
             "triangles": 15054,
@@ -389,7 +644,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-50-mobile.glb",
-            "bytes": 1052820
+            "bytes": 1218880,
+            "sha256": "fdeb0a553105d789ee5dc3c89942f53c7e420a0086389d3fb1a3223d4d3f3d28",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 364627,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 155321,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 67949,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 134172,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "25-mobile": {
             "triangles": 8928,
@@ -402,7 +696,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-25-mobile.glb",
-            "bytes": 894868
+            "bytes": 1060928,
+            "sha256": "758ffbb8ea3508cdffccf3fb277c397bd8f19f1012605ef3e2688f78088db896",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 364627,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 155321,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 67949,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 134172,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "0-mobile": {
             "triangles": 25642,
@@ -415,7 +748,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-0-mobile.glb",
-            "bytes": 1598100
+            "bytes": 1764164,
+            "sha256": "b571207cc370dc6b62a2ba741838686c11e410510cf41045dfc710700a750e22",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 364627,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 155321,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 67949,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 134172,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "100-distant": {
             "triangles": 6000,
@@ -428,7 +800,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-100-distant.glb",
-            "bytes": 304592
+            "bytes": 343724,
+            "sha256": "8747755f6988b997562d44d50a43e5d7ab6ba523ec744293d25593d97536cb06",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 71433,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 49654,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 25725,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "75-distant": {
             "triangles": 5796,
@@ -441,7 +843,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-75-distant.glb",
-            "bytes": 344872
+            "bytes": 413376,
+            "sha256": "46ab7ca85998fb77ca4d0ce7907eae7ffbefdb8a824961e9de4b9c09dcfdf522",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 71433,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 49654,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 25725,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 34467,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "50-distant": {
             "triangles": 4106,
@@ -454,7 +895,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-50-distant.glb",
-            "bytes": 291820
+            "bytes": 332356,
+            "sha256": "4ab0028d1105267e3cab25ad7e2edcc6d0f621361835bf1427b6ef305b9f4699",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 71433,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 49654,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 25725,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 34467,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "25-distant": {
             "triangles": 2578,
@@ -467,7 +947,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-25-distant.glb",
-            "bytes": 256736
+            "bytes": 297272,
+            "sha256": "141f5a588cbcdfab553fd651fde75cd7a68991a4fe11edf0c4b149b66135ee3e",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 71433,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 49654,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 25725,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 34467,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "0-distant": {
             "triangles": 7762,
@@ -480,7 +999,46 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/hero-pickle-0-distant.glb",
-            "bytes": 529964
+            "bytes": 570504,
+            "sha256": "bb220a78c8252c7a03127995383621b5a20116b3d393a71bc9024513c872082a",
+            "embeddedTextures": [
+              {
+                "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 71433,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Base_Color",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 49654,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "baked-Roughness",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 25725,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "procedural-flesh-cross-section",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 34467,
+                "mime": "image/jpeg"
+              }
+            ]
           }
         },
         "history": [
@@ -490,9 +1048,89 @@
           "Procedural gherkin wart displacement; scan color and roughness baking",
           "Independent LOD decimation 100% / 45% / 12%",
           "Texture limits 2K / 1K / 512; JPEG quality 90",
-          "Convex collision hull export; GLB export"
+          "Convex collision hull export; GLB export",
+          "Explicit post-export embedded texture resize and JPEG/PNG re-encoding; verified 2K / 1K / 512 limits",
+          "Repair zero tangent frames at collapsed UVs using the existing surface normal; normalize tangent vectors"
         ]
-      }
+      },
+      "unmodifiedSourceFiles": [
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001.png",
+          "bytes": 114601,
+          "sha256": "7fb935d51c864855810ae64d647a713d91ac4ec74247d092f00596ede780da8d",
+          "dimensionsPixels": [
+            512,
+            512
+          ]
+        },
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG.mtl",
+          "bytes": 312,
+          "sha256": "04555284613c5474b4ef4560dc15bb06c8610084fe0190149c723a9971bca436"
+        },
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG.obj",
+          "bytes": 5005796,
+          "sha256": "9cb55c808f106f8f743af6653eb3a4fd6d61646ade908593ab5dd67da756092a"
+        },
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG.usdc",
+          "bytes": 3858583,
+          "sha256": "8c6064d5a0cd472a5793c14dee8f67449ebb5f418eb6a35e4fad26a350b9bc3a"
+        },
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG_AmbientOcclusion.jpg",
+          "bytes": 6620202,
+          "sha256": "a810d611687f32895f11853fbf5d0805eba62f9522ac4bf831d9e172ed83bd86",
+          "dimensionsPixels": [
+            4096,
+            4096
+          ]
+        },
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG_Color.jpg",
+          "bytes": 9376210,
+          "sha256": "56cb30206ca3b7e7e18740cade560a17527ecc0bd8ba582a35d5c181c7e77e6f",
+          "dimensionsPixels": [
+            4096,
+            4096
+          ]
+        },
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG_NormalDX.jpg",
+          "bytes": 20247431,
+          "sha256": "7b5cabdec09e8a0725726f4e8bdab074a84cacca20440625191630c74b1667ee",
+          "dimensionsPixels": [
+            4096,
+            4096
+          ]
+        },
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG_NormalGL.jpg",
+          "bytes": 20292753,
+          "sha256": "ba6369414bbea401b2c2276bdad894974da320de66115e4a2b60131025c0c215",
+          "dimensionsPixels": [
+            4096,
+            4096
+          ]
+        },
+        {
+          "path": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG_Roughness.jpg",
+          "bytes": 4876312,
+          "sha256": "a59fb70f6bac8b8fdd4c5813226f776ae9c836af8970a2a091a12c3316c24521",
+          "dimensionsPixels": [
+            4096,
+            4096
+          ]
+        }
+      ],
+      "adaptations": [
+        "Selected the HQ mesh; excluded duplicate SQ surface",
+        "Normalized source to 18 cm; broadened cross section",
+        "Brined color and wet roughness treatment, plus clearcoat",
+        "Procedural displacement added to the scanned surface",
+        "Cut and fragmented source geometry; procedural interior material; bruising vertex colors"
+      ]
     },
     {
       "id": "wooden_crate_01",
@@ -631,7 +1269,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/wooden_crate_01-desktop.glb",
-            "bytes": 8359536
+            "bytes": 4069968,
+            "sha256": "8922440e06bc0bc926bab8877f6f4472959e0687512175e6497f252996b029c5",
+            "embeddedTextures": [
+              {
+                "name": "wooden_crate_01_nor_gl",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1401617,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "wooden_crate_01_diff",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1153102,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "wooden_crate_01_metal-wooden_crate_01_rough",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1246596,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "mobile": {
             "triangles": 2957,
@@ -644,7 +1312,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/wooden_crate_01-mobile.glb",
-            "bytes": 8237932
+            "bytes": 1183588,
+            "sha256": "55f168c44f6e2d523abc763dc14ece816570355f8f19340e6b4b819fedaa5a37",
+            "embeddedTextures": [
+              {
+                "name": "wooden_crate_01_nor_gl",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 347190,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "wooden_crate_01_diff",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 308302,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "wooden_crate_01_metal-wooden_crate_01_rough",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 381052,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "distant": {
             "triangles": 787,
@@ -657,7 +1355,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/wooden_crate_01-distant.glb",
-            "bytes": 8144560
+            "bytes": 355728,
+            "sha256": "8a51cd6aed7c0cdb79ce6af3f5aee3dba79336bff947e0a2deff81e9799b4934",
+            "embeddedTextures": [
+              {
+                "name": "wooden_crate_01_nor_gl",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 102647,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "wooden_crate_01_diff",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 83100,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "wooden_crate_01_metal-wooden_crate_01_rough",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 116322,
+                "mime": "image/jpeg"
+              }
+            ]
           }
         },
         "history": [
@@ -667,9 +1395,50 @@
           "Preserve source PBR textures",
           "Independent LOD decimation 100% / 45% / 12%",
           "Texture limits 2K / 1K / 512; JPEG quality 90",
-          "Convex collision hull export; GLB export"
+          "Convex collision hull export; GLB export",
+          "Explicit post-export embedded texture resize and JPEG/PNG re-encoding; verified 2K / 1K / 512 limits",
+          "Repair zero tangent frames at collapsed UVs using the existing surface normal; normalize tangent vectors"
         ]
-      }
+      },
+      "unmodifiedSourceFiles": [
+        {
+          "path": "source-assets/wooden_crate_01/textures/wooden_crate_01_arm_2k.jpg",
+          "bytes": 2808807,
+          "sha256": "00568882a62e4870a3ca9bbaad72606381bf3da857f0cb7a71b004edde39653c",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/wooden_crate_01/textures/wooden_crate_01_diff_2k.jpg",
+          "bytes": 2728494,
+          "sha256": "0ba1a7745837c7b5495b6a90051ddb92b25224476526ebd19418286afc3d429b",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/wooden_crate_01/textures/wooden_crate_01_nor_gl_2k.jpg",
+          "bytes": 2553649,
+          "sha256": "d163fac0801aa15a6153a8b19de898442b849f82bd720ce1418e300fee9f2c75",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/wooden_crate_01/wooden_crate_01.bin",
+          "bytes": 189408,
+          "sha256": "85f381f8035f7a6f2f3b848640894c6d3333b261946dd8a338c0fe19e0bea21e"
+        },
+        {
+          "path": "source-assets/wooden_crate_01/wooden_crate_01.gltf",
+          "bytes": 5612,
+          "sha256": "747c26810ddcca99454ccd27fa0079b3718edda34c75d2a792b2c9bd28772a20"
+        }
+      ]
     },
     {
       "id": "planter_pot_clay",
@@ -807,7 +1576,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/planter_pot_clay-desktop.glb",
-            "bytes": 5987576
+            "bytes": 2833896,
+            "sha256": "6f12b2827a0fbb7992ce612cd628ec21a167b219a834aaa6f5cf9fa59ad3027a",
+            "embeddedTextures": [
+              {
+                "name": "planter_pot_clay_nor_gl",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 961208,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "planter_pot_clay_diff",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 855921,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "planter_pot_clay_rough",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 906795,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "mobile": {
             "triangles": 1386,
@@ -820,7 +1619,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/planter_pot_clay-mobile.glb",
-            "bytes": 5933120
+            "bytes": 875640,
+            "sha256": "4c09fe717c5d7e77e4262c30d7b3a013aff6b1f4110c4a0e36fc4240a12a478e",
+            "embeddedTextures": [
+              {
+                "name": "planter_pot_clay_nor_gl",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 323973,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "planter_pot_clay_diff",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 241434,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "planter_pot_clay_rough",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 254714,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "distant": {
             "triangles": 368,
@@ -833,7 +1662,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/planter_pot_clay-distant.glb",
-            "bytes": 5898016
+            "bytes": 252536,
+            "sha256": "3e69fb782a159995cd4f1888209b0b3dd4ec2f22347d1558b78e086f7e495f46",
+            "embeddedTextures": [
+              {
+                "name": "planter_pot_clay_nor_gl",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 98259,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "planter_pot_clay_diff",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 62996,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "planter_pot_clay_rough",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 70876,
+                "mime": "image/jpeg"
+              }
+            ]
           }
         },
         "history": [
@@ -843,9 +1702,50 @@
           "Preserve source PBR textures",
           "Independent LOD decimation 100% / 45% / 12%",
           "Texture limits 2K / 1K / 512; JPEG quality 90",
-          "Convex collision hull export; GLB export"
+          "Convex collision hull export; GLB export",
+          "Explicit post-export embedded texture resize and JPEG/PNG re-encoding; verified 2K / 1K / 512 limits",
+          "Repair zero tangent frames at collapsed UVs using the existing surface normal; normalize tangent vectors"
         ]
-      }
+      },
+      "unmodifiedSourceFiles": [
+        {
+          "path": "source-assets/planter_pot_clay/planter_pot_clay.bin",
+          "bytes": 78096,
+          "sha256": "effd0a038a75a054e55e2f5f71a84c57c1c6efc4e453ae3e62d4ce5167a2913c"
+        },
+        {
+          "path": "source-assets/planter_pot_clay/planter_pot_clay.gltf",
+          "bytes": 2813,
+          "sha256": "04d36b78db26de0771456fb88dd5f07db2e2b5b1ab15b81056159bac6ef89299"
+        },
+        {
+          "path": "source-assets/planter_pot_clay/textures/planter_pot_clay_arm_2k.jpg",
+          "bytes": 2311213,
+          "sha256": "0f315973c8126a62261660b28b45d7727628a9b3e912c9fd435f99dfd309a25b",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/planter_pot_clay/textures/planter_pot_clay_diff_2k.jpg",
+          "bytes": 2097198,
+          "sha256": "df68fcd5f8be67b2e61f82619a60de71b21176df1e4d19afc2635bc9fc1c70d3",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/planter_pot_clay/textures/planter_pot_clay_nor_gl_2k.jpg",
+          "bytes": 1469255,
+          "sha256": "db5ec3351dc70c1148ec11c62abc9613ffb87534e3da4475df391b6589dc41fb",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        }
+      ]
     },
     {
       "id": "metal_trash_can",
@@ -995,7 +1895,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/metal_trash_can-desktop.glb",
-            "bytes": 8115708
+            "bytes": 4089196,
+            "sha256": "eb13690b932e24329e7c91bb2d145398e80c341d226221be01732a0b00c05323",
+            "embeddedTextures": [
+              {
+                "name": "metal_trash_can_nor_gl",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1837239,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "metal_trash_can_diff",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 790501,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "metal_trash_can_metal-metal_trash_can_rough",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1211078,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "mobile": {
             "triangles": 2890,
@@ -1008,7 +1938,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/metal_trash_can-mobile.glb",
-            "bytes": 8000384
+            "bytes": 1308964,
+            "sha256": "af35cb19f0d8867e229303bf6ca353d584b936eda05b71244db3ea8e9f795d0b",
+            "embeddedTextures": [
+              {
+                "name": "metal_trash_can_nor_gl",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 582949,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "metal_trash_can_diff",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 221532,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "metal_trash_can_metal-metal_trash_can_rough",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 369434,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "distant": {
             "triangles": 768,
@@ -1021,7 +1981,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/metal_trash_can-distant.glb",
-            "bytes": 7912988
+            "bytes": 415112,
+            "sha256": "e9618edc397625f90a39b57452b95f1279f04c7cf4a3214a283ea6d21b24c75e",
+            "embeddedTextures": [
+              {
+                "name": "metal_trash_can_nor_gl",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 187974,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "metal_trash_can_diff",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 64339,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "metal_trash_can_metal-metal_trash_can_rough",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 115163,
+                "mime": "image/jpeg"
+              }
+            ]
           }
         },
         "history": [
@@ -1031,9 +2021,80 @@
           "Preserve source PBR textures",
           "Independent LOD decimation 100% / 45% / 12%",
           "Texture limits 2K / 1K / 512; JPEG quality 90",
-          "Convex collision hull export; GLB export"
+          "Convex collision hull export; GLB export",
+          "Explicit post-export embedded texture resize and JPEG/PNG re-encoding; verified 2K / 1K / 512 limits",
+          "Repair zero tangent frames at collapsed UVs using the existing surface normal; normalize tangent vectors"
         ]
-      }
+      },
+      "unmodifiedSourceFiles": [
+        {
+          "path": "source-assets/metal_trash_can/metal_trash_can.bin",
+          "bytes": 378288,
+          "sha256": "a9b9f526b655bef865933335f2cfc8c8f0bd1a35fda05b290a93e3061f2b6c8a"
+        },
+        {
+          "path": "source-assets/metal_trash_can/metal_trash_can.gltf",
+          "bytes": 15481,
+          "sha256": "6d1ebfbbd1fc4bfa59f5c9ab9138981200e67d9dcf30a405045f6e415153b633"
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_arm_2k.jpg",
+          "bytes": 2756651,
+          "sha256": "168c3143575152a64c4d5b205a53e0748d76eeb6ea8376e14914b41c9f6fd6a2",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_diff_2k.jpg",
+          "bytes": 2073937,
+          "sha256": "2f2cec31a3d8cd2117eb0358e253e53f78181310975441b9e6e45b580d0079e7",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_nor_gl_2k.jpg",
+          "bytes": 3034809,
+          "sha256": "7bb12839b501bdb605be02a8ba86c3f283197ec35bbcb5be5a85e8cdfdb7f953",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_rust_arm_2k.jpg",
+          "bytes": 2270609,
+          "sha256": "410d2508ed6ef2525f2126979f5a55f0f3d273bcb4ab5231f1a624c47f300488",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_rust_diff_2k.jpg",
+          "bytes": 2716140,
+          "sha256": "b927a4eeb7be65eb8f0bb1fd8d4ae19647bf7a86759c09c0de43cdc8256a45d6",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_rust_nor_gl_2k.jpg",
+          "bytes": 4229931,
+          "sha256": "48c901b6acd1fa161fc9d0de0f4b6945629315133819f2d5ad5957a67686722c",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        }
+      ],
+      "adaptations": [
+        "Selected galvanized can, lid and two handles; excluded alternate rust assembly"
+      ]
     },
     {
       "id": "boulder_01",
@@ -1173,7 +2234,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/boulder_01-desktop.glb",
-            "bytes": 16955576
+            "bytes": 12109280,
+            "sha256": "d200f601c279a9097da4cbfcfaf0c855cb575cc83e466e50cb49abe2c340f420",
+            "embeddedTextures": [
+              {
+                "name": "boulder_01_nor_gl",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 3083387,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "boulder_01_diff",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 1715469,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "boulder_01_rough",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 949539,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "mobile": {
             "triangles": 29754,
@@ -1186,7 +2277,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/boulder_01-mobile.glb",
-            "bytes": 13733576
+            "bytes": 4880060,
+            "sha256": "5825bccb0ed1013a2b61dfa7bc6e3596c9638975a60f8371bc445d6ebfdd559c",
+            "embeddedTextures": [
+              {
+                "name": "boulder_01_nor_gl",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 943960,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "boulder_01_diff",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 488581,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "boulder_01_rough",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 308634,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "distant": {
             "triangles": 26614,
@@ -1199,7 +2320,37 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/boulder_01-distant.glb",
-            "bytes": 13509148
+            "bytes": 3435920,
+            "sha256": "e9c00d598dc372218d8e0229bf07af2e5b0079932bddca43b389044fa47b252e",
+            "embeddedTextures": [
+              {
+                "name": "boulder_01_nor_gl",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 286165,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "boulder_01_diff",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 133981,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "boulder_01_rough",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 101314,
+                "mime": "image/jpeg"
+              }
+            ]
           }
         },
         "history": [
@@ -1209,9 +2360,50 @@
           "Preserve source PBR textures",
           "Independent LOD decimation 100% / 45% / 12%",
           "Texture limits 2K / 1K / 512; JPEG quality 90",
-          "Convex collision hull export; GLB export"
+          "Convex collision hull export; GLB export",
+          "Explicit post-export embedded texture resize and JPEG/PNG re-encoding; verified 2K / 1K / 512 limits",
+          "Repair zero tangent frames at collapsed UVs using the existing surface normal; normalize tangent vectors"
         ]
-      }
+      },
+      "unmodifiedSourceFiles": [
+        {
+          "path": "source-assets/boulder_01/boulder_01.bin",
+          "bytes": 2938808,
+          "sha256": "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7"
+        },
+        {
+          "path": "source-assets/boulder_01/boulder_01.gltf",
+          "bytes": 2773,
+          "sha256": "52d118b56748a18509e4ec0075d07b254d72a0401793f22363c0bb3a682e7361"
+        },
+        {
+          "path": "source-assets/boulder_01/textures/boulder_01_arm_2k.jpg",
+          "bytes": 2273068,
+          "sha256": "ab52859dde519b4822111aa60916b6d21f8a6966c67b6cec44d1cd0775b8a86a",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/boulder_01/textures/boulder_01_diff_2k.jpg",
+          "bytes": 3672483,
+          "sha256": "90bbaa17c1fe0254d2b0b6e5148264fa834953a72724d566f14af029eebe3ca3",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/boulder_01/textures/boulder_01_nor_gl_2k.jpg",
+          "bytes": 4649207,
+          "sha256": "5174b318712ac7725cbcb55d422607f9c66d7f8d035c5412ab897b5939e2db6b",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        }
+      ]
     },
     {
       "id": "potted_plant_02",
@@ -1359,7 +2551,64 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/potted_plant_02-desktop.glb",
-            "bytes": 9668000
+            "bytes": 6886896,
+            "sha256": "fb286c6f76d97fe6f66fc3cbf3a059fe1918a302dff7215834259c4d977d8dce",
+            "embeddedTextures": [
+              {
+                "name": "potted_plant_02_pot_nor_gl",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 849363,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_pot_diff",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 742648,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_pot_rough",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 518143,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_nor_gl",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 865831,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_diff",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 796464,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_rough",
+                "dimensions": [
+                  2048,
+                  2048
+                ],
+                "bytes": 526955,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "mobile": {
             "triangles": 31409,
@@ -1372,7 +2621,64 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/potted_plant_02-mobile.glb",
-            "bytes": 5129640
+            "bytes": 2729884,
+            "sha256": "9780e54cb3df5a610dc3168ad11200ed9b0725654f0ac1efda1376cf19e91e76",
+            "embeddedTextures": [
+              {
+                "name": "potted_plant_02_pot_nor_gl",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 267746,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_pot_diff",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 232169,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_pot_rough",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 159582,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_nor_gl",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 293581,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_diff",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 264148,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_rough",
+                "dimensions": [
+                  1024,
+                  1024
+                ],
+                "bytes": 148161,
+                "mime": "image/jpeg"
+              }
+            ]
           },
           "distant": {
             "triangles": 8375,
@@ -1385,7 +2691,64 @@
             "missingUV": [],
             "degenerateTriangles": 0,
             "file": "assets/models/potted_plant_02-distant.glb",
-            "bytes": 3270708
+            "bytes": 868204,
+            "sha256": "fd824ab0e846a29a326ba9308572a512c95e17954b4336fb7b7f67daae2232fb",
+            "embeddedTextures": [
+              {
+                "name": "potted_plant_02_pot_nor_gl",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 74903,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_pot_diff",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 63443,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_pot_rough",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 42466,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_nor_gl",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 105882,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_diff",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 82599,
+                "mime": "image/jpeg"
+              },
+              {
+                "name": "potted_plant_02_leaves_rough",
+                "dimensions": [
+                  512,
+                  512
+                ],
+                "bytes": 32117,
+                "mime": "image/jpeg"
+              }
+            ]
           }
         },
         "history": [
@@ -1395,9 +2758,77 @@
           "Preserve source PBR textures",
           "Independent LOD decimation 100% / 45% / 12%",
           "Texture limits 2K / 1K / 512; JPEG quality 90",
-          "Convex collision hull export; GLB export"
+          "Convex collision hull export; GLB export",
+          "Explicit post-export embedded texture resize and JPEG/PNG re-encoding; verified 2K / 1K / 512 limits",
+          "Repair zero tangent frames at collapsed UVs using the existing surface normal; normalize tangent vectors"
         ]
-      }
+      },
+      "unmodifiedSourceFiles": [
+        {
+          "path": "source-assets/potted_plant_02/potted_plant_02.bin",
+          "bytes": 1852244,
+          "sha256": "9c9812482c78a59789ed32fa842b4cbd9365e09c900c31ebb998e5efe627fe97"
+        },
+        {
+          "path": "source-assets/potted_plant_02/potted_plant_02.gltf",
+          "bytes": 6653,
+          "sha256": "80ab49cb61737244f50b805ddde3dd64e461b2a244817f8882e95a97c916d158"
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_leaves_diff_2k.jpg",
+          "bytes": 584084,
+          "sha256": "f70de9a4b735b740e79d4e7720a47eae5e2bb4a289880cdae5905d156223bd7d",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_leaves_nor_gl_2k.jpg",
+          "bytes": 481780,
+          "sha256": "2ae648b12ea457fb720f9adc6f8dc9feb8d5409e43f3b9f2ce7f089b3eef12f6",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_leaves_rough_2k.jpg",
+          "bytes": 435284,
+          "sha256": "399e61a82069b3e344cece76c128f84a664dd44719331450877b671906e01e27",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_pot_diff_2k.jpg",
+          "bytes": 596006,
+          "sha256": "21672040b5de49e7dae07452431b4fe5cf401494f5ab5157b5f54a146cc68383",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_pot_nor_gl_2k.jpg",
+          "bytes": 494387,
+          "sha256": "8e8c2e96de90e793712a9db8a6cea7a38f7fd5ec489b8134b586a42ebbbfcb11",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_pot_rough_2k.jpg",
+          "bytes": 426559,
+          "sha256": "c1f341bfa5e610dab2fd31aad4068fa20cf957b098912da5949bca996d7649bf",
+          "dimensionsPixels": [
+            2048,
+            2048
+          ]
+        }
+      ]
     }
   ],
   "environments": [

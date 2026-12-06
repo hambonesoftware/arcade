@@ -1,0 +1,1247 @@
+[
+  {
+    "file": "boulder_01-collision.glb",
+    "images": [],
+    "bytes": 10924,
+    "sha256": "5c05bb2fa58bb363882e051df3b9029e33ef8c09e7fa88b88ba3806ccdb1b46c"
+  },
+  {
+    "file": "boulder_01-desktop.glb",
+    "images": [
+      {
+        "name": "boulder_01_nor_gl",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 3083387,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "boulder_01_diff",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1715469,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "boulder_01_rough",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 949539,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 12109280,
+    "sha256": "d200f601c279a9097da4cbfcfaf0c855cb575cc83e466e50cb49abe2c340f420"
+  },
+  {
+    "file": "boulder_01-distant.glb",
+    "images": [
+      {
+        "name": "boulder_01_nor_gl",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 286165,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "boulder_01_diff",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 133981,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "boulder_01_rough",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 101314,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 3435920,
+    "sha256": "e9c00d598dc372218d8e0229bf07af2e5b0079932bddca43b389044fa47b252e"
+  },
+  {
+    "file": "boulder_01-mobile.glb",
+    "images": [
+      {
+        "name": "boulder_01_nor_gl",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 943960,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "boulder_01_diff",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 488581,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "boulder_01_rough",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 308634,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 4880060,
+    "sha256": "5825bccb0ed1013a2b61dfa7bc6e3596c9638975a60f8371bc445d6ebfdd559c"
+  },
+  {
+    "file": "hero-pickle-0-desktop.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1655983,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 508500,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 204899,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 134172,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 4487640,
+    "sha256": "a84c57570c2b6dae564992e90f046b0ad726ae373f8d8abb544b1096eda60fc9"
+  },
+  {
+    "file": "hero-pickle-0-distant.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 71433,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 49654,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 25725,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 34467,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 570504,
+    "sha256": "bb220a78c8252c7a03127995383621b5a20116b3d393a71bc9024513c872082a"
+  },
+  {
+    "file": "hero-pickle-0-mobile.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 364627,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 155321,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 67949,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 134172,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 1764164,
+    "sha256": "b571207cc370dc6b62a2ba741838686c11e410510cf41045dfc710700a750e22"
+  },
+  {
+    "file": "hero-pickle-100-desktop.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1655983,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 508500,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 204899,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 3900232,
+    "sha256": "8509c00b3e024f2e3c47d7adbd1afc591baa0b3e16db40f87937d7f5907364e4"
+  },
+  {
+    "file": "hero-pickle-100-distant.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 71433,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 49654,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 25725,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 343724,
+    "sha256": "8747755f6988b997562d44d50a43e5d7ab6ba523ec744293d25593d97536cb06"
+  },
+  {
+    "file": "hero-pickle-100-mobile.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 364627,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 155321,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 67949,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 1291008,
+    "sha256": "02183b3cb6c4c97e536c455750fa850d13fd2ceadfdb140cbbc1e7f472ed4ad4"
+  },
+  {
+    "file": "hero-pickle-25-desktop.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1655983,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 508500,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 204899,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 134172,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 3233404,
+    "sha256": "42dab04d063cf2276b48fb85402d46a1ad3dfa5f41a81d3de013fb804f8f40be"
+  },
+  {
+    "file": "hero-pickle-25-distant.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 71433,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 49654,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 25725,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 34467,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 297272,
+    "sha256": "141f5a588cbcdfab553fd651fde75cd7a68991a4fe11edf0c4b149b66135ee3e"
+  },
+  {
+    "file": "hero-pickle-25-mobile.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 364627,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 155321,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 67949,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 134172,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 1060928,
+    "sha256": "758ffbb8ea3508cdffccf3fb277c397bd8f19f1012605ef3e2688f78088db896"
+  },
+  {
+    "file": "hero-pickle-50-desktop.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1655983,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 508500,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 204899,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 134172,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 3622280,
+    "sha256": "1d735cdb5817e9c9ad284fd91ff53ab066cf6df017e06a74168b0b1bb090ccc9"
+  },
+  {
+    "file": "hero-pickle-50-distant.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 71433,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 49654,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 25725,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 34467,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 332356,
+    "sha256": "4ab0028d1105267e3cab25ad7e2edcc6d0f621361835bf1427b6ef305b9f4699"
+  },
+  {
+    "file": "hero-pickle-50-mobile.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 364627,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 155321,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 67949,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 134172,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 1218880,
+    "sha256": "fdeb0a553105d789ee5dc3c89942f53c7e420a0086389d3fb1a3223d4d3f3d28"
+  },
+  {
+    "file": "hero-pickle-75-desktop.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1655983,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 508500,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 204899,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 134172,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 4214564,
+    "sha256": "5bf99aff696211455d4a0e64a3c6dc75a35c4bb459684e6879a75dae9840f6ed"
+  },
+  {
+    "file": "hero-pickle-75-distant.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 71433,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 49654,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 25725,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 34467,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 413376,
+    "sha256": "46ab7ca85998fb77ca4d0ce7907eae7ffbefdb8a824961e9de4b9c09dcfdf522"
+  },
+  {
+    "file": "hero-pickle-75-mobile.glb",
+    "images": [
+      {
+        "name": "3DCucumber001_HQ-4K-JPG_NormalGL_jpg",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 364627,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Base_Color",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 155321,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "baked-Roughness",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 67949,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "procedural-flesh-cross-section",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 134172,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 1513772,
+    "sha256": "d30eb9dc4266e6afb44c5964680a57caee7e0cd4069dc4a69914b9e61f987c69"
+  },
+  {
+    "file": "hero-pickle-collision.glb",
+    "images": [],
+    "bytes": 10932,
+    "sha256": "00c402aeefa98a94ecf21df2d94ca416bc2f66d2c739a8616d4da5d16f75c262"
+  },
+  {
+    "file": "metal_trash_can-collision.glb",
+    "images": [],
+    "bytes": 10784,
+    "sha256": "04f981dd32fba8ac889a287716ff68dbccf2ef3fb6b70101738acc35fd452ebe"
+  },
+  {
+    "file": "metal_trash_can-desktop.glb",
+    "images": [
+      {
+        "name": "metal_trash_can_nor_gl",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1837239,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "metal_trash_can_diff",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 790501,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "metal_trash_can_metal-metal_trash_can_rough",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1211078,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 4089196,
+    "sha256": "eb13690b932e24329e7c91bb2d145398e80c341d226221be01732a0b00c05323"
+  },
+  {
+    "file": "metal_trash_can-distant.glb",
+    "images": [
+      {
+        "name": "metal_trash_can_nor_gl",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 187974,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "metal_trash_can_diff",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 64339,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "metal_trash_can_metal-metal_trash_can_rough",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 115163,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 415112,
+    "sha256": "e9618edc397625f90a39b57452b95f1279f04c7cf4a3214a283ea6d21b24c75e"
+  },
+  {
+    "file": "metal_trash_can-mobile.glb",
+    "images": [
+      {
+        "name": "metal_trash_can_nor_gl",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 582949,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "metal_trash_can_diff",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 221532,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "metal_trash_can_metal-metal_trash_can_rough",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 369434,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 1308964,
+    "sha256": "af35cb19f0d8867e229303bf6ca353d584b936eda05b71244db3ea8e9f795d0b"
+  },
+  {
+    "file": "planter_pot_clay-collision.glb",
+    "images": [],
+    "bytes": 10932,
+    "sha256": "711e1dcccce9282caa6a8a60230ff270dce2f3ce1b958e031573a76696431467"
+  },
+  {
+    "file": "planter_pot_clay-desktop.glb",
+    "images": [
+      {
+        "name": "planter_pot_clay_nor_gl",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 961208,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "planter_pot_clay_diff",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 855921,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "planter_pot_clay_rough",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 906795,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 2833896,
+    "sha256": "6f12b2827a0fbb7992ce612cd628ec21a167b219a834aaa6f5cf9fa59ad3027a"
+  },
+  {
+    "file": "planter_pot_clay-distant.glb",
+    "images": [
+      {
+        "name": "planter_pot_clay_nor_gl",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 98259,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "planter_pot_clay_diff",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 62996,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "planter_pot_clay_rough",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 70876,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 252536,
+    "sha256": "3e69fb782a159995cd4f1888209b0b3dd4ec2f22347d1558b78e086f7e495f46"
+  },
+  {
+    "file": "planter_pot_clay-mobile.glb",
+    "images": [
+      {
+        "name": "planter_pot_clay_nor_gl",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 323973,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "planter_pot_clay_diff",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 241434,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "planter_pot_clay_rough",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 254714,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 875640,
+    "sha256": "4c09fe717c5d7e77e4262c30d7b3a013aff6b1f4110c4a0e36fc4240a12a478e"
+  },
+  {
+    "file": "potted_plant_02-collision.glb",
+    "images": [],
+    "bytes": 10932,
+    "sha256": "4743c237bb8bff073ae1bba168d488e42d4373cfe1b099c19bbf3fc987325294"
+  },
+  {
+    "file": "potted_plant_02-desktop.glb",
+    "images": [
+      {
+        "name": "potted_plant_02_pot_nor_gl",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 849363,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_pot_diff",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 742648,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_pot_rough",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 518143,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_nor_gl",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 865831,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_diff",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 796464,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_rough",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 526955,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 6886896,
+    "sha256": "fb286c6f76d97fe6f66fc3cbf3a059fe1918a302dff7215834259c4d977d8dce"
+  },
+  {
+    "file": "potted_plant_02-distant.glb",
+    "images": [
+      {
+        "name": "potted_plant_02_pot_nor_gl",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 74903,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_pot_diff",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 63443,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_pot_rough",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 42466,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_nor_gl",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 105882,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_diff",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 82599,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_rough",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 32117,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 868204,
+    "sha256": "fd824ab0e846a29a326ba9308572a512c95e17954b4336fb7b7f67daae2232fb"
+  },
+  {
+    "file": "potted_plant_02-mobile.glb",
+    "images": [
+      {
+        "name": "potted_plant_02_pot_nor_gl",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 267746,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_pot_diff",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 232169,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_pot_rough",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 159582,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_nor_gl",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 293581,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_diff",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 264148,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "potted_plant_02_leaves_rough",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 148161,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 2729884,
+    "sha256": "9780e54cb3df5a610dc3168ad11200ed9b0725654f0ac1efda1376cf19e91e76"
+  },
+  {
+    "file": "wooden_crate_01-collision.glb",
+    "images": [],
+    "bytes": 10772,
+    "sha256": "92326f22dfba4ddf939eb7e1fc5bd61f0958d007626ddaf88f43b87533f0efbd"
+  },
+  {
+    "file": "wooden_crate_01-desktop.glb",
+    "images": [
+      {
+        "name": "wooden_crate_01_nor_gl",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1401617,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "wooden_crate_01_diff",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1153102,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "wooden_crate_01_metal-wooden_crate_01_rough",
+        "dimensions": [
+          2048,
+          2048
+        ],
+        "bytes": 1246596,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 4069968,
+    "sha256": "8922440e06bc0bc926bab8877f6f4472959e0687512175e6497f252996b029c5"
+  },
+  {
+    "file": "wooden_crate_01-distant.glb",
+    "images": [
+      {
+        "name": "wooden_crate_01_nor_gl",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 102647,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "wooden_crate_01_diff",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 83100,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "wooden_crate_01_metal-wooden_crate_01_rough",
+        "dimensions": [
+          512,
+          512
+        ],
+        "bytes": 116322,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 355728,
+    "sha256": "8a51cd6aed7c0cdb79ce6af3f5aee3dba79336bff947e0a2deff81e9799b4934"
+  },
+  {
+    "file": "wooden_crate_01-mobile.glb",
+    "images": [
+      {
+        "name": "wooden_crate_01_nor_gl",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 347190,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "wooden_crate_01_diff",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 308302,
+        "mime": "image/jpeg"
+      },
+      {
+        "name": "wooden_crate_01_metal-wooden_crate_01_rough",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "bytes": 381052,
+        "mime": "image/jpeg"
+      }
+    ],
+    "bytes": 1183588,
+    "sha256": "55f168c44f6e2d523abc763dc14ece816570355f8f19340e6b4b819fedaa5a37"
+  }
+]

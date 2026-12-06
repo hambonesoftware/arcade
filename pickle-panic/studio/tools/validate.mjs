@@ -10,6 +10,7 @@ const reports=[];
 for(const name of (await readdir(resolve(root,'assets/models'))).filter(x=>x.endsWith('.glb')).sort()){
  const bytes=await readFile(resolve(root,'assets/models',name));
  const result=await validator.validateBytes(new Uint8Array(bytes),{uri:name,maxIssues:100});
+ if(result.issues.numErrors)console.error(name,JSON.stringify(result.issues.messages.filter(m=>m.severity===0).slice(0,4)));
  const gltf=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
  const triangles=gltf.meshes.reduce((sum,m)=>sum+m.primitives.reduce((s,p)=>s+(p.indices!==undefined?gltf.accessors[p.indices].count:gltf.accessors[p.attributes.POSITION].count)/3,0),0);
  const tier=name.includes('-desktop')?'desktop':name.includes('-mobile')?'mobile':name.includes('-distant')?'distant':'collision';

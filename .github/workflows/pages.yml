@@ -3,6 +3,9 @@ name: Deploy Hambone Arcade offline collection
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'pickle-panic/studio/**'
+      - '.github/workflows/pickle-studio.yml'
   workflow_dispatch:
   schedule:
     # Rebuild against the latest source game revisions every day.

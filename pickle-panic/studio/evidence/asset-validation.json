@@ -13,722 +13,389 @@
     },
     {
       "name": "boulder_01-desktop.glb",
-      "bytes": 14492044,
+      "bytes": 12109280,
       "triangles": 66122,
       "tier": "desktop",
-      "sha256": "cce9dd28b53842d72453aa3c4aa48974260c8159067298820296f60817446058",
+      "sha256": "d200f601c279a9097da4cbfcfaf0c855cb575cc83e466e50cb49abe2c340f420",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "boulder_01-distant.glb",
-      "bytes": 12579724,
+      "bytes": 3435920,
       "triangles": 26614,
       "tier": "distant",
-      "sha256": "4b6f41a4f7ad51732bf7678f982ec2153676063947f938b5ba08dd9d168c9c76",
+      "sha256": "e9c00d598dc372218d8e0229bf07af2e5b0079932bddca43b389044fa47b252e",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "boulder_01-mobile.glb",
-      "bytes": 12731652,
+      "bytes": 4880060,
       "triangles": 29754,
       "tier": "mobile",
-      "sha256": "42e1ce326b760df6a0370c0dd0518c1ff142180164bbc8e4c393cba5bc2acea7",
+      "sha256": "5825bccb0ed1013a2b61dfa7bc6e3596c9638975a60f8371bc445d6ebfdd559c",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "hero-pickle-0-desktop.glb",
-      "bytes": 2963880,
-      "triangles": 54208,
+      "bytes": 4487640,
+      "triangles": 54192,
       "tier": "desktop",
-      "sha256": "7f720194b5c9f9762e1d8a7beaf0ec2ab2a898357f98e6d47a75acfa58697278",
+      "sha256": "a84c57570c2b6dae564992e90f046b0ad726ae373f8d8abb544b1096eda60fc9",
       "errors": 0,
-      "warnings": 5,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/1/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/1/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/2/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/2/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/3/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/3/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/3/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/4/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/4/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/4/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-0-distant.glb",
-      "bytes": 327848,
-      "triangles": 7744,
+      "bytes": 570504,
+      "triangles": 7762,
       "tier": "distant",
-      "sha256": "91e0016e1f0cc36eeaba7aeb77079dfa8dd34613df61ec532c57995472f555a8",
+      "sha256": "bb220a78c8252c7a03127995383621b5a20116b3d393a71bc9024513c872082a",
       "errors": 0,
-      "warnings": 5,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/1/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/1/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/2/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/2/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/3/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/3/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/3/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/4/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/4/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/4/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-0-mobile.glb",
-      "bytes": 1067824,
-      "triangles": 25670,
+      "bytes": 1764164,
+      "triangles": 25642,
       "tier": "mobile",
-      "sha256": "6266d9211c84f378dba0a412e2786f93a3c15c230546dc8756690bbb5b1c4814",
+      "sha256": "b571207cc370dc6b62a2ba741838686c11e410510cf41045dfc710700a750e22",
       "errors": 0,
-      "warnings": 5,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/1/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/1/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/2/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/2/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/3/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/3/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/3/primitives/1/attributes/TANGENT"
         },
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/4/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/4/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/4/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-100-desktop.glb",
-      "bytes": 2790980,
+      "bytes": 3900232,
       "triangles": 50000,
       "tier": "desktop",
-      "sha256": "6fa99839b667677153ef9270374304f71ca6292a29c143703875a8ebedf0dd10",
+      "sha256": "8509c00b3e024f2e3c47d7adbd1afc591baa0b3e16db40f87937d7f5907364e4",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "hero-pickle-100-distant.glb",
-      "bytes": 250976,
+      "bytes": 343724,
       "triangles": 6000,
       "tier": "distant",
-      "sha256": "089263b69036bf9ed3b803127f407b828be3fce7fb03d5a2b1e2def3feb1feb8",
+      "sha256": "8747755f6988b997562d44d50a43e5d7ab6ba523ec744293d25593d97536cb06",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "hero-pickle-100-mobile.glb",
-      "bytes": 936068,
+      "bytes": 1291008,
       "triangles": 22500,
       "tier": "mobile",
-      "sha256": "851d9ef8e4debdbecd97a590516a463d5e32b20d42638f06018b452751129114",
+      "sha256": "02183b3cb6c4c97e536c455750fa850d13fd2ceadfdb140cbbc1e7f472ed4ad4",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "hero-pickle-25-desktop.glb",
-      "bytes": 2158204,
-      "triangles": 20956,
+      "bytes": 3233404,
+      "triangles": 20962,
       "tier": "desktop",
-      "sha256": "2cce360b63ba04044a66f04e23d966c24901b08bdc3822b949044005acaecbfb",
+      "sha256": "42dab04d063cf2276b48fb85402d46a1ad3dfa5f41a81d3de013fb804f8f40be",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-25-distant.glb",
-      "bytes": 176220,
+      "bytes": 297272,
       "triangles": 2578,
       "tier": "distant",
-      "sha256": "4c9ca5cb04f0f68c310d901c30ededd1ac59efd9c3f4e43d73f2941a420cf8d8",
+      "sha256": "141f5a588cbcdfab553fd651fde75cd7a68991a4fe11edf0c4b149b66135ee3e",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-25-mobile.glb",
-      "bytes": 639024,
-      "triangles": 8918,
+      "bytes": 1060928,
+      "triangles": 8928,
       "tier": "mobile",
-      "sha256": "ce6a5e6581256b387fe509b32bfc864261a250c73b34be8f65eb8f974c5a9472",
+      "sha256": "758ffbb8ea3508cdffccf3fb277c397bd8f19f1012605ef3e2688f78088db896",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-50-desktop.glb",
-      "bytes": 2469736,
+      "bytes": 3622280,
       "triangles": 35384,
       "tier": "desktop",
-      "sha256": "1f75563d35f91ed2b5165e79683ce3b6a1aa645198fba0a09ec8ddffa63aa35f",
+      "sha256": "1d735cdb5817e9c9ad284fd91ff53ab066cf6df017e06a74168b0b1bb090ccc9",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-50-distant.glb",
-      "bytes": 209064,
+      "bytes": 332356,
       "triangles": 4106,
       "tier": "distant",
-      "sha256": "e9b9e21301bddd38296425f95077affbae9e9a85926ab4120f733059187eabf1",
+      "sha256": "4ab0028d1105267e3cab25ad7e2edcc6d0f621361835bf1427b6ef305b9f4699",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-50-mobile.glb",
-      "bytes": 772120,
-      "triangles": 15084,
+      "bytes": 1218880,
+      "triangles": 15054,
       "tier": "mobile",
-      "sha256": "dd1632d40ec3affc5ddbc2f369718c8d8aef05ab62b7843b8019e2ef9b7034bb",
+      "sha256": "fdeb0a553105d789ee5dc3c89942f53c7e420a0086389d3fb1a3223d4d3f3d28",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-75-desktop.glb",
-      "bytes": 2757112,
-      "triangles": 48134,
+      "bytes": 4214564,
+      "triangles": 48148,
       "tier": "desktop",
-      "sha256": "c9d48dbb51dfa8f2a689b340589c87743092b9d67e96be31eee4b9eadc0f085c",
+      "sha256": "5bf99aff696211455d4a0e64a3c6dc75a35c4bb459684e6879a75dae9840f6ed",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-75-distant.glb",
-      "bytes": 249284,
-      "triangles": 5786,
+      "bytes": 413376,
+      "triangles": 5796,
       "tier": "distant",
-      "sha256": "0a1ad360a5479574e7f920f31f5d559c928b2c3ac95f7354865cf8372fa0f9cf",
+      "sha256": "46ab7ca85998fb77ca4d0ce7907eae7ffbefdb8a824961e9de4b9c09dcfdf522",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-75-mobile.glb",
-      "bytes": 918792,
-      "triangles": 21474,
+      "bytes": 1513772,
+      "triangles": 21490,
       "tier": "mobile",
-      "sha256": "31f0d15829b86468885964785dfec9adc811a6455fa186c9ac8a88123718f727",
+      "sha256": "d30eb9dc4266e6afb44c5964680a57caee7e0cd4069dc4a69914b9e61f987c69",
       "errors": 0,
-      "warnings": 1,
+      "warnings": 0,
       "messages": [
         {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "UNUSED_OBJECT",
-          "message": "This object may be unused.",
+          "code": "UNUSED_MESH_TANGENT",
+          "message": "Tangents are not used because the material has no normal texture.",
           "severity": 2,
-          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+          "pointer": "/meshes/0/primitives/1/attributes/TANGENT"
         }
       ]
     },
     {
       "name": "hero-pickle-collision.glb",
-      "bytes": 10776,
-      "triangles": 126,
+      "bytes": 10932,
+      "triangles": 128,
       "tier": "collision",
-      "sha256": "c866fe802dc4431a6253b25759f0f9a6d534087cfff269786fc7dae2d5f13615",
+      "sha256": "00c402aeefa98a94ecf21df2d94ca416bc2f66d2c739a8616d4da5d16f75c262",
       "errors": 0,
       "warnings": 0,
       "messages": []
     },
     {
       "name": "metal_trash_can-collision.glb",
-      "bytes": 10832,
+      "bytes": 10784,
       "triangles": 128,
       "tier": "collision",
-      "sha256": "9f57dc9492277cbacea792da72117dc32c5404e6752e2a36cf76e322987aa70c",
+      "sha256": "04f981dd32fba8ac889a287716ff68dbccf2ef3fb6b70101738acc35fd452ebe",
       "errors": 0,
       "warnings": 0,
       "messages": []
     },
     {
       "name": "metal_trash_can-desktop.glb",
-      "bytes": 17469480,
-      "triangles": 13960,
+      "bytes": 4089196,
+      "triangles": 6428,
       "tier": "desktop",
-      "sha256": "ec91e975299755dfc4d49b861c81ab8c62ad957c07b0b4900bd2ea07aa778eab",
+      "sha256": "eb13690b932e24329e7c91bb2d145398e80c341d226221be01732a0b00c05323",
       "errors": 0,
-      "warnings": 8,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/3/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/4/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/5/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/6/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/7/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "metal_trash_can-distant.glb",
-      "bytes": 17154644,
-      "triangles": 1666,
+      "bytes": 415112,
+      "triangles": 768,
       "tier": "distant",
-      "sha256": "0020ce8c9b6278aaa649e1d55fa6ad967ef77d799fdc70f8dd78819ee2fa50f3",
+      "sha256": "e9618edc397625f90a39b57452b95f1279f04c7cf4a3214a283ea6d21b24c75e",
       "errors": 0,
-      "warnings": 8,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/3/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/4/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/5/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/6/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/7/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "metal_trash_can-mobile.glb",
-      "bytes": 17287584,
-      "triangles": 6275,
+      "bytes": 1308964,
+      "triangles": 2890,
       "tier": "mobile",
-      "sha256": "947cf7652190b43b92f901176b80464852595261dea5d9918a28704086b30b28",
+      "sha256": "af35cb19f0d8867e229303bf6ca353d584b936eda05b71244db3ea8e9f795d0b",
       "errors": 0,
-      "warnings": 8,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/3/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/4/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/5/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/6/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/7/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "planter_pot_clay-collision.glb",
@@ -742,54 +409,33 @@
     },
     {
       "name": "planter_pot_clay-desktop.glb",
-      "bytes": 5957624,
+      "bytes": 2833896,
       "triangles": 3080,
       "tier": "desktop",
-      "sha256": "4c29bc864bf54ebd7ca62a8500a13728a9239ac4d2badafa711a3b0d2f8cfc1c",
+      "sha256": "6f12b2827a0fbb7992ce612cd628ec21a167b219a834aaa6f5cf9fa59ad3027a",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "planter_pot_clay-distant.glb",
-      "bytes": 5891892,
+      "bytes": 252536,
       "triangles": 368,
       "tier": "distant",
-      "sha256": "794ae07c2f75bd6d3e03c4892263f184232c43f463163c1483d7996312d90fa2",
+      "sha256": "3e69fb782a159995cd4f1888209b0b3dd4ec2f22347d1558b78e086f7e495f46",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "planter_pot_clay-mobile.glb",
-      "bytes": 5917940,
+      "bytes": 875640,
       "triangles": 1386,
       "tier": "mobile",
-      "sha256": "693eac56faeb4751452e62948714bad831991e85eaaa109634c9f523c5739384",
+      "sha256": "4c09fe717c5d7e77e4262c30d7b3a013aff6b1f4110c4a0e36fc4240a12a478e",
       "errors": 0,
-      "warnings": 1,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "potted_plant_02-collision.glb",
@@ -803,90 +449,33 @@
     },
     {
       "name": "potted_plant_02-desktop.glb",
-      "bytes": 8941732,
+      "bytes": 6886896,
       "triangles": 69806,
       "tier": "desktop",
-      "sha256": "c7ba67941775ffcdbd0cae74a16560fa8882fb8de8b01007af848c69256a90a9",
+      "sha256": "fb286c6f76d97fe6f66fc3cbf3a059fe1918a302dff7215834259c4d977d8dce",
       "errors": 0,
-      "warnings": 3,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "potted_plant_02-distant.glb",
-      "bytes": 3132224,
+      "bytes": 868204,
       "triangles": 8375,
       "tier": "distant",
-      "sha256": "f414fcc95c45881014160d4c1dee78bb35631e2e694a95784c703bbb7172c9b6",
+      "sha256": "fd824ab0e846a29a326ba9308572a512c95e17954b4336fb7b7f67daae2232fb",
       "errors": 0,
-      "warnings": 3,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "potted_plant_02-mobile.glb",
-      "bytes": 4737868,
+      "bytes": 2729884,
       "triangles": 31409,
       "tier": "mobile",
-      "sha256": "436635bbae9df5e400bdda2325b7fbc375e7e805a9f81e701f27fbca2ff24025",
+      "sha256": "9780e54cb3df5a610dc3168ad11200ed9b0725654f0ac1efda1376cf19e91e76",
       "errors": 0,
-      "warnings": 3,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "wooden_crate_01-collision.glb",
@@ -900,90 +489,33 @@
     },
     {
       "name": "wooden_crate_01-desktop.glb",
-      "bytes": 8284092,
+      "bytes": 4069968,
       "triangles": 6576,
       "tier": "desktop",
-      "sha256": "a18f63448ef9ebd89ac089c5bf68c771101f6b05c53177b00d8d812f97f5d632",
+      "sha256": "8922440e06bc0bc926bab8877f6f4472959e0687512175e6497f252996b029c5",
       "errors": 0,
-      "warnings": 3,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "wooden_crate_01-distant.glb",
-      "bytes": 8129200,
+      "bytes": 355728,
       "triangles": 787,
       "tier": "distant",
-      "sha256": "6bc68f12728f46100ac95d97daa7323c0f9b1df492056e6266979ee5d2ac0c62",
+      "sha256": "8a51cd6aed7c0cdb79ce6af3f5aee3dba79336bff947e0a2deff81e9799b4934",
       "errors": 0,
-      "warnings": 3,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     },
     {
       "name": "wooden_crate_01-mobile.glb",
-      "bytes": 8192584,
+      "bytes": 1183588,
       "triangles": 2957,
       "tier": "mobile",
-      "sha256": "c4684d9dbabb302b4f71e86c1658b4c61b98904068c4af4d9a0950fdabe4f272",
+      "sha256": "55f168c44f6e2d523abc763dc14ece816570355f8f19340e6b4b819fedaa5a37",
       "errors": 0,
-      "warnings": 3,
-      "messages": [
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/0/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/1/primitives/0/material"
-        },
-        {
-          "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
-          "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
-          "severity": 1,
-          "pointer": "/meshes/2/primitives/0/material"
-        }
-      ]
+      "warnings": 0,
+      "messages": []
     }
   ]
 }
