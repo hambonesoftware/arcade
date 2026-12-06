@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#e9e7de"><meta name="description" content="Pickle Panic material and photogrammetry rendering laboratory. Independent visual review preview.">
+  <title>Pickle Panic — Material Studies</title>
+  <link rel="stylesheet" href="studio.css"><link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <header><a class="wordmark" href="./">PICKLE PANIC<span>MATERIAL STUDIES</span></a><div class="review">RENDERING LAB <i></i> VISUAL REVIEW</div><a class="play" href="../">Play current game ↗</a></header>
+  <main>
+    <section class="viewport" aria-label="Interactive 3D asset viewer">
+      <div class="caption"><span id="studyNo" class="eyebrow">STUDY 001 / ORGANIC SURFACES</span><h1 id="assetTitle">The hero pickle.</h1><p id="assetSubtitle">Real scanned geometry. Brined material treatment.</p></div>
+      <div id="view"></div><div id="loading" role="status">Preparing material study…</div>
+      <div class="viewbar"><div><button id="resetCamera" title="Reset camera">↺ <span>Reset view</span></button><button id="rotate" aria-pressed="false">↻ <span>Turntable</span></button><button id="clean" aria-pressed="false">□ <span>Clean view</span></button></div><span class="gesture">DRAG TO ORBIT · SCROLL TO ZOOM</span></div>
+      <div class="metrics"><span><i></i><b id="fps">—</b> FPS</span><span id="triangles">— triangles</span><span id="draws">— draws</span><span id="resolution">—</span></div>
+    </section>
+    <aside aria-label="Material inspector">
+      <div class="inspector-top"><span class="eyebrow">THE INSPECTOR</span><button id="toggleInspector" aria-expanded="true" aria-label="Toggle inspector">−</button></div>
+      <div id="inspectorBody">
+        <section><div class="section-label"><h2>Lighting environment</h2><span>01—05</span></div><div id="environments" class="environment-grid"></div>
+          <label class="range">Exposure <output id="exposureValue">1.00</output><input id="exposure" type="range" min="0.25" max="2.5" step="0.05" value="1"></label>
+          <label class="range">Key light <output id="keyValue">3.0</output><input id="key" type="range" min="0" max="8" step="0.1" value="3"></label>
+          <label class="range">Environment rotation <output id="envRotationValue">0°</output><input id="envRotation" type="range" min="0" max="360" step="1" value="0"></label>
+        </section>
+        <section id="damageSection"><div class="section-label"><h2>Integrity study</h2><span>GEOMETRY</span></div><div id="damage" class="segmented"></div><p class="muted" id="damageDescription">Intact scanned surface with a wet clearcoat.</p></section>
+        <section><div class="section-label"><h2>Surface & geometry</h2><span>PBR</span></div>
+          <label class="select-label">Display <select id="display"><option value="beauty">Rendered material</option><option value="wireframe">Wireframe</option><option value="normal">Surface normals</option><option value="clay">Neutral clay</option><option value="baseColor">Base color map</option><option value="roughness">Roughness map</option><option value="normalMap">Normal map</option><option value="aoMap">Ambient occlusion map</option></select></label>
+          <label class="select-label">Level of detail <select id="lod"><option value="desktop">Desktop · 2K</option><option value="mobile">Mobile · 1K</option><option value="distant">Distant · 512</option></select></label>
+          <label class="range">Roughness multiplier <output id="roughnessValue">1.00</output><input id="roughness" type="range" min="0.15" max="2" step="0.05" value="1"></label>
+          <label class="check"><input id="ao" type="checkbox"> Screen-space ambient occlusion</label>
+          <label class="select-label">Rendering <select id="quality"><option value="auto">Adaptive</option><option value="high">High · 2× / 2048 shadows</option><option value="balanced">Balanced · 1.25× / 1024</option><option value="mobile">Mobile · 1× / 512</option></select></label>
+        </section>
+        <section class="provenance"><div class="section-label"><h2>Asset record</h2><span>CC0</span></div><p id="sourceName"></p><dl><dt>Physical size</dt><dd id="dimensions">—</dd><dt>Runtime file</dt><dd id="fileSize">—</dd><dt>Texture ceiling</dt><dd id="textureSize">—</dd></dl><a id="sourceLink" target="_blank" rel="noopener">Original source ↗</a><p id="qualification" class="muted"></p></section>
+      </div>
+    </aside>
+  </main>
+  <footer><div class="library-heading"><span class="eyebrow">THE ASSET LIBRARY</span><span>ACQUIRED MODELS / LOCAL PBR ASSETS</span></div><nav id="assets" aria-label="Choose an asset"></nav><div class="footnote"><span>SCAN-DERIVED CANDIDATE · ART APPROVAL PENDING</span><a href="review.html">Rendered evidence & measurements ↗</a><button id="offline">Download lab for offline use</button><span id="offlineStatus" role="status"></span></div></footer>
+  <div id="error" role="alert" hidden></div>
+  <script type="module" src="studio.js"></script>
+</body>
+</html>
