@@ -8,6 +8,25 @@
  */
 const PROJECTS = [
   {
+    "id": "picklepanic",
+    "repo": "arcade",
+    "url": "https://hambonesoftware.github.io/arcade/games/pickle-panic/",
+    "sourcePath": "/tree/main/pickle-panic",
+    "title": "Pickle Panic!",
+    "category": "Arcade",
+    "type": "Downhill destruction",
+    "description": "Roll a runaway pickle down an endless hill, smash objects to grow, bounce off oversized obstacles, and chase the three-letter high-score board.",
+    "emoji": "🥒",
+    "sideEmoji": "💥",
+    "colors": [
+      "#81ae46",
+      "#24583d",
+      "#e5ff96"
+    ],
+    "playable": true,
+    "featured": true
+  },
+  {
     "id": "burpman",
     "repo": "arcade",
     "url": "https://hambonesoftware.github.io/arcade/games/burp-man/",
