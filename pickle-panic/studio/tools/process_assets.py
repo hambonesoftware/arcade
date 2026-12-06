@@ -3,6 +3,7 @@
 blender -b --python tools/process_assets.py -- --all
 blender -b --python tools/process_assets.py -- --input model.fbx --id prop --length 1.2
 Optional --bake bakes a procedural base color to UVs; --render writes a real Eevee reference.
+--sprites writes transparent orthographic billboards + assets/sprites/manifest.json for the 2D game canvas.
 """
 import argparse, bpy, bmesh, json, math, sys, hashlib, numpy as np
 from pathlib import Path
@@ -11,8 +12,10 @@ from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'assets'/'models'
 WORK=ROOT/'work'
+SPRITES=ROOT.parent/'assets'/'sprites'
 OUT.mkdir(parents=True,exist_ok=True)
 WORK.mkdir(exist_ok=True)
+SPRITES.mkdir(parents=True,exist_ok=True)
 
 def activate(obj):
     bpy.ops.object.select_all(action='DESELECT')
@@ -309,6 +312,31 @@ def reference_render(objects,path):
     scene.render.film_transparent=True;scene.render.filepath=str(path)
     bpy.ops.render.render(write_still=True)
 
+def sprite_render(objects,path,size=640):
+    """Transparent orthographic billboard for the 2D gameplay canvas; not a 3D render."""
+    scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=48
+    scene.render.resolution_x=size;scene.render.resolution_y=size;scene.render.resolution_percentage=100
+    scene.world=bpy.data.worlds.new('Sprite world');scene.world.use_nodes=True
+    scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.12,.12,.12,0)
+    lo,hi=bounds(objects);center=(lo+hi)*.5;extent=max(hi-lo);ortho_scale=extent*1.55
+    bpy.ops.object.camera_add(location=center+Vector((extent*1.3,-extent*1.6,extent*.95)))
+    camera=bpy.context.object;camera.rotation_euler=(center-camera.location).to_track_quat('-Z','Y').to_euler()
+    camera.data.type='ORTHO';camera.data.ortho_scale=ortho_scale;scene.camera=camera
+    bpy.ops.object.light_add(type='AREA',location=center+Vector((-extent,-extent,extent*2.2)))
+    key=bpy.context.object;key.data.energy=900*extent*extent;key.data.shape='DISK';key.data.size=extent*2
+    fill=bpy.data.objects.new('Sprite fill',bpy.data.lights.new('Sprite fill','AREA'));scene.collection.objects.link(fill)
+    fill.location=center+Vector((extent*1.4,extent*1.1,extent*.5));fill.data.energy=260*extent*extent;fill.data.size=extent*2.4
+    scene.render.film_transparent=True;scene.render.filepath=str(path)
+    bpy.ops.render.render(write_still=True)
+    return ortho_scale/size
+
+SPRITE_MANIFEST_PATH=SPRITES/'manifest.json'
+sprite_manifest=json.loads(SPRITE_MANIFEST_PATH.read_text()) if SPRITE_MANIFEST_PATH.exists() else {}
+
+def save_sprite(asset_id,label,path,meters_per_pixel,size):
+    sprite_manifest.setdefault(asset_id,{})[label]={'file':'assets/sprites/'+path.name,'metersPerPixel':meters_per_pixel,'pixelSize':size}
+    SPRITE_MANIFEST_PATH.write_text(json.dumps(sprite_manifest,indent=2)+'\n')
+
 def process(record,args):
     reset();objects=load(ROOT/record['input'])
     if record['id']=='metal_trash_can':
@@ -353,9 +381,17 @@ def process(record,args):
                 texture_resize(current,tex)
                 name=f'hero-pickle-{state}-{tier}.glb';export(current,OUT/name)
                 variants[f'{state}-{tier}']={**inspect(current),'file':'assets/models/'+name,'bytes':(OUT/name).stat().st_size}
+                if args.sprites and tier=='desktop':
+                    sprite_path=SPRITES/f'hero-pickle-{state}.png'
+                    meters_per_pixel=sprite_render(current,sprite_path)
+                    save_sprite('hero-pickle',str(state),sprite_path,meters_per_pixel,640)
         else:
             name=record['id']+'-'+tier+'.glb';export(objects,OUT/name)
             variants[tier]={**inspect(objects),'file':'assets/models/'+name,'bytes':(OUT/name).stat().st_size}
+            if args.sprites and tier=='desktop':
+                sprite_path=SPRITES/f"{record['id']}.png"
+                meters_per_pixel=sprite_render(objects,sprite_path)
+                save_sprite(record['id'],'default',sprite_path,meters_per_pixel,640)
     bpy.ops.wm.open_mainfile(filepath=str(master))
     objects=[o for o in bpy.context.scene.objects if o.type=='MESH']
     collision(objects,OUT/(record['id']+'-collision.glb'))
@@ -371,6 +407,7 @@ def process(record,args):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--all',action='store_true');parser.add_argument('--id')
     parser.add_argument('--input');parser.add_argument('--length',type=float);parser.add_argument('--bake',action='store_true');parser.add_argument('--render',action='store_true')
+    parser.add_argument('--sprites',action='store_true')
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     manifest_path=ROOT/'asset-manifest.json';manifest=json.loads(manifest_path.read_text())
     if args.input:
