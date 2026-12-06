@@ -130,7 +130,7 @@ jobs:
           node --check _site/offline-return.js
           python -m json.tool _site/game-packages.json >/dev/null
           du -sh _site
-          test "$(python -c 'import json; print(len(json.load(open("_site/game-packages.json"))["games"]))')" = 21
+          test "$(python -c 'import json; print(len(json.load(open("_site/game-packages.json"))["games"]))')" = 22
 
       - name: Install headless Chromium for offline mobile checks
         run: |
@@ -139,6 +139,9 @@ jobs:
 
       - name: Play Burp Man tutorial and practice objectives in Chromium
         run: node tests/burp-man-browser.test.mjs
+
+      - name: Play Pickle Panic in Chromium
+        run: node tests/pickle-panic-browser.test.mjs
 
       - name: Verify download, open, update and remove in an offline PWA
         run: node tests/offline-browser.test.mjs
