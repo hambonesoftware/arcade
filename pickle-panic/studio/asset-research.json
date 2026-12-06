@@ -1,0 +1,897 @@
+{
+  "researchedAt": "2026-12-06",
+  "caveat": "Candidate screening is not acquisition or visual approval. Null measurements are deliberately unknown. Only asset-manifest.json identifies acquired and locally validated files. No non-redistributable asset was downloaded.",
+  "librariesSearched": [
+    {
+      "library": "Poly Haven",
+      "source": "https://polyhaven.com/models",
+      "result": "Primary prop/HDR source, CC0; five model acquisitions."
+    },
+    {
+      "library": "ambientCG",
+      "source": "https://ambientcg.com/view?id=3DCucumber001",
+      "result": "4K photogrammetry cucumber acquired under CC0."
+    },
+    {
+      "library": "Sketchfab",
+      "source": "https://sketchfab.com",
+      "result": "CC BY candidates independently checked with official public metadata API; official file downloads require sign-in."
+    },
+    {
+      "library": "BlenderKit / Blendkit",
+      "source": "https://www.blendkit.com/get-blendkit/c0443ddb-3d76-4863-81a4-33fa4e73b3b5/",
+      "result": "Cucumber model candidate found; listing availability is not proof of public redistribution. No download or assumption of license."
+    },
+    {
+      "library": "Fab",
+      "source": "https://www.fab.com/eula",
+      "result": "Supplied pickle models and scanned slice inspected; no public source redistribution clearance verified, not acquired."
+    },
+    {
+      "library": "OpenGameArt",
+      "source": "https://opengameart.org/content/free-scanned-3d-models",
+      "result": "ShareTextures CC0 scan collection found; useful alternate scan source. Generic low-poly assets not adopted."
+    },
+    {
+      "library": "ShareTextures",
+      "source": "https://www.sharetextures.com/textures/other/cucumber-texture-1",
+      "result": "CC0 cucumber surface material found; material alone does not supply hero geometry."
+    }
+  ],
+  "requiredObjects": [
+    {
+      "requiredObject": "Whole dill pickle",
+      "candidates": [
+        {
+          "name": "3D Cucumber 001",
+          "source": "https://ambientcg.com/view?id=3DCucumber001",
+          "creator": "Lennart Demes / ambientCG",
+          "license": "CC0-1.0",
+          "status": "acquired and rendered; fresh cucumber scan adapted, not a true dill scan",
+          "realism": "Real photogrammetry; ridges dominate over gherkin bumps. Final hero likeness not approved.",
+          "meshQuality": "50,000-triangle HQ surface selected; source OBJ also contained an SQ duplicate. UVs validated.",
+          "maximumTextureResolution": 4096,
+          "dimensionsMM": [
+            300,
+            50,
+            50
+          ],
+          "candidateDownloadBytes": 70394096,
+          "mobileSuitability": "22,500 triangle / 1K derivative measured on desktop GPU only.",
+          "fragmentationPotential": "Source-surface bisect with closed flesh caps; five geometric damage states."
+        },
+        {
+          "name": "Pickled Cucumbers",
+          "source": "https://sketchfab.com/3d-models/pickled-cucumbers-eb4bd06db59b4c1686b0461051b2a1ca",
+          "creator": "epavlenko",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 11976,
+          "verticesReported": 5973,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Potentially suitable after texture and draw-call inspection.",
+          "fragmentationPotential": "Jar arrangement; inspect whether whole cucumbers are modeled separately, rather than represented through jar textures.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "Pickled Cucumber 01 \u2013 3D Scanned",
+          "source": "https://www.fab.com/listings/2eb93f85-a83f-43e3-bed3-582de5f1990a",
+          "creator": "3dror",
+          "license": "Unresolved listing license selection; NOT cleared for public source redistribution",
+          "licenseUrl": "https://www.fab.com/eula",
+          "polygonCountReported": null,
+          "maximumTextureResolution": 4096,
+          "fileSize": null,
+          "dimensions": "Real-world scale claimed by listing; not measured",
+          "realism": "Listing claims photogrammetry and PBR; vendor renders only, not accepted local evidence.",
+          "meshQuality": "Vendor topology claims require source inspection.",
+          "mobileSuitability": "8K/4K maps require optimization; no source acquired.",
+          "fragmentationPotential": "Strong true-dill candidate if a redistribution-compatible license is obtained.",
+          "status": "not acquired; purchase/authentication and public redistribution clearance required"
+        },
+        {
+          "name": "Pickled Cucumber",
+          "source": "https://www.fab.com/listings/5c97a919-7ab3-4494-ab65-b6f28c27a874",
+          "creator": "strubedigital",
+          "license": "Unresolved listing license selection; NOT cleared for public source redistribution",
+          "licenseUrl": "https://www.fab.com/eula",
+          "polygonCountReported": null,
+          "maximumTextureResolution": 8192,
+          "fileSize": null,
+          "dimensions": "Real-world scale claimed by listing; not measured",
+          "realism": "Listing claims photogrammetry and PBR; vendor renders only, not accepted local evidence.",
+          "meshQuality": "Vendor topology claims require source inspection.",
+          "mobileSuitability": "8K/4K maps require optimization; no source acquired.",
+          "fragmentationPotential": "Whole pickle plus three slices; valuable authentic interior source, but not cleared.",
+          "status": "not acquired; purchase/authentication and public redistribution clearance required"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Pickle slices and interior flesh",
+      "candidates": [
+        {
+          "name": "Pickle Slice \u2013 3D Scanned",
+          "source": "https://www.fab.com/listings/6d11dce2-d459-4a1f-a618-10d6f1454d4e",
+          "creator": "3dror",
+          "license": "Unresolved listing license selection; NOT cleared for public source redistribution",
+          "licenseUrl": "https://www.fab.com/eula",
+          "polygonCountReported": 6591,
+          "maximumTextureResolution": 4096,
+          "fileSize": null,
+          "dimensions": "Real-world scale claimed by listing; not measured",
+          "realism": "Listing claims photogrammetry and PBR; vendor renders only, not accepted local evidence.",
+          "meshQuality": "Vendor topology claims require source inspection.",
+          "mobileSuitability": "8K/4K maps require optimization; no source acquired.",
+          "fragmentationPotential": "High-quality seed cross-section candidate.",
+          "status": "not acquired; purchase/authentication and public redistribution clearance required"
+        },
+        {
+          "name": "Pickled Cucumber + three slices",
+          "source": "https://www.fab.com/listings/5c97a919-7ab3-4494-ab65-b6f28c27a874",
+          "creator": "strubedigital",
+          "license": "Unresolved listing license selection; NOT cleared for public source redistribution",
+          "licenseUrl": "https://www.fab.com/eula",
+          "polygonCountReported": null,
+          "maximumTextureResolution": 8192,
+          "fileSize": null,
+          "dimensions": "Real-world scale claimed by listing; not measured",
+          "realism": "Listing claims photogrammetry and PBR; vendor renders only, not accepted local evidence.",
+          "meshQuality": "Vendor topology claims require source inspection.",
+          "mobileSuitability": "8K/4K maps require optimization; no source acquired.",
+          "fragmentationPotential": "Three source slices could supply natural cap materials.",
+          "status": "not acquired; purchase/authentication and public redistribution clearance required"
+        },
+        {
+          "name": "Local scan-derived closed cross sections",
+          "source": "https://ambientcg.com/view?id=3DCucumber001",
+          "license": "CC0-1.0",
+          "status": "rendered development derivative",
+          "realism": "Procedural flesh and seed pattern, not an acquired interior scan; requires improvement and visual approval."
+        }
+      ]
+    },
+    {
+      "requiredObject": "Terracotta flower pot with plants",
+      "candidates": [
+        {
+          "name": "Potted Plant 02",
+          "source": "https://polyhaven.com/a/potted_plant_02",
+          "creator": {
+            "Rico Cilliers": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 69806,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 4876997,
+          "dimensionsMM": [
+            701.1570334434509,
+            657.3865860700607,
+            841.1787391305552
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Separate foliage, soil and pot components; ceramic requires fracture processing.",
+          "status": "acquired"
+        },
+        {
+          "name": "Potted Plant 01",
+          "source": "https://polyhaven.com/a/potted_plant_01",
+          "creator": {
+            "Rico Cilliers": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 96030,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 9049704,
+          "dimensionsMM": [
+            588.9185070991516,
+            636.6117596626282,
+            1350.7787585258484
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Plant and pot material separation; more geometry than the selected plant.",
+          "status": "candidate"
+        },
+        {
+          "name": "Planter Pot Clay",
+          "source": "https://polyhaven.com/a/planter_pot_clay",
+          "creator": {
+            "Amal Kumar": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 3080,
+          "maximumTextureResolution": [
+            4096,
+            4096
+          ],
+          "candidateDownloadBytes2K": 5958575,
+          "dimensionsMM": [
+            265.9967243671417,
+            263.4630501270294,
+            221.87034250237048
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Thick ceramic rim and shell; good candidate for capped shard fracture.",
+          "status": "acquired"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Weathered wooden crate",
+      "candidates": [
+        {
+          "name": "Wooden Crate 01",
+          "source": "https://polyhaven.com/a/wooden_crate_01",
+          "creator": {
+            "James Ray Cock": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 6576,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 8285970,
+          "dimensionsMM": [
+            825.2729177474976,
+            408.9537411928177,
+            349.6182831004262
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Board construction, rope handles and lid; separate boards before fracture.",
+          "status": "acquired"
+        },
+        {
+          "name": "Wooden Crate 02",
+          "source": "https://polyhaven.com/a/wooden_crate_02",
+          "creator": {
+            "James Ray Cock": "modeling",
+            "Jurita Burger": "graphic design"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 5176,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 8158108,
+          "dimensionsMM": [
+            1166.325867176056,
+            529.1010439395905,
+            463.95453810691833
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Alternative timber construction and graphics; detach boards and nails.",
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Wooden picket fence",
+      "candidates": [
+        {
+          "name": "Fence pack - (low poly, game ready)",
+          "source": "https://sketchfab.com/3d-models/fence-pack-low-poly-game-ready-f2ed9f555ff64eae95b408409cbff602",
+          "creator": "TampaJoey",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 13384,
+          "verticesReported": 8082,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Potentially suitable after texture and draw-call inspection.",
+          "fragmentationPotential": "Fence pack with individual plank potential; screen realism carefully, low-poly label is not acceptance.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "Basic Wooden Fence",
+          "source": "https://opengameart.org/content/basic-wooden-fence",
+          "status": "research candidate only; license and PBR quality not cleared",
+          "realism": "Likely requires replacement materials; do not ship as a stand-in."
+        }
+      ]
+    },
+    {
+      "requiredObject": "Galvanized metal trash can",
+      "candidates": [
+        {
+          "name": "Metal Trash Can",
+          "source": "https://polyhaven.com/a/metal_trash_can",
+          "creator": {
+            "GurJas Studios": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 13960,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 17475846,
+          "dimensionsMM": [
+            1846.9352722167969,
+            556.2898814678192,
+            906.1697272554738
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Selected galvanized assembly; remove alternate rust variant. Detachable lid and handles already present.",
+          "status": "acquired"
+        },
+        {
+          "name": "Barrel_01",
+          "source": "https://polyhaven.com/a/Barrel_01",
+          "creator": {
+            "Jorge Camacho": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 2682,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 2387211,
+          "dimensionsMM": [
+            563.0351305007935,
+            563.0352199077606,
+            880.0000050105155
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Rejected as a trash-can replacement: convincing metal, but wrong construction and silhouette.",
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Natural boulder",
+      "candidates": [
+        {
+          "name": "Boulder 01",
+          "source": "https://polyhaven.com/a/boulder_01",
+          "creator": {
+            "Rico Cilliers": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 123976,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 13536339,
+          "dimensionsMM": [
+            1272.6830840110779,
+            1830.7338953018188,
+            1003.8918256759644
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Scanned exterior; generate sealed interior caps for physical fragments.",
+          "status": "acquired"
+        },
+        {
+          "name": "Namaqualand Boulder 02",
+          "source": "https://polyhaven.com/a/namaqualand_boulder_02",
+          "creator": {
+            "Greg Zaal": "Photography",
+            "Rico Cilliers": "modeling"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 183681,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 13002615,
+          "dimensionsMM": [
+            2533.2456827163696,
+            1234.761118888855,
+            883.3709806203842
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Alternative scanned rock; mobile LOD and texture bake required.",
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Realistic deciduous tree",
+      "candidates": [
+        {
+          "name": "Jacaranda Tree",
+          "source": "https://polyhaven.com/a/jacaranda_tree",
+          "creator": {
+            "Rob Tuytel": "guidance",
+            "Rico Cilliers": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 312356,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 229608704,
+          "dimensionsMM": [
+            24169.849395751953,
+            18028.766632080078,
+            19829.095542430878
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Branch hierarchy and leaf geometry need detachable clusters and instanced foliage.",
+          "status": "candidate"
+        },
+        {
+          "name": "Tree Small 02",
+          "source": "https://polyhaven.com/a/tree_small_02",
+          "creator": {
+            "Rico Cilliers": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 4652585,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 115328490,
+          "dimensionsMM": [
+            2921.434998512268,
+            4292.873501777649,
+            4649.933725595474
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Inspect species and leaf silhouette before selection; trunk versus foliage separation.",
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Automobile",
+      "candidates": [
+        {
+          "name": "Abandoned Soviet Car \u2014 IZH-2715 \"\u041f\u0438\u0440\u043e\u0436\u043e\u043a\"",
+          "source": "https://sketchfab.com/3d-models/abandoned-soviet-car-izh-2715-b97884f0730d42a68c1a6a9a9874159d",
+          "creator": "Mikhail Volkov",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 200000,
+          "verticesReported": 112528,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Authentic exterior scan; fused body needs separate wheels, glazing and panels.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "Covered Car",
+          "source": "https://polyhaven.com/a/covered_car",
+          "creator": {
+            "MP": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 12592,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 8056448,
+          "dimensionsMM": [
+            1788.962960243225,
+            4380.25426864624,
+            1411.1130833625793
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Rejected for gameplay destruction: cover hides panels, windows and wheels. Useful scenery only.",
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Garden shed",
+      "candidates": [
+        {
+          "name": "Green Utility Shed Photogrammetry Model",
+          "source": "https://sketchfab.com/3d-models/green-utility-shed-photogrammetry-model-b29c16aae11f4bd99ed6a06a5cdfbbd3",
+          "creator": "Air Digital",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 604772,
+          "verticesReported": 318991,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Dense real scan; needs component reconstruction and texture rebaking.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "Gartenhaus 1 - Gardenhouse 1 - blueprint",
+          "source": "https://sketchfab.com/3d-models/gartenhaus-1-gardenhouse-1-blueprint-ca3426b2afbf450b963d014fea791107",
+          "creator": "holz-bauplan.de",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 1944,
+          "verticesReported": 558,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Potentially suitable after texture and draw-call inspection.",
+          "fragmentationPotential": "Blueprint construction has useful joinery but lacks accepted realistic PBR surfaces.",
+          "status": "not acquired; official download requires authentication"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Farm barn",
+      "candidates": [
+        {
+          "name": "Old Barn",
+          "source": "https://sketchfab.com/3d-models/old-barn-ad7e09068f894858b8193616dbab2f10",
+          "creator": "ToppiNappi",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 371716,
+          "verticesReported": 186856,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Drone scan; retopology and separate board/roof components needed.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "Old barn (georeferenced scan)",
+          "source": "https://sketchfab.com/3d-models/old-barn-georeferenced-scan-55b72929dd804e9b8d7be5acaf420225",
+          "creator": "GNSSStylist",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 499911,
+          "verticesReported": 250646,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Scan includes reconstructed roof; raw data public but too large for runtime.",
+          "status": "not acquired; official download requires authentication"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Stone tower",
+      "candidates": [
+        {
+          "name": "The China Tower",
+          "source": "https://sketchfab.com/3d-models/the-china-tower-f5e2c1f6bda344c2ba6d8e1ad8d8ac5e",
+          "creator": "artfletch",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 1590188,
+          "verticesReported": 800170,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Excellent scan density; reconstruct masonry interiors before fracture.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "Clifford's Tower, York",
+          "source": "https://sketchfab.com/3d-models/cliffords-tower-york-5eecb2d6d9084b2c93a0477066a1112a",
+          "creator": "Dok11",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 2999997,
+          "verticesReported": 1570614,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Millions of triangles; distant scenery candidate after severe optimization.",
+          "status": "not acquired; official download requires authentication"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Residential houses",
+      "candidates": [
+        {
+          "name": "Abandoned House",
+          "source": "https://sketchfab.com/3d-models/abandoned-house-e6edcb46771b4fd1b068c86359b18a43",
+          "creator": "Jerrad Lancaster",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 311560,
+          "verticesReported": 178468,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Real clapboard structure; needs roof, siding and window components rebuilt for destruction.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "Beach House (photogrammetry)",
+          "source": "https://sketchfab.com/3d-models/beach-house-photogrammetry-5dffa5e845a64e4b97763b094dd7adb0",
+          "creator": "Austin Beaulier",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 200000,
+          "verticesReported": 99832,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Dense exterior scan; inspect holes and glass, rebake to mobile materials.",
+          "status": "not acquired; official download requires authentication"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Mailboxes",
+      "candidates": [
+        {
+          "name": "Home US Mailbox \ud83d\udceb",
+          "source": "https://sketchfab.com/3d-models/home-us-mailbox-132c790ac74c42a0bb1a5fc7e3d43d7e",
+          "creator": "Glowbox 3D",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 2074,
+          "verticesReported": 1100,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Potentially suitable after texture and draw-call inspection.",
+          "fragmentationPotential": "Mailbox shell, door and post should detach; realistic texture inspection still required.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "Old mailbox",
+          "source": "https://sketchfab.com/3d-models/old-mailbox-e4fc2f46453a40509628ee0a21e9023f",
+          "creator": "FewBlend",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 1854,
+          "verticesReported": 962,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Potentially suitable after texture and draw-call inspection.",
+          "fragmentationPotential": "Weathered alternative; check backing and shell thickness.",
+          "status": "not acquired; official download requires authentication"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Farm equipment",
+      "candidates": [
+        {
+          "name": "Tractor",
+          "source": "https://sketchfab.com/3d-models/tractor-e9e844f2f9364044a181ce8f38a83dc3",
+          "creator": "sheldon.bean",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 69050,
+          "verticesReported": 37367,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Potentially suitable after texture and draw-call inspection.",
+          "fragmentationPotential": "Modeled tractor with Substance materials; inspect detached wheels and panels. NoAI tag does not prohibit ordinary game use; do not use for generative input.",
+          "status": "not acquired; official download requires authentication"
+        },
+        {
+          "name": "tractor - sketchfab",
+          "source": "https://sketchfab.com/3d-models/tractor-sketchfab-2a693f16478f4e1b810755f01ed22264",
+          "creator": "ming_he",
+          "license": "Creative Commons Attribution",
+          "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+          "trianglesReported": 816902,
+          "verticesReported": 424085,
+          "textureResolution": null,
+          "fileSize": null,
+          "dimensions": null,
+          "unknowns": "Texture resolution, source file size, UV quality and physical dimensions require the authorized source download.",
+          "realism": "Listing and metadata screened; no local visual acceptance for this candidate.",
+          "meshQuality": "Not inspected; source download authentication required.",
+          "mobileSuitability": "Must be retopologized/decimated and measured after acquisition.",
+          "fragmentationPotential": "Dense tractor alternative; substantial reduction and panel separation needed.",
+          "status": "not acquired; official download requires authentication"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Grass and vegetation",
+      "candidates": [
+        {
+          "name": "Grass Medium 01",
+          "source": "https://polyhaven.com/a/grass_medium_01",
+          "creator": {
+            "Rob Tuytel": "Photography",
+            "Rico Cilliers": "Modeling"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 1606633,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 7987018,
+          "dimensionsMM": [
+            7266.327619552612,
+            1259.2098712921143,
+            1177.0583391189575
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Alpha foliage; instance clumps, avoid rigid-body simulation per blade.",
+          "status": "candidate"
+        },
+        {
+          "name": "Grass Medium 02",
+          "source": "https://polyhaven.com/a/grass_medium_02",
+          "creator": {
+            "Rico Cilliers": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 1043926,
+          "maximumTextureResolution": [
+            4096,
+            4096
+          ],
+          "candidateDownloadBytes2K": 1789378,
+          "dimensionsMM": [
+            3579.970385879278,
+            1406.527042388916,
+            1448.2848644256592
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Alternate clumps for variation; alpha overdraw is the primary mobile risk.",
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "requiredObject": "Natural ground clutter",
+      "candidates": [
+        {
+          "name": "Rock Moss Set 01",
+          "source": "https://polyhaven.com/a/rock_moss_set_01",
+          "creator": {
+            "Kless Gyzen": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 63127,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 3260566,
+          "dimensionsMM": [
+            8004.603862762451,
+            6948.764801025391,
+            1768.319845199585
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Individual small rocks useful for instancing; limit debris bodies.",
+          "status": "candidate"
+        },
+        {
+          "name": "Dead Tree Trunk",
+          "source": "https://polyhaven.com/a/dead_tree_trunk",
+          "creator": {
+            "Rob Tuytel": "All"
+          },
+          "license": "CC0-1.0",
+          "licenseUrl": "https://polyhaven.com/license",
+          "polygonCountReported": 101802,
+          "maximumTextureResolution": [
+            8192,
+            8192
+          ],
+          "candidateDownloadBytes2K": 11290354,
+          "dimensionsMM": [
+            3051.015019416809,
+            277.52751111984253,
+            290.43155536055565
+          ],
+          "realism": "Professional source with PBR maps; unacquired candidates have not been rendered here.",
+          "meshQuality": "Source metadata only until processed; UV and topology must pass inspection.",
+          "mobileSuitability": "Needs measured LOD and texture budget; metadata is not a performance benchmark.",
+          "fragmentationPotential": "Real wood form; fracture large trunk and use pooled light splinters.",
+          "status": "candidate"
+        }
+      ]
+    }
+  ]
+}

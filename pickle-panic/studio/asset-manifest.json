@@ -1,0 +1,1493 @@
+{
+  "schemaVersion": 1,
+  "acquiredAt": "2026-12-06",
+  "assets": [
+    {
+      "id": "hero-pickle",
+      "name": "Scan-derived hero pickle",
+      "source": "https://ambientcg.com/view?id=3DCucumber001",
+      "creator": "Lennart Demes / ambientCG",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://docs.ambientcg.com/license/",
+      "sourceDimensionsMM": [
+        300,
+        50,
+        50
+      ],
+      "sourceTextureResolution": 4096,
+      "qualification": "Fresh cucumber photogrammetry, adapted proportions and brined color. Not a scanned dill pickle. Requires art approval.",
+      "metadata": {
+        "assetId": "3DCucumber001",
+        "releaseDate": "2023-02-24 17:00:00",
+        "earlyReleaseDate": "2023-01-25 17:21:00",
+        "dataType": "3DModel",
+        "creationMethod": "UnknownOrOther",
+        "category": null,
+        "downloadCount": 13250,
+        "downloadCountMonth": 1883,
+        "downloadCountWeek": 355,
+        "popularityScore": 2.760716693747334,
+        "tags": [
+          "1",
+          "3d",
+          "cucumber",
+          "garden",
+          "green",
+          "vegetable"
+        ],
+        "dataTypeName": "3D Model",
+        "dataTypeDescription": "A photo texture with PBR maps.",
+        "creationMethodName": "Height field photogrammetry",
+        "creationMethodDescription": "Displacement generated using photogrammetry.",
+        "displayName": "3D Cucumber 001",
+        "customDisplayName": "",
+        "description": "",
+        "displayCategory": "3D Cucumber",
+        "shortLink": "https://ambientcg.com/a/3DCucumber001",
+        "dimensionX": 30,
+        "dimensionY": 5,
+        "dimensionZ": 5,
+        "createdUsing": [],
+        "basedOnThis": [],
+        "variations": [],
+        "nextVariationAssetId": null,
+        "previousVariationAssetId": null,
+        "nextAssetId": null,
+        "previousAssetId": null,
+        "downloadFolders": {
+          "default": {
+            "title": "default",
+            "downloadFiletypeCategories": {
+              "zip": {
+                "title": "zip",
+                "downloads": [
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_LQ-1K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_LQ-1K-JPG.zip",
+                    "fileName": "3DCucumber001_LQ-1K-JPG.zip",
+                    "size": 3417569,
+                    "filetype": "zip",
+                    "attribute": "LQ-1K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_LQ-2K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_LQ-2K-JPG.zip",
+                    "fileName": "3DCucumber001_LQ-2K-JPG.zip",
+                    "size": 10861350,
+                    "filetype": "zip",
+                    "attribute": "LQ-2K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_LQ-4K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_LQ-4K-JPG.zip",
+                    "fileName": "3DCucumber001_LQ-4K-JPG.zip",
+                    "size": 37990050,
+                    "filetype": "zip",
+                    "attribute": "LQ-4K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_LQ-1K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_LQ-1K-PNG.zip",
+                    "fileName": "3DCucumber001_LQ-1K-PNG.zip",
+                    "size": 6748419,
+                    "filetype": "zip",
+                    "attribute": "LQ-1K-PNG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_LQ-2K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_LQ-2K-PNG.zip",
+                    "fileName": "3DCucumber001_LQ-2K-PNG.zip",
+                    "size": 23066591,
+                    "filetype": "zip",
+                    "attribute": "LQ-2K-PNG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_LQ-4K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_LQ-4K-PNG.zip",
+                    "fileName": "3DCucumber001_LQ-4K-PNG.zip",
+                    "size": 38112754,
+                    "filetype": "zip",
+                    "attribute": "LQ-4K-PNG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_SQ-1K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_SQ-1K-JPG.zip",
+                    "fileName": "3DCucumber001_SQ-1K-JPG.zip",
+                    "size": 4470541,
+                    "filetype": "zip",
+                    "attribute": "SQ-1K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_SQ-2K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_SQ-2K-JPG.zip",
+                    "fileName": "3DCucumber001_SQ-2K-JPG.zip",
+                    "size": 15096616,
+                    "filetype": "zip",
+                    "attribute": "SQ-2K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_SQ-4K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_SQ-4K-JPG.zip",
+                    "fileName": "3DCucumber001_SQ-4K-JPG.zip",
+                    "size": 51912295,
+                    "filetype": "zip",
+                    "attribute": "SQ-4K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_SQ-1K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_SQ-1K-PNG.zip",
+                    "fileName": "3DCucumber001_SQ-1K-PNG.zip",
+                    "size": 9345296,
+                    "filetype": "zip",
+                    "attribute": "SQ-1K-PNG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_SQ-2K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_SQ-2K-PNG.zip",
+                    "fileName": "3DCucumber001_SQ-2K-PNG.zip",
+                    "size": 32734786,
+                    "filetype": "zip",
+                    "attribute": "SQ-2K-PNG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_SQ-4K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_SQ-4K-PNG.zip",
+                    "fileName": "3DCucumber001_SQ-4K-PNG.zip",
+                    "size": 51864682,
+                    "filetype": "zip",
+                    "attribute": "SQ-4K-PNG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_HQ-1K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_HQ-1K-JPG.zip",
+                    "fileName": "3DCucumber001_HQ-1K-JPG.zip",
+                    "size": 13353390,
+                    "filetype": "zip",
+                    "attribute": "HQ-1K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_HQ-2K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_HQ-2K-JPG.zip",
+                    "fileName": "3DCucumber001_HQ-2K-JPG.zip",
+                    "size": 26293746,
+                    "filetype": "zip",
+                    "attribute": "HQ-2K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_HQ-4K-JPG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_HQ-4K-JPG.zip",
+                    "fileName": "3DCucumber001_HQ-4K-JPG.zip",
+                    "size": 70394096,
+                    "filetype": "zip",
+                    "attribute": "HQ-4K-JPG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_HQ-1K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_HQ-1K-PNG.zip",
+                    "fileName": "3DCucumber001_HQ-1K-PNG.zip",
+                    "size": 19048854,
+                    "filetype": "zip",
+                    "attribute": "HQ-1K-PNG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_HQ-2K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_HQ-2K-PNG.zip",
+                    "fileName": "3DCucumber001_HQ-2K-PNG.zip",
+                    "size": 47455986,
+                    "filetype": "zip",
+                    "attribute": "HQ-2K-PNG",
+                    "zipContent": []
+                  },
+                  {
+                    "fullDownloadPath": "https://ambientcg.com/get?file=3DCucumber001_HQ-4K-PNG.zip",
+                    "downloadLink": "https://ambientcg.com/get?file=3DCucumber001_HQ-4K-PNG.zip",
+                    "fileName": "3DCucumber001_HQ-4K-PNG.zip",
+                    "size": 71139010,
+                    "filetype": "zip",
+                    "attribute": "HQ-4K-PNG",
+                    "zipContent": []
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "previewLinks": [],
+        "previewType": "Default",
+        "maps": [
+          "color",
+          "normal",
+          "roughness",
+          "ambient-occlusion"
+        ],
+        "hasUsd": false,
+        "previewImage": {
+          "64-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-PNG/3DCucumber001.png",
+          "128-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-PNG/3DCucumber001.png",
+          "256-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/3DCucumber001.png",
+          "512-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-PNG/3DCucumber001.png",
+          "1024-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-PNG/3DCucumber001.png",
+          "2048-PNG": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-PNG/3DCucumber001.png",
+          "64-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-FFFFFF/3DCucumber001.jpg",
+          "128-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-FFFFFF/3DCucumber001.jpg",
+          "256-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-FFFFFF/3DCucumber001.jpg",
+          "512-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-FFFFFF/3DCucumber001.jpg",
+          "1024-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-FFFFFF/3DCucumber001.jpg",
+          "2048-JPG-FFFFFF": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-FFFFFF/3DCucumber001.jpg",
+          "64-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-JPG-242424/3DCucumber001.jpg",
+          "128-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-JPG-242424/3DCucumber001.jpg",
+          "256-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-JPG-242424/3DCucumber001.jpg",
+          "512-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-JPG-242424/3DCucumber001.jpg",
+          "1024-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-JPG-242424/3DCucumber001.jpg",
+          "2048-JPG-242424": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-JPG-242424/3DCucumber001.jpg",
+          "64-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/64-WEBP/3DCucumber001.webp",
+          "128-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/128-WEBP/3DCucumber001.webp",
+          "256-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/3DCucumber001.webp",
+          "512-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/512-WEBP/3DCucumber001.webp",
+          "1024-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/1024-WEBP/3DCucumber001.webp",
+          "2048-WEBP": "https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/2048-WEBP/3DCucumber001.webp"
+        }
+      },
+      "downloads": [
+        {
+          "path": "source-assets/3DCucumber001_HQ-4K-JPG.zip",
+          "url": "https://ambientcg.com/get?file=3DCucumber001_HQ-4K-JPG.zip",
+          "bytes": 70394096,
+          "sha256": "1ec092601b6e5f034047b25f51f7171bbae3856eeb1918ac5834cb498c0f2249"
+        }
+      ],
+      "input": "source-assets/3DCucumber001/3DCucumber001_HQ-4K-JPG.obj",
+      "processed": {
+        "blenderVersion": "5.2.4 LTS",
+        "sourceInspection": {
+          "triangles": 50000,
+          "meshes": 1,
+          "dimensionsMeters": [
+            0.18007177114486694,
+            0.058779291808605194,
+            0.04165221005678177
+          ],
+          "missingUV": [],
+          "degenerateTriangles": 0
+        },
+        "variants": {
+          "100-desktop": {
+            "triangles": 50000,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.18007177114486694,
+              0.058779291808605194,
+              0.04165221005678177
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-100-desktop.glb",
+            "bytes": 3200628
+          },
+          "75-desktop": {
+            "triangles": 48148,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.18007177114486694,
+              0.05774815380573273,
+              0.04165221005678177
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-75-desktop.glb",
+            "bytes": 3310696
+          },
+          "50-desktop": {
+            "triangles": 35384,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.13233691453933716,
+              0.0498654842376709,
+              0.04002952575683594
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-50-desktop.glb",
+            "bytes": 2921352
+          },
+          "25-desktop": {
+            "triangles": 20962,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.09636242687702179,
+              0.047856107354164124,
+              0.04002952575683594
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-25-desktop.glb",
+            "bytes": 2532476
+          },
+          "0-desktop": {
+            "triangles": 54192,
+            "meshes": 5,
+            "dimensionsMeters": [
+              0.22509455680847168,
+              0.092439666390419,
+              0.04721173271536827
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-0-desktop.glb",
+            "bytes": 3786712
+          },
+          "100-mobile": {
+            "triangles": 22500,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.18009722232818604,
+              0.05878867954015732,
+              0.041647281497716904
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-100-mobile.glb",
+            "bytes": 1126276
+          },
+          "75-mobile": {
+            "triangles": 21490,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.18009722232818604,
+              0.057749323546886444,
+              0.041647281497716904
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-75-mobile.glb",
+            "bytes": 1253256
+          },
+          "50-mobile": {
+            "triangles": 15054,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.13236451148986816,
+              0.04988981783390045,
+              0.040035735815763474
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-50-mobile.glb",
+            "bytes": 1052820
+          },
+          "25-mobile": {
+            "triangles": 8928,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.0963570699095726,
+              0.04786692187190056,
+              0.040035735815763474
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-25-mobile.glb",
+            "bytes": 894868
+          },
+          "0-mobile": {
+            "triangles": 25642,
+            "meshes": 5,
+            "dimensionsMeters": [
+              0.2251048982143402,
+              0.09244850277900696,
+              0.04718150943517685
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-0-mobile.glb",
+            "bytes": 1598100
+          },
+          "100-distant": {
+            "triangles": 6000,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.18020208179950714,
+              0.05884500965476036,
+              0.04165276139974594
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-100-distant.glb",
+            "bytes": 304592
+          },
+          "75-distant": {
+            "triangles": 5796,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.18020208179950714,
+              0.05775448679924011,
+              0.04165276139974594
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-75-distant.glb",
+            "bytes": 344872
+          },
+          "50-distant": {
+            "triangles": 4106,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.13244524598121643,
+              0.049898095428943634,
+              0.04006455838680267
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-50-distant.glb",
+            "bytes": 291820
+          },
+          "25-distant": {
+            "triangles": 2578,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.0963849127292633,
+              0.04785224795341492,
+              0.04006455838680267
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-25-distant.glb",
+            "bytes": 256736
+          },
+          "0-distant": {
+            "triangles": 7762,
+            "meshes": 5,
+            "dimensionsMeters": [
+              0.22521130740642548,
+              0.09245572984218597,
+              0.04714914783835411
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/hero-pickle-0-distant.glb",
+            "bytes": 529964
+          }
+        },
+        "history": [
+          "Apply source transforms and hierarchy",
+          "Remove loose geometry; recalculate normals",
+          "Ground origin; preserve UVs",
+          "Procedural gherkin wart displacement; scan color and roughness baking",
+          "Independent LOD decimation 100% / 45% / 12%",
+          "Texture limits 2K / 1K / 512; JPEG quality 90",
+          "Convex collision hull export; GLB export"
+        ]
+      }
+    },
+    {
+      "id": "wooden_crate_01",
+      "name": "Wooden Crate 01",
+      "source": "https://polyhaven.com/a/wooden_crate_01",
+      "creator": {
+        "James Ray Cock": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "sourceDimensionsMM": [
+        825.2729177474976,
+        408.9537411928177,
+        349.6182831004262
+      ],
+      "sourcePolygonCount": 6576,
+      "sourceTextureResolution": 2048,
+      "metadata": {
+        "date_published": 1645747200,
+        "name": "Wooden Crate 01",
+        "type": 2,
+        "staging": null,
+        "authors": {
+          "James Ray Cock": "All"
+        },
+        "categories": [
+          "containers",
+          "collection: smugglers_cove"
+        ],
+        "tags": [
+          "vintage",
+          "wood",
+          "old",
+          "wooden",
+          "fancy",
+          "colonial",
+          "chest",
+          "box",
+          "prop",
+          "antique",
+          "farmhouse",
+          "crate",
+          "maritime",
+          "commercial",
+          "container"
+        ],
+        "max_resolution": [
+          8192,
+          8192
+        ],
+        "polycount": 6576,
+        "texel_density": 4578.689151712849,
+        "dimensions": [
+          825.2729177474976,
+          408.9537411928177,
+          349.6182831004262
+        ],
+        "files_hash": "1ac5d053ce4c72e3fbb4c3065e7979522bf1908e",
+        "description": "Free 8K model of a vintage wooden crate - weathered colonial chest with rope handles, metal rivets and latch; ideal as maritime, farmhouse or prop container.",
+        "category_id": "7db08e6b-4676-50ac-8387-ecec2d7ffeb2",
+        "category": "Containers & Storage/Boxes & Crates/Wooden Crates",
+        "sponsors": [
+          "7934315"
+        ],
+        "collections": [
+          "smugglers_cove"
+        ],
+        "attributes": {
+          "condition": [
+            "worn"
+          ],
+          "material": [
+            "wood",
+            "metal"
+          ]
+        },
+        "img_version": "3b8df674",
+        "download_count": 27629,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/wooden_crate_01.png?width=256&height=256&format=webp&v=3b8df674"
+      },
+      "downloads": [
+        {
+          "path": "source-assets/wooden_crate_01/wooden_crate_01.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_crate_01/wooden_crate_01_2k.gltf",
+          "bytes": 5612,
+          "sha256": "747c26810ddcca99454ccd27fa0079b3718edda34c75d2a792b2c9bd28772a20"
+        },
+        {
+          "path": "source-assets/wooden_crate_01/wooden_crate_01.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_crate_01/wooden_crate_01.bin",
+          "bytes": 189408,
+          "sha256": "85f381f8035f7a6f2f3b848640894c6d3333b261946dd8a338c0fe19e0bea21e"
+        },
+        {
+          "path": "source-assets/wooden_crate_01/textures/wooden_crate_01_arm_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_01/wooden_crate_01_arm_2k.jpg",
+          "bytes": 2808807,
+          "sha256": "00568882a62e4870a3ca9bbaad72606381bf3da857f0cb7a71b004edde39653c"
+        },
+        {
+          "path": "source-assets/wooden_crate_01/textures/wooden_crate_01_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_01/wooden_crate_01_nor_gl_2k.jpg",
+          "bytes": 2553649,
+          "sha256": "d163fac0801aa15a6153a8b19de898442b849f82bd720ce1418e300fee9f2c75"
+        },
+        {
+          "path": "source-assets/wooden_crate_01/textures/wooden_crate_01_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_crate_01/wooden_crate_01_diff_2k.jpg",
+          "bytes": 2728494,
+          "sha256": "0ba1a7745837c7b5495b6a90051ddb92b25224476526ebd19418286afc3d429b"
+        }
+      ],
+      "input": "source-assets/wooden_crate_01/wooden_crate_01.gltf",
+      "processed": {
+        "blenderVersion": "5.2.4 LTS",
+        "sourceInspection": {
+          "triangles": 6576,
+          "meshes": 3,
+          "dimensionsMeters": [
+            0.8252729177474976,
+            0.4089537262916565,
+            0.3496182858943939
+          ],
+          "missingUV": [],
+          "degenerateTriangles": 0
+        },
+        "variants": {
+          "desktop": {
+            "triangles": 6576,
+            "meshes": 3,
+            "dimensionsMeters": [
+              0.8252729177474976,
+              0.4089537262916565,
+              0.3496182858943939
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/wooden_crate_01-desktop.glb",
+            "bytes": 8359536
+          },
+          "mobile": {
+            "triangles": 2957,
+            "meshes": 3,
+            "dimensionsMeters": [
+              0.8246650099754333,
+              0.40863603353500366,
+              0.3496182858943939
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/wooden_crate_01-mobile.glb",
+            "bytes": 8237932
+          },
+          "distant": {
+            "triangles": 787,
+            "meshes": 3,
+            "dimensionsMeters": [
+              0.822188138961792,
+              0.40746909379959106,
+              0.34727734327316284
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/wooden_crate_01-distant.glb",
+            "bytes": 8144560
+          }
+        },
+        "history": [
+          "Apply source transforms and hierarchy",
+          "Remove loose geometry; recalculate normals",
+          "Ground origin; preserve UVs",
+          "Preserve source PBR textures",
+          "Independent LOD decimation 100% / 45% / 12%",
+          "Texture limits 2K / 1K / 512; JPEG quality 90",
+          "Convex collision hull export; GLB export"
+        ]
+      }
+    },
+    {
+      "id": "planter_pot_clay",
+      "name": "Planter Pot Clay",
+      "source": "https://polyhaven.com/a/planter_pot_clay",
+      "creator": {
+        "Amal Kumar": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "sourceDimensionsMM": [
+        265.9967243671417,
+        263.4630501270294,
+        221.87034250237048
+      ],
+      "sourcePolygonCount": 3080,
+      "sourceTextureResolution": 2048,
+      "metadata": {
+        "donated": true,
+        "name": "Planter Pot Clay",
+        "type": 2,
+        "info": null,
+        "authors": {
+          "Amal Kumar": "All"
+        },
+        "date_published": 1675641600,
+        "staging": null,
+        "categories": [
+          "containers",
+          "vases",
+          "collection: the_shed"
+        ],
+        "tags": [
+          "outdoor",
+          "mossy",
+          "dirty",
+          "used",
+          "worn",
+          "shed",
+          "garden",
+          "gardening",
+          "farmhouse",
+          "greenhouse",
+          "landscaping"
+        ],
+        "max_resolution": [
+          4096,
+          4096
+        ],
+        "polycount": 3080,
+        "texel_density": 6950.3651147291475,
+        "dimensions": [
+          265.9967243671417,
+          263.4630501270294,
+          221.87034250237048
+        ],
+        "sponsors": [
+          "20953239",
+          "95481047"
+        ],
+        "files_hash": "9add1027ddc7f4f0bcc83024d2bdf7715dea8b5d",
+        "description": "Free 4K model of a weathered terracotta planter: worn rim, chipped paint, mossy stains and gritty dirt with rough, aged clay surface.",
+        "category_id": "f7e11f2d-8cca-599d-b6b6-62c0ea0980ce",
+        "category": "Decor & Art/Vases & Vessels/Terracotta Pots",
+        "collections": [
+          "the_shed"
+        ],
+        "attributes": {
+          "condition": [
+            "weathered"
+          ],
+          "material": [
+            "ceramic"
+          ]
+        },
+        "img_version": "f6d6a277",
+        "download_count": 8637,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/planter_pot_clay.png?width=256&height=256&format=webp&v=f6d6a277"
+      },
+      "downloads": [
+        {
+          "path": "source-assets/planter_pot_clay/planter_pot_clay.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/planter_pot_clay/planter_pot_clay_2k.gltf",
+          "bytes": 2813,
+          "sha256": "04d36b78db26de0771456fb88dd5f07db2e2b5b1ab15b81056159bac6ef89299"
+        },
+        {
+          "path": "source-assets/planter_pot_clay/textures/planter_pot_clay_arm_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_arm_2k.jpg",
+          "bytes": 2311213,
+          "sha256": "0f315973c8126a62261660b28b45d7727628a9b3e912c9fd435f99dfd309a25b"
+        },
+        {
+          "path": "source-assets/planter_pot_clay/planter_pot_clay.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/planter_pot_clay/planter_pot_clay.bin",
+          "bytes": 78096,
+          "sha256": "effd0a038a75a054e55e2f5f71a84c57c1c6efc4e453ae3e62d4ce5167a2913c"
+        },
+        {
+          "path": "source-assets/planter_pot_clay/textures/planter_pot_clay_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_diff_2k.jpg",
+          "bytes": 2097198,
+          "sha256": "df68fcd5f8be67b2e61f82619a60de71b21176df1e4d19afc2635bc9fc1c70d3"
+        },
+        {
+          "path": "source-assets/planter_pot_clay/textures/planter_pot_clay_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_nor_gl_2k.jpg",
+          "bytes": 1469255,
+          "sha256": "db5ec3351dc70c1148ec11c62abc9613ffb87534e3da4475df391b6589dc41fb"
+        }
+      ],
+      "input": "source-assets/planter_pot_clay/planter_pot_clay.gltf",
+      "processed": {
+        "blenderVersion": "5.2.4 LTS",
+        "sourceInspection": {
+          "triangles": 3080,
+          "meshes": 1,
+          "dimensionsMeters": [
+            0.2659967243671417,
+            0.2634630501270294,
+            0.22187034785747528
+          ],
+          "missingUV": [],
+          "degenerateTriangles": 0
+        },
+        "variants": {
+          "desktop": {
+            "triangles": 3080,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.2659967243671417,
+              0.2634630501270294,
+              0.22187034785747528
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/planter_pot_clay-desktop.glb",
+            "bytes": 5987576
+          },
+          "mobile": {
+            "triangles": 1386,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.2662676274776459,
+              0.2639111876487732,
+              0.2220020890235901
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/planter_pot_clay-mobile.glb",
+            "bytes": 5933120
+          },
+          "distant": {
+            "triangles": 368,
+            "meshes": 1,
+            "dimensionsMeters": [
+              0.2674032747745514,
+              0.2650459408760071,
+              0.22222495079040527
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/planter_pot_clay-distant.glb",
+            "bytes": 5898016
+          }
+        },
+        "history": [
+          "Apply source transforms and hierarchy",
+          "Remove loose geometry; recalculate normals",
+          "Ground origin; preserve UVs",
+          "Preserve source PBR textures",
+          "Independent LOD decimation 100% / 45% / 12%",
+          "Texture limits 2K / 1K / 512; JPEG quality 90",
+          "Convex collision hull export; GLB export"
+        ]
+      }
+    },
+    {
+      "id": "metal_trash_can",
+      "name": "Metal Trash Can",
+      "source": "https://polyhaven.com/a/metal_trash_can",
+      "creator": {
+        "GurJas Studios": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "sourceDimensionsMM": [
+        1846.9352722167969,
+        556.2898814678192,
+        906.1697272554738
+      ],
+      "sourcePolygonCount": 13960,
+      "sourceTextureResolution": 2048,
+      "metadata": {
+        "donated": true,
+        "name": "Metal Trash Can",
+        "type": 2,
+        "authors": {
+          "GurJas Studios": "All"
+        },
+        "info": null,
+        "date_published": 1695772800,
+        "staging": null,
+        "categories": [
+          "industrial",
+          "containers",
+          "collection: hidden_alley"
+        ],
+        "tags": [
+          "bin",
+          "rubbish",
+          "garbage",
+          "disposal",
+          "litter",
+          "dumpster",
+          "outdoor trash can",
+          " urban",
+          "utility"
+        ],
+        "max_resolution": [
+          8192,
+          8192
+        ],
+        "polycount": 13960,
+        "texel_density": 3549.006764417269,
+        "dimensions": [
+          1846.9352722167969,
+          556.2898814678192,
+          906.1697272554738
+        ],
+        "files_hash": "3ecbee3adbcc53b4af3c8f010e76e10c5b7558a2",
+        "description": "Free 8K model of a weathered metal trash can with removable lid, ribbed cylindrical body, dents, heavy rust, grime and realistic industrial wear.",
+        "category_id": "9fa7d8d0-1c7b-567d-a382-9dac692c8bbd",
+        "category": "Containers & Storage/Cans, Tins & Bottles/Trash Cans",
+        "collections": [
+          "hidden_alley"
+        ],
+        "attributes": {
+          "condition": [
+            "rusted"
+          ],
+          "material": [
+            "metal"
+          ]
+        },
+        "img_version": "8a394a6d",
+        "download_count": 28404,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/metal_trash_can.png?width=256&height=256&format=webp&v=8a394a6d"
+      },
+      "downloads": [
+        {
+          "path": "source-assets/metal_trash_can/metal_trash_can.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/metal_trash_can/metal_trash_can_2k.gltf",
+          "bytes": 15481,
+          "sha256": "6d1ebfbbd1fc4bfa59f5c9ab9138981200e67d9dcf30a405045f6e415153b633"
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_arm_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_trash_can/metal_trash_can_arm_2k.jpg",
+          "bytes": 2756651,
+          "sha256": "168c3143575152a64c4d5b205a53e0748d76eeb6ea8376e14914b41c9f6fd6a2"
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_rust_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_trash_can/metal_trash_can_rust_diff_2k.jpg",
+          "bytes": 2716140,
+          "sha256": "b927a4eeb7be65eb8f0bb1fd8d4ae19647bf7a86759c09c0de43cdc8256a45d6"
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_rust_arm_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_trash_can/metal_trash_can_rust_arm_2k.jpg",
+          "bytes": 2270609,
+          "sha256": "410d2508ed6ef2525f2126979f5a55f0f3d273bcb4ab5231f1a624c47f300488"
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_trash_can/metal_trash_can_diff_2k.jpg",
+          "bytes": 2073937,
+          "sha256": "2f2cec31a3d8cd2117eb0358e253e53f78181310975441b9e6e45b580d0079e7"
+        },
+        {
+          "path": "source-assets/metal_trash_can/metal_trash_can.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/metal_trash_can/metal_trash_can.bin",
+          "bytes": 378288,
+          "sha256": "a9b9f526b655bef865933335f2cfc8c8f0bd1a35fda05b290a93e3061f2b6c8a"
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_rust_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_trash_can/metal_trash_can_rust_nor_gl_2k.jpg",
+          "bytes": 4229931,
+          "sha256": "48c901b6acd1fa161fc9d0de0f4b6945629315133819f2d5ad5957a67686722c"
+        },
+        {
+          "path": "source-assets/metal_trash_can/textures/metal_trash_can_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/metal_trash_can/metal_trash_can_nor_gl_2k.jpg",
+          "bytes": 3034809,
+          "sha256": "7bb12839b501bdb605be02a8ba86c3f283197ec35bbcb5be5a85e8cdfdb7f953"
+        }
+      ],
+      "input": "source-assets/metal_trash_can/metal_trash_can.gltf",
+      "processed": {
+        "blenderVersion": "5.2.4 LTS",
+        "sourceInspection": {
+          "triangles": 6428,
+          "meshes": 4,
+          "dimensionsMeters": [
+            0.7780095934867859,
+            0.556289792060852,
+            0.9061599373817444
+          ],
+          "missingUV": [],
+          "degenerateTriangles": 0
+        },
+        "variants": {
+          "desktop": {
+            "triangles": 6428,
+            "meshes": 4,
+            "dimensionsMeters": [
+              0.7780095934867859,
+              0.556289792060852,
+              0.9061599373817444
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/metal_trash_can-desktop.glb",
+            "bytes": 8115708
+          },
+          "mobile": {
+            "triangles": 2890,
+            "meshes": 4,
+            "dimensionsMeters": [
+              0.7784568071365356,
+              0.5554088950157166,
+              0.9061601758003235
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/metal_trash_can-mobile.glb",
+            "bytes": 8000384
+          },
+          "distant": {
+            "triangles": 768,
+            "meshes": 4,
+            "dimensionsMeters": [
+              0.7792073488235474,
+              0.5580695867538452,
+              0.9061601758003235
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/metal_trash_can-distant.glb",
+            "bytes": 7912988
+          }
+        },
+        "history": [
+          "Apply source transforms and hierarchy",
+          "Remove loose geometry; recalculate normals",
+          "Ground origin; preserve UVs",
+          "Preserve source PBR textures",
+          "Independent LOD decimation 100% / 45% / 12%",
+          "Texture limits 2K / 1K / 512; JPEG quality 90",
+          "Convex collision hull export; GLB export"
+        ]
+      }
+    },
+    {
+      "id": "boulder_01",
+      "name": "Boulder 01",
+      "source": "https://polyhaven.com/a/boulder_01",
+      "creator": {
+        "Rico Cilliers": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "sourceDimensionsMM": [
+        1272.6830840110779,
+        1830.7338953018188,
+        1003.8918256759644
+      ],
+      "sourcePolygonCount": 123976,
+      "sourceTextureResolution": 2048,
+      "metadata": {
+        "lods": true,
+        "name": "Boulder 01",
+        "categories": [
+          "rocks",
+          "nature",
+          "collection: verdant_trail"
+        ],
+        "type": 2,
+        "version_required": {
+          "blend": "4.0.1"
+        },
+        "tags": [
+          "rocks",
+          "boulder",
+          "lichen",
+          "landscape",
+          "rock",
+          "geology",
+          "formation",
+          "weathered",
+          "rock face",
+          "cliff"
+        ],
+        "authors": {
+          "Rico Cilliers": "All"
+        },
+        "info": null,
+        "date_published": 1707177600,
+        "staging": null,
+        "max_resolution": [
+          8192,
+          8192
+        ],
+        "polycount": 123976,
+        "texel_density": 2771.1478433030898,
+        "dimensions": [
+          1272.6830840110779,
+          1830.7338953018188,
+          1003.8918256759644
+        ],
+        "sponsors": [
+          "82322099"
+        ],
+        "files_hash": "83e2b16d6a089f8077d3eebe0462615c2ba0e7f6",
+        "description": "Free 8K photoreal boulder model with weathered, jagged surfaces, subtle lichen and rusty mineral streaks, and rugged, cliff-like rock face detail.",
+        "category_id": "229f6baa-7051-5eb5-8f2d-ed2aba17c8ea",
+        "category": "Nature/Rocks & Stone/Boulders",
+        "collections": [
+          "verdant_trail"
+        ],
+        "attributes": {
+          "condition": [
+            "weathered"
+          ],
+          "material": [
+            "stone"
+          ],
+          "lods": true
+        },
+        "img_version": "b3b100e5",
+        "download_count": 50485,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/boulder_01.png?width=256&height=256&format=webp&v=b3b100e5"
+      },
+      "downloads": [
+        {
+          "path": "source-assets/boulder_01/boulder_01.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/boulder_01/boulder_01_2k.gltf",
+          "bytes": 2773,
+          "sha256": "52d118b56748a18509e4ec0075d07b254d72a0401793f22363c0bb3a682e7361"
+        },
+        {
+          "path": "source-assets/boulder_01/textures/boulder_01_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_nor_gl_2k.jpg",
+          "bytes": 4649207,
+          "sha256": "5174b318712ac7725cbcb55d422607f9c66d7f8d035c5412ab897b5939e2db6b"
+        },
+        {
+          "path": "source-assets/boulder_01/textures/boulder_01_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_diff_2k.jpg",
+          "bytes": 3672483,
+          "sha256": "90bbaa17c1fe0254d2b0b6e5148264fa834953a72724d566f14af029eebe3ca3"
+        },
+        {
+          "path": "source-assets/boulder_01/boulder_01.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/boulder_01/boulder_01.bin",
+          "bytes": 2938808,
+          "sha256": "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7"
+        },
+        {
+          "path": "source-assets/boulder_01/textures/boulder_01_arm_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_arm_2k.jpg",
+          "bytes": 2273068,
+          "sha256": "ab52859dde519b4822111aa60916b6d21f8a6966c67b6cec44d1cd0775b8a86a"
+        }
+      ],
+      "input": "source-assets/boulder_01/boulder_01.gltf",
+      "processed": {
+        "blenderVersion": "5.2.4 LTS",
+        "sourceInspection": {
+          "triangles": 66122,
+          "meshes": 1,
+          "dimensionsMeters": [
+            1.272135615348816,
+            1.830334186553955,
+            1.0038301944732666
+          ],
+          "missingUV": [],
+          "degenerateTriangles": 0
+        },
+        "variants": {
+          "desktop": {
+            "triangles": 66122,
+            "meshes": 1,
+            "dimensionsMeters": [
+              1.272135615348816,
+              1.830334186553955,
+              1.0038301944732666
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/boulder_01-desktop.glb",
+            "bytes": 16955576
+          },
+          "mobile": {
+            "triangles": 29754,
+            "meshes": 1,
+            "dimensionsMeters": [
+              1.2752243280410767,
+              1.837674856185913,
+              1.005752444267273
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/boulder_01-mobile.glb",
+            "bytes": 13733576
+          },
+          "distant": {
+            "triangles": 26614,
+            "meshes": 1,
+            "dimensionsMeters": [
+              1.2752243280410767,
+              1.837674856185913,
+              1.0098055601119995
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/boulder_01-distant.glb",
+            "bytes": 13509148
+          }
+        },
+        "history": [
+          "Apply source transforms and hierarchy",
+          "Remove loose geometry; recalculate normals",
+          "Ground origin; preserve UVs",
+          "Preserve source PBR textures",
+          "Independent LOD decimation 100% / 45% / 12%",
+          "Texture limits 2K / 1K / 512; JPEG quality 90",
+          "Convex collision hull export; GLB export"
+        ]
+      }
+    },
+    {
+      "id": "potted_plant_02",
+      "name": "Potted Plant 02",
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "creator": {
+        "Rico Cilliers": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "sourceDimensionsMM": [
+        701.1570334434509,
+        657.3865860700607,
+        841.1787391305552
+      ],
+      "sourcePolygonCount": 69806,
+      "sourceTextureResolution": 2048,
+      "metadata": {
+        "date_published": 1628208000,
+        "sponsors": [
+          "78546118"
+        ],
+        "name": "Potted Plant 02",
+        "categories": [
+          "decorative",
+          "plants",
+          "potted plants",
+          "nature"
+        ],
+        "type": 2,
+        "staging": null,
+        "authors": {
+          "Rico Cilliers": "All"
+        },
+        "tags": [
+          "potplant",
+          "plant",
+          "pot",
+          "vase",
+          "medium",
+          "leaf",
+          "green",
+          "terracotta"
+        ],
+        "max_resolution": [
+          8192,
+          8192
+        ],
+        "polycount": 69806,
+        "texel_density": 10185.839275915265,
+        "dimensions": [
+          701.1570334434509,
+          657.3865860700607,
+          841.1787391305552
+        ],
+        "files_hash": "155661c96a28b9eb143e866daeb41f5a076d6677",
+        "description": "Free 8K model. Realistic terracotta pot with weathered rim, textured soil, and variegated green, heart-shaped leaves with pronounced veins.",
+        "category_id": "3dde8a0d-8ee9-5e81-85c4-3251ec4a5d88",
+        "category": "Nature/Plants/Potted Plants",
+        "attributes": {
+          "condition": [
+            "weathered"
+          ],
+          "material": [
+            "ceramic"
+          ]
+        },
+        "img_version": "24e1bc4c",
+        "download_count": 112512,
+        "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/potted_plant_02.png?width=256&height=256&format=webp&v=24e1bc4c"
+      },
+      "downloads": [
+        {
+          "path": "source-assets/potted_plant_02/potted_plant_02.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/potted_plant_02/potted_plant_02_2k.gltf",
+          "bytes": 6653,
+          "sha256": "80ab49cb61737244f50b805ddde3dd64e461b2a244817f8882e95a97c916d158"
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_leaves_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_leaves_diff_2k.jpg",
+          "bytes": 584084,
+          "sha256": "f70de9a4b735b740e79d4e7720a47eae5e2bb4a289880cdae5905d156223bd7d"
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_leaves_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_leaves_nor_gl_2k.jpg",
+          "bytes": 481780,
+          "sha256": "2ae648b12ea457fb720f9adc6f8dc9feb8d5409e43f3b9f2ce7f089b3eef12f6"
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_pot_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_pot_diff_2k.jpg",
+          "bytes": 596006,
+          "sha256": "21672040b5de49e7dae07452431b4fe5cf401494f5ab5157b5f54a146cc68383"
+        },
+        {
+          "path": "source-assets/potted_plant_02/potted_plant_02.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/potted_plant_02/potted_plant_02.bin",
+          "bytes": 1852244,
+          "sha256": "9c9812482c78a59789ed32fa842b4cbd9365e09c900c31ebb998e5efe627fe97"
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_leaves_rough_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_leaves_rough_2k.jpg",
+          "bytes": 435284,
+          "sha256": "399e61a82069b3e344cece76c128f84a664dd44719331450877b671906e01e27"
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_pot_nor_gl_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_pot_nor_gl_2k.jpg",
+          "bytes": 494387,
+          "sha256": "8e8c2e96de90e793712a9db8a6cea7a38f7fd5ec489b8134b586a42ebbbfcb11"
+        },
+        {
+          "path": "source-assets/potted_plant_02/textures/potted_plant_02_pot_rough_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/potted_plant_02/potted_plant_02_pot_rough_2k.jpg",
+          "bytes": 426559,
+          "sha256": "c1f341bfa5e610dab2fd31aad4068fa20cf957b098912da5949bca996d7649bf"
+        }
+      ],
+      "input": "source-assets/potted_plant_02/potted_plant_02.gltf",
+      "processed": {
+        "blenderVersion": "5.2.4 LTS",
+        "sourceInspection": {
+          "triangles": 69806,
+          "meshes": 3,
+          "dimensionsMeters": [
+            0.7011570334434509,
+            0.6573866009712219,
+            0.8411787152290344
+          ],
+          "missingUV": [],
+          "degenerateTriangles": 0
+        },
+        "variants": {
+          "desktop": {
+            "triangles": 69806,
+            "meshes": 3,
+            "dimensionsMeters": [
+              0.7011570334434509,
+              0.6573866009712219,
+              0.8411787152290344
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/potted_plant_02-desktop.glb",
+            "bytes": 9668000
+          },
+          "mobile": {
+            "triangles": 31409,
+            "meshes": 3,
+            "dimensionsMeters": [
+              0.7009518146514893,
+              0.6575291156768799,
+              0.8413828015327454
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/potted_plant_02-mobile.glb",
+            "bytes": 5129640
+          },
+          "distant": {
+            "triangles": 8375,
+            "meshes": 3,
+            "dimensionsMeters": [
+              0.7009062767028809,
+              0.6594133377075195,
+              0.8418658375740051
+            ],
+            "missingUV": [],
+            "degenerateTriangles": 0,
+            "file": "assets/models/potted_plant_02-distant.glb",
+            "bytes": 3270708
+          }
+        },
+        "history": [
+          "Apply source transforms and hierarchy",
+          "Remove loose geometry; recalculate normals",
+          "Ground origin; preserve UVs",
+          "Preserve source PBR textures",
+          "Independent LOD decimation 100% / 45% / 12%",
+          "Texture limits 2K / 1K / 512; JPEG quality 90",
+          "Convex collision hull export; GLB export"
+        ]
+      }
+    }
+  ],
+  "environments": [
+    {
+      "id": "studio_small_09",
+      "source": "https://polyhaven.com/a/studio_small_09",
+      "creator": {
+        "Sergej Majboroda": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "downloads": [
+        {
+          "path": "assets/environments/studio_small_09.hdr",
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr",
+          "bytes": 1615248,
+          "sha256": "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45"
+        }
+      ]
+    },
+    {
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "creator": {
+        "Greg Zaal": "Original",
+        "Jarod Guest": "Sky edits"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "downloads": [
+        {
+          "path": "assets/environments/kloofendal_48d_partly_cloudy_puresky.hdr",
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr",
+          "bytes": 1435119,
+          "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798"
+        }
+      ]
+    },
+    {
+      "id": "overcast_soil_puresky",
+      "source": "https://polyhaven.com/a/overcast_soil_puresky",
+      "creator": {
+        "Jarod Guest": "Sky Edits",
+        "Sergej Majboroda": "Original"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "downloads": [
+        {
+          "path": "assets/environments/overcast_soil_puresky.hdr",
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/overcast_soil_puresky_1k.hdr",
+          "bytes": 1195816,
+          "sha256": "2dbbbbb1323a8e8989db2e8306bd13099b215539e5adba41b85738a250a7904e"
+        }
+      ]
+    },
+    {
+      "id": "qwantani_dusk_2_puresky",
+      "source": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+      "creator": {
+        "Greg Zaal": "Photography",
+        "Jarod Guest": "Processing"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "downloads": [
+        {
+          "path": "assets/environments/qwantani_dusk_2_puresky.hdr",
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/qwantani_dusk_2_puresky_1k.hdr",
+          "bytes": 1166018,
+          "sha256": "56dc9cb681f2641c08377e20e83fa5e4865fd900bcce26a15a1883580139b5e2"
+        }
+      ]
+    },
+    {
+      "id": "small_empty_room_1",
+      "source": "https://polyhaven.com/a/small_empty_room_1",
+      "creator": {
+        "Sergej Majboroda": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "downloads": [
+        {
+          "path": "assets/environments/small_empty_room_1.hdr",
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/small_empty_room_1_1k.hdr",
+          "bytes": 1548604,
+          "sha256": "b3e042c4a650370c383699f61f65fcca4f037af32660994dafa61fbb257a4b52"
+        }
+      ]
+    }
+  ]
+}
