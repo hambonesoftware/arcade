@@ -1,0 +1,41 @@
+/* Pickle Panic: premium arcade cabinet styling, no web fonts or remote assets. */
+:root{--ink:#152b23;--cream:#fff3d2;--lime:#d9f58b}
+body{background:#152b23}
+#hud{gap:clamp(5px,1vw,12px);padding-top:max(12px,env(safe-area-inset-top));align-items:stretch}
+.stat{min-width:0;flex:0 1 150px;padding:9px clamp(7px,2vw,16px);border-radius:13px;background:linear-gradient(165deg,#31533ceF,#172f26f5 70%);border:1px solid #e3ebaa70;box-shadow:0 4px 0 #10271e,0 8px 20px #14251f38,inset 0 1px 0 #ffffff26;position:relative}
+.stat:before{content:"";position:absolute;left:9px;right:9px;top:0;height:1px;background:linear-gradient(90deg,transparent,#ecf6bd,transparent)}
+.small{font-size:clamp(8px,2.2vw,11px);letter-spacing:1.25px;color:#c8d8ac;white-space:nowrap;font-weight:850}
+.big{font-size:clamp(19px,5.6vw,32px);letter-spacing:-.7px;color:#fff4cf;text-shadow:0 2px #13241d;font-weight:950}
+#score{color:#fff4cc}#size{color:#dcfb91}
+.integrity{flex:0 1 170px;width:auto;min-width:100px}
+#bar{height:10px;border:1px solid #adc48a67;background:#091b14;box-shadow:inset 0 2px 3px #0007;border-radius:5px;position:relative}
+#bar:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#14281c80 calc(20% - 1px),#14281c80 20%);pointer-events:none}
+#fill{border-radius:4px;box-shadow:inset 0 2px #ffffff52}
+#pause{align-self:flex-start;padding:10px;min-width:36px;min-height:38px;box-shadow:0 3px #183126;line-height:1;background:linear-gradient(#42624b,#1c392a)}
+#zone{top:auto;bottom:calc(max(20px,env(safe-area-inset-bottom)) + clamp(60px,13vh,92px) + 15px);font-size:clamp(10px,2.7vw,13px);font-weight:950;letter-spacing:2px;color:#f5e4b5;background:#1f392bdc;border:1px solid #dce4a66b;box-shadow:0 3px 0 #153123a0;padding:7px 15px}
+#speed{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 31px);font-weight:950;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:1px;color:#fff3d3;text-shadow:0 2px 3px #14281f;white-space:nowrap;pointer-events:none}
+#controls small{align-self:flex-end;margin-bottom:9px;font-size:9px;letter-spacing:1.8px;color:#fff5d5}
+#controls button{border-radius:20px;border:1px solid #e8f0b499;background:linear-gradient(155deg,#688f4add,#264c36ed);box-shadow:0 5px 0 #1a3828,0 8px 16px #18392550,inset 0 2px #efffbf55;font-size:38px;color:#fff3d3;text-shadow:0 2px #203d24;line-height:1}
+#controls button.active{transform:translateY(4px);box-shadow:0 1px 0 #1a3828,inset 0 2px #efffbf55;background:linear-gradient(#d7ed86,#8eae52);color:#264c30;text-shadow:none}
+#toast{top:22%;font-size:clamp(19px,5vw,32px);font-weight:1000;letter-spacing:-.4px;filter:drop-shadow(0 3px 0 #1a352b);text-shadow:0 2px 6px #14271e;z-index:2}
+.overlay{background:radial-gradient(ellipse at 50% 30%,#1d4c2b22,#10271eae 78%);backdrop-filter:blur(5px)}
+.panel{background:linear-gradient(156deg,#345e3d,#19362a 55%,#132d24);border:1px solid #d5e7a4a0;border-radius:24px;box-shadow:0 8px 0 #12271e,0 24px 70px #0b1c1575,inset 0 2px 0 #ffffff30}
+.panel h1{font-size:clamp(46px,12vw,76px);font-weight:1000;letter-spacing:-4px;line-height:.83;transform:rotate(-3deg);color:#e4f794;text-shadow:0 2px #b1ce69,0 5px #1b3e28,0 9px #102b20;margin:7px 0 18px}
+.pickle{width:124px;height:66px;margin:0 auto;filter:drop-shadow(0 7px 4px #0f2b2055)}
+.pickle svg{width:100%;height:100%;overflow:visible}
+.brand{letter-spacing:2.5px;font-size:10px;color:#c8dba5}
+.panel p{color:#d8e4bf;font-size:14px}
+.primary{background:linear-gradient(#f0ffa8,#bedf69);border:1px solid #eaffb4;color:#263e24;border-radius:12px;box-shadow:0 4px 0 #75954c,0 7px 13px #142b1e5c,inset 0 1px #fffbd8;font-weight:1000;letter-spacing:.6px}
+.primary:active{transform:translateY(3px);box-shadow:0 1px #75954c}
+.secondary{border:1px solid #d9e5b14a;background:#d2e6ab0c;color:#f0edcb}
+.board{background:linear-gradient(#12291f,#182f26);border:1px solid #a7c18635;box-shadow:inset 0 2px 8px #0b211a9e}
+.board h3{font-size:10px;color:#bacd9b;letter-spacing:2px}
+.rank:first-of-type{color:#ffe6a1}.rank:first-of-type strong{color:#ffe6a1}.rank{border-bottom:1px solid #a9c58e24}.rank strong{font-family:ui-monospace,monospace;font-weight:950}
+#initials{border-radius:9px;background:#0f261d;box-shadow:inset 0 3px #071c16;letter-spacing:7px}
+#entry button{background:linear-gradient(#efff9b,#b5d96d);box-shadow:0 3px #72984b}
+#finalScore{font-size:clamp(42px,10vw,62px);color:#f2f9a5}
+.score-pop{animation:score-pop .3s ease-out}.damage-pop{animation:damage-pop .4s ease-out}.impact-pop{animation:impact-pop .6s cubic-bezier(.12,.65,.26,1)}.zone-pop{animation:zone-pop .5s ease-out}
+@keyframes score-pop{0%{transform:scale(1.2);color:#e9ffa3}100%{transform:scale(1)}}@keyframes damage-pop{0%{transform:translateX(-3px);color:#ff886d}30%{transform:translateX(3px)}100%{transform:translateX(0)}}@keyframes impact-pop{0%{transform:translateX(-50%) scale(.75);opacity:.3}25%{transform:translateX(-50%) scale(1.12)}100%{transform:translateX(-50%) scale(1);opacity:1}}@keyframes zone-pop{0%{opacity:.15;transform:translateX(-50%) translateY(8px)}100%{opacity:1;transform:translateX(-50%)}}
+@media(max-width:370px){#hud{padding-left:6px;padding-right:6px;gap:4px}.stat{padding:7px 5px}.integrity{min-width:85px}.small{letter-spacing:.7px}#pause{min-width:30px;padding:7px}.big{font-size:19px}}
+@media(max-height:480px){.pickle{display:none}.panel h1{font-size:38px;margin:4px 0 10px}.panel{padding:12px 20px}.stat{padding:5px 10px}#zone{bottom:82px}#speed{bottom:43px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
