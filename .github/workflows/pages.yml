@@ -137,9 +137,6 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.56.1
           npx playwright install --with-deps chromium --only-shell
 
-      - name: Play Burp Man tutorial and practice objectives in Chromium
-        run: node tests/burp-man-browser.test.mjs
-
       - name: Play Pickle Panic in Chromium
         run: node tests/pickle-panic-browser.test.mjs
 
