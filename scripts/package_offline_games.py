@@ -192,11 +192,13 @@ def prepare() -> None:
     # A network-first standalone route avoids the installed-game cache while preserving offline packages.
     copy_dir(ROOT / "critter-rescue" / "market", SITE / "critter-rescue" / "market")
     copy_dir(ROOT / "burp-man", GAMES / "burp-man")
+    copy_dir(ROOT / "pickle-panic", GAMES / "pickle-panic")
 
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
 
 
 SPECS = {
+    "picklepanic": (None, "games/pickle-panic/", "games/pickle-panic/index.html"),
     "burpman": (None, "games/burp-man/", "games/burp-man/index.html"),
     "critterrescue": (None, "games/critter-rescue/", "games/critter-rescue/pocket/index.html"),
     "garage": ("garage-pages", "games/garage-gauntlet/", "games/garage-gauntlet/index.html"),
@@ -218,6 +220,7 @@ SPECS = {
 }
 
 GAME_ENTRIES = {
+    "picklepanic": ("picklepanic", "games/pickle-panic/index.html"),
     "burpman": ("burpman", "games/burp-man/index.html"),
     "critterrescue": ("critterrescue", "games/critter-rescue/pocket/index.html"),
     "willowbend": ("willowbend", "games/willowbend/index.html"),
