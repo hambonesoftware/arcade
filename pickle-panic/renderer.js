@@ -12,7 +12,7 @@ export function makeRenderer(canvas){
   const bend=Math.sin((state.distance+Math.max(-10,z))*.012)*1.6-Math.sin(state.distance*.012)*1.6;
   return {x:W/2+(x-cx+bend)*base*p,y:H*horizon+H*.51*p-y*base*p,s:base*p};
  }
- function shadow(x,y,sx,sy,opacity=.35){if(sx<1||sy<1)return;const g=c.createRadialGradient(x,y,0,x,y,sx);g.addColorStop(0,'rgba(30,48,26,'+opacity+')');g.addColorStop(1,'rgba(30,48,26,0)');c.save();c.translate(x,y);c.scale(1,sy/sx);ellipse(c,0,0,sx,sx,(()=>{const gg=c.createRadialGradient(0,0,0,0,0,sx);gg.addColorStop(0,'rgba(25,42,27,'+opacity+')');gg.addColorStop(.5,'rgba(25,42,27,'+opacity*.58+')');gg.addColorStop(1,'rgba(25,42,27,0)');return gg})());c.restore()}
+ function shadow(x,y,sx,sy,opacity=.35){if(sx<1||sy<1)return;c.save();c.translate(x,y);c.scale(1,sy/sx);ellipse(c,0,0,sx,sx,(()=>{const gg=c.createRadialGradient(0,0,0,0,0,sx);gg.addColorStop(0,'rgba(25,42,27,'+opacity+')');gg.addColorStop(.5,'rgba(25,42,27,'+opacity*.58+')');gg.addColorStop(1,'rgba(25,42,27,0)');return gg})());c.restore()}
  function cloud(x,y,s){c.save();c.globalAlpha=.64;for(const [a,b,r] of [[-.8,.1,.65],[-.1,-.17,.85],[.7,.12,.62],[1.15,.22,.4]])ellipse(c,x+a*s,y+b*s,r*s,.31*s,'#fff8df');c.restore()}
  function sky(t){
   c.fillStyle=grad(c,0,0,0,H*.51,[[0,t.sky[0]],[1,t.sky[1]]]);c.fillRect(0,0,W,H);
@@ -55,8 +55,7 @@ export function makeRenderer(canvas){
   const fog=clamp((o.z-40)/105,0,.6);
   c.save();c.translate(q.x,q.y);
   if(o.hit&&!o.scenery){const decay=Math.max(0,1-(clock-(o.hitAt??clock))*3);c.rotate(Math.sin(decay*17)*decay*.12)}
-  c.drawImage(sprite(o.kind,o.color,o.seed,o.name),-2*s,-3.35*s,4*s,4*s);
-  if(fog>0){c.globalAlpha=fog;c.globalCompositeOperation='source-over';}
+  c.globalAlpha=1-fog*.55;c.drawImage(sprite(o.kind,o.color,o.seed,o.name),-2*s,-3.35*s,4*s,4*s);
   c.restore();
   if(!o.scenery&&!o.hit&&o.z<35){
    const good=state.size>=o.need,near=clamp(1-o.z/42,.15,1),r=clamp(s*.15,2,6);
@@ -65,7 +64,7 @@ export function makeRenderer(canvas){
   }
  }
  function pickle(){
-  const q=projection(state.x,0),unit=q.s*Math.max(.75,state.size),s=Math.min(unit,Math.min(W*.31,H*.23));
+  const q=projection(state.x,0),unit=q.s*Math.max(1.03,state.size),s=Math.min(unit,Math.min(W*.31,H*.23));
   const rx=s*1.53*(1+impactSquash*.08),ry=s*.72*(1-impactSquash*.14),x=q.x,y=q.y-state.jump*q.s-ry;
   shadow(x+s*.17,q.y,s*1.83,s*.45,clamp(.48-state.jump*.07,.12,.48));
   c.save();c.translate(x,y);c.rotate(clamp(state.vx*.035,-.2,.2)+Math.sin(clock*11)*impactSquash*.09);
