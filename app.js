@@ -8,6 +8,25 @@
  */
 const PROJECTS = [
   {
+    "id": "combineevolve",
+    "repo": "arcade",
+    "url": "https://hambonesoftware.github.io/arcade/games/combine-evolve/",
+    "sourcePath": "/tree/main/combine-evolve",
+    "title": "Combine & Evolve",
+    "category": "Worlds",
+    "type": "Evolution discovery sandbox",
+    "description": "Combine elements, discover life and impossibly silly creatures, and watch your miniature ecosystem evolve.",
+    "emoji": "🧬",
+    "sideEmoji": "🦀",
+    "colors": [
+      "#a8ca79",
+      "#234e49",
+      "#e9f3b1"
+    ],
+    "playable": true,
+    "featured": true
+  },
+  {
     "id": "picklepanic",
     "repo": "arcade",
     "url": "https://hambonesoftware.github.io/arcade/games/pickle-panic/",

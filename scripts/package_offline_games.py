@@ -197,6 +197,7 @@ def prepare() -> None:
     # A network-first standalone route avoids the installed-game cache while preserving offline packages.
     copy_dir(ROOT / "critter-rescue" / "market", SITE / "critter-rescue" / "market")
     copy_dir(ROOT / "burp-man", GAMES / "burp-man")
+    copy_dir(ROOT / "combine-evolve", GAMES / "combine-evolve")
     # Keep the art laboratory independent from the installed, playable game package.
     copy_dir(ROOT / "pickle-panic", GAMES / "pickle-panic", exclude_top={"studio"})
     import importlib.util
@@ -209,6 +210,7 @@ def prepare() -> None:
 
 
 SPECS = {
+    "combineevolve": (None, "games/combine-evolve/", "games/combine-evolve/index.html"),
     "picklepanic": (None, "games/pickle-panic/", "games/pickle-panic/index.html"),
     "burpman": (None, "games/burp-man/", "games/burp-man/index.html"),
     "critterrescue": (None, "games/critter-rescue/", "games/critter-rescue/pocket/index.html"),
@@ -231,6 +233,7 @@ SPECS = {
 }
 
 GAME_ENTRIES = {
+    "combineevolve": ("combineevolve", "games/combine-evolve/index.html"),
     "picklepanic": ("picklepanic", "games/pickle-panic/index.html"),
     "burpman": ("burpman", "games/burp-man/index.html"),
     "critterrescue": ("critterrescue", "games/critter-rescue/pocket/index.html"),
