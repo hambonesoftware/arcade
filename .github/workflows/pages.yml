@@ -143,6 +143,9 @@ jobs:
       - name: Play Pickle Panic in Chromium
         run: node tests/pickle-panic-browser.test.mjs
 
+      - name: Play Combine & Evolve on mobile Chromium
+        run: node tests/combine-evolve-browser.test.mjs
+
       - name: Verify download, open, update and remove in an offline PWA
         run: node tests/offline-browser.test.mjs
 

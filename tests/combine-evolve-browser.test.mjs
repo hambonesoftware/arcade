@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+import {chromium} from 'playwright';
+const root=resolve('_site/games/combine-evolve');
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+const server=createServer(async(req,res)=>{try{const name=new URL(req.url,'http://localhost').pathname;const path=resolve(root,'.'+(name==='/'?'/index.html':name));if(!path.startsWith(root+'/'))throw Error('path');const data=await readFile(path);res.writeHead(200,{'content-type':mime[extname(path)]||'application/octet-stream'});res.end(data)}catch{res.writeHead(404);res.end()}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+let browser;
+try{
+browser=await chromium.launch({headless:true});
+const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.goto('http://127.0.0.1:'+server.address().port+'/');
+const item=id=>page.locator('[data-item="'+id+'"]');
+const mix=async(a,b,result)=>{await item(a).click();await item(b).click();await page.locator('#mix').click();await item(result).waitFor();};
+assert.equal(await page.locator('#count').textContent(),'4');
+await mix('earth','water','mud');await mix('fire','air','energy');await mix('mud','energy','organic');await mix('organic','energy','life');
+await mix('life','life','microbe');await mix('fire','fire','sun');await mix('microbe','sun','algae');await mix('microbe','microbe','colony');await mix('colony','energy','animal');
+await mix('water','water','ocean');await mix('animal','ocean','crab');await mix('air','energy','music');await mix('energy','energy','electricity');await mix('music','electricity','disco');await mix('crab','disco','disco-crab');
+assert.match(await page.locator('#result').textContent(),/Disco Crab/);
+assert.equal(await page.locator('#wild').textContent(),'1');
+await page.locator('[data-tab=world]').click();
+await page.locator('#populations').getByText('Disco Crab',{exact:true}).waitFor();
+assert.ok(await page.locator('#planet').isVisible());
+await page.locator('[data-tab=guide]').click();
+await page.locator('#guideList').getByText('Disco Crab',{exact:true}).waitFor();
+await page.reload();await item('disco-crab').waitFor();
+assert.equal(await page.locator('#wild').textContent(),'1');
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+assert.deepEqual(errors,[]);
+console.log('PASS mobile: discovery, ridiculous recipe, world, field guide, local persistence and layout');
+}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
