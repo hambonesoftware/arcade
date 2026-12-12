@@ -41,14 +41,16 @@ function model(g,t,phase){const p=[],c=g.color,a=g.accent,d='#263c3e',white='#f7
 export function makeWorld(canvas){
  const ctx=canvas.getContext('2d');let angle=.65,zoom=1,focus='',last=0,hit=[],drawCount=0;
  const setAngle=v=>{angle=v;last=0},setZoom=v=>{zoom=v;last=0},setFocus=v=>{focus=v;last=0};
- function render(s,time){if(!ctx||time-last<65&&last)return;last=time;const W=canvas.width,H=canvas.height,ca=cos(angle),sa=sin(angle),scale=35*zoom,t=time/1000;
+ function render(s,time,frameTime=time){if(!ctx||frameTime-last<65&&last)return;last=frameTime;const W=canvas.width,H=canvas.height,ca=cos(angle),sa=sin(angle),scale=35*zoom,t=time/1000;
  const project=(x,y,z)=>{const a=x*ca-z*sa,b=x*sa+z*ca;return [W/2+a*scale,H*.56+(b*.46-y*.89)*scale,b*.89+y*.46]};
  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#163b48');sky.addColorStop(.65,'#568b91');sky.addColorStop(1,'#b6c7a4');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
  ctx.fillStyle='#d9e4c433';ctx.beginPath();ctx.arc(W*.82,H*.14,52,0,TAU);ctx.fill();ctx.fillStyle='#f9e7b5';ctx.beginPath();ctx.arc(W*.82,H*.14,28,0,TAU);ctx.fill();
- const faces=[];const add=(pts,color)=>{const a=pts.map(p=>project(...p));faces.push({a,color,depth:a.reduce((n,p)=>n+p[2],0)/a.length})};
+ const faces=[];const paint=f=>{ctx.beginPath();f.a.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.color;ctx.lineWidth=.5;ctx.stroke()};const flush=()=>{faces.sort((a,b)=>a.depth-b.depth);faces.forEach(paint);faces.length=0};const add=(pts,color)=>{const a=pts.map(p=>project(...p));faces.push({a,color,depth:a.reduce((n,p)=>n+p[2],0)/a.length})};
  const ring=(r,y)=>Array.from({length:48},(_,i)=>[r*cos(i*TAU/48),y,r*sin(i*TAU/48)]);
  const ground=ring(6.2,0),bottom=ring(6.5,-.7),water=ring(9,-.13);
- for(let i=0;i<48;i++){let j=(i+1)%48;add([bottom[i],bottom[j],ground[j],ground[i]],i%3?'#8b7757':'#a08a64');add([[0,-.13,0],water[i],water[j]],'#407e8b');add([[0,0,0],ground[i],ground[j]],s.moisture<30?'#b4a16b':i%2?'#82a565':'#88ac6a')}
+ add(water,'#407e8b');flush();
+ for(let i=0;i<48;i++){let j=(i+1)%48;add([bottom[i],bottom[j],ground[j],ground[i]],i%3?'#8b7757':'#a08a64')}flush();
+ for(let i=0;i<48;i++){let j=(i+1)%48;add([[0,0,0],ground[i],ground[j]],s.moisture<30?'#b4a16b':i%2?'#82a565':'#88ac6a')}flush();
  // Rings and decorative rocks are real world coordinates, not screen overlays.
  const part=(m,x,y,z,rot,sz)=>{const cr=cos(rot),sr=sin(rot),cp=cos(m.rot),sp=sin(m.rot);for(const face of m.mesh){const pts=face.map(([a,b,c])=>{const lx=a*m.sx,ly=b*m.sy,lz=c*m.sz;const X=(m.x+lx*cp-lz*sp)*sz,Z=(m.z+lx*sp+lz*cp)*sz;return [x+X*cr-Z*sr,y+(m.y+ly)*sz,z+X*sr+Z*cr]});const u=pts[1].map((a,i)=>a-pts[0][i]),v=pts[2].map((a,i)=>a-pts[0][i]);const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)continue;const light=.70+.35*Math.abs((n[0]*-.45+n[1]*.85+n[2]*.25)/len);add(pts,shade(m.color,light))}};
  const rock=(x,z,sy,col)=>part({x:0,y:sy*.65,z:0,sx:sy*.8,sy,sz:sy*.8,color:col,rot:0,mesh:sphere},x,0,z,0,1);
@@ -66,7 +68,7 @@ export function makeWorld(canvas){
  for(const m of model(g,t,a))part(m,x,y,z,rot,sz);
  const p=project(x,y+1.1*sz,z);hit.push({id:item.id,x:p[0],y:p[1]});
  }
- faces.sort((a,b)=>a.depth-b.depth);for(const f of faces){ctx.beginPath();f.a.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.color;ctx.lineWidth=.5;ctx.stroke()}
+ flush();
  if(focus){const p=hit.find(x=>x.id===focus);if(p){ctx.strokeStyle='#f9e7a0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y+12,25*zoom,0,TAU);ctx.stroke();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#183239';ctx.fillRect(p.x-80,p.y-40,160,22);ctx.fillStyle='#fff2ce';ctx.fillText(s.items[focus].name.slice(0,24),p.x,p.y-24)}}
  if(!entities.length){ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillStyle='#f1eedb';ctx.fillText('A quiet world awaiting its first life…',W/2,H-24)}
  canvas.dataset.models=String(entities.length);canvas.dataset.frames=String(++drawCount);

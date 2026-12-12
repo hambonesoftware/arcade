@@ -23,7 +23,7 @@ $('reset').onclick=()=>{if(confirm('Start over? All discoveries on this device w
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));for(const id of ['lab','world','guide'])$(id).hidden=id!==tab;if(tab==='guide')renderGuide();if(tab==='world')renderWorld()});
 const canvas=$('planet'),world=makeWorld(canvas);let focus='',lastFrame=0,clock=0,drag=null;
 function inspect(id){focus=id||'';world.setFocus(focus);$('focusSpecies').value=focus;const item=s.items[focus];if(!item||!living(item)){$('inspect').textContent='Select a species to inspect its body plan and inherited traits.';return}const g=item.genome||genomeFor(item);$('inspect').textContent=item.name+' · '+g.form+' · ideal '+g.ideal+'°C · moisture '+g.wet+'% · '+(g.solar?'solar-powered producer':traits(item).consumer?'consumer':traits(item).decomposer?'decomposer':'producer')+' · '+(g.ornament==='none'?'natural body':g.ornament+' adaptation')+' · '+(item.parents?'From '+item.parents.map(id=>s.items[id]?.name||id).join(' + '):'Original lineage')}
-function draw(time){if(lastFrame&&tab==='world'&&!paused&&!reduced)clock+=Math.min(100,time-lastFrame);lastFrame=time;if(tab==='world')world.render(s,clock||1);requestAnimationFrame(draw)}
+function draw(time){if(lastFrame&&tab==='world'&&!paused&&!reduced)clock+=Math.min(100,time-lastFrame);lastFrame=time;if(tab==='world')world.render(s,clock||1,time);requestAnimationFrame(draw)}
 $('orbit').oninput=e=>world.setAngle(+e.target.value*Math.PI/180);
 $('zoom').oninput=e=>world.setZoom(+e.target.value/100);
 $('focusSpecies').onchange=e=>inspect(e.target.value);
