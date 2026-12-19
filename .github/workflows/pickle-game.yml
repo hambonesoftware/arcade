@@ -1,0 +1,32 @@
+name: Pickle Panic 3D gameplay
+on:
+  pull_request:
+    paths:
+      - 'pickle-panic/**'
+      - '!pickle-panic/studio/**'
+      - 'tests/pickle-panic*.mjs'
+      - '.github/workflows/pickle-game.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --test tests/pickle-panic.test.mjs
+      - run: python pickle-panic/tools/stage.py
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium --only-shell
+      - run: node tests/pickle-panic-browser.test.mjs
+        env:
+          PICKLE_CAPTURE: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pickle-game-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pickle-play.png
+          if-no-files-found: error

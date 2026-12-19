@@ -1,0 +1,505 @@
+{
+  "tree": {
+    "source": "https://tevy.dev/models/apple-tree/v1/lod0.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 5.88,
+      "y": 5.132,
+      "z": 5.707
+    },
+    "lod": 0,
+    "path": "/models/apple-tree/v1/lod0.glb",
+    "bytes": 3004044,
+    "sha256": "ff3495c993bdc682981760ad5cce0d3794c3d324015895553d60e1a405407adc",
+    "triangles": 42582,
+    "runtime": {
+      "bytes": 3004044,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "grass": {
+    "source": "https://tevy.dev/models/meadow-grass-patch/v1/lod2.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 1.886,
+      "y": 0.761,
+      "z": 1.954
+    },
+    "lod": 2,
+    "path": "/models/meadow-grass-patch/v1/lod2.glb",
+    "bytes": 86080,
+    "sha256": "d5788fadc048c9f7817f2b087e0ac0067373eef83c1bdad3fe0b7260020a9ae7",
+    "triangles": 304,
+    "runtime": {
+      "bytes": 86080,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "fence": {
+    "source": "https://tevy.dev/models/roundpole-fence/v1/lod0.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 4.073,
+      "y": 1.56,
+      "z": 0.28
+    },
+    "lod": 0,
+    "path": "/models/roundpole-fence/v1/lod0.glb",
+    "bytes": 637588,
+    "sha256": "1d046d37bdaea1f1794de77ca1ed9365ff7c934f672403f9348d844616906c35",
+    "triangles": 4806,
+    "runtime": {
+      "bytes": 637588,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "car": {
+    "source": "https://tevy.dev/models/family-sedan/v1/lod0.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 2.1,
+      "y": 1.445,
+      "z": 4.906
+    },
+    "lod": 0,
+    "path": "/models/family-sedan/v1/lod0.glb",
+    "bytes": 2505080,
+    "sha256": "0f5f333d67d76db1d4d39d3e19a21313206a32b81573691d378fb5698cfb7671",
+    "triangles": 149996,
+    "runtime": {
+      "bytes": 2505080,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "shed": {
+    "source": "https://tevy.dev/models/tool-shed/v2/lod0.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 3.56,
+      "y": 3.108,
+      "z": 3.41
+    },
+    "lod": 0,
+    "path": "/models/tool-shed/v2/lod0.glb",
+    "bytes": 735516,
+    "sha256": "99784ee4f540d6a060d4304906f726b168d52c93fbcb2df94cfcdb2b600fca2c",
+    "triangles": 1192,
+    "runtime": {
+      "bytes": 735516,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "barn": {
+    "source": "https://tevy.dev/models/hay-barn/v2/lod0.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 18.75,
+      "y": 9.236,
+      "z": 17.5
+    },
+    "lod": 0,
+    "path": "/models/hay-barn/v2/lod0.glb",
+    "bytes": 1129316,
+    "sha256": "5bb15c2b9046da1ff8ffb7a5ddca43d88917f5f4c51f9c3b477f2871530199d7",
+    "triangles": 5608,
+    "runtime": {
+      "bytes": 1129316,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "tower": {
+    "source": "https://tevy.dev/models/round-tower/v2/lod0.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 10.3,
+      "y": 26.25,
+      "z": 10.3
+    },
+    "lod": 0,
+    "path": "/models/round-tower/v2/lod0.glb",
+    "bytes": 2587520,
+    "sha256": "b4be06fde4e3eb458cf7008ab9bb7bd81314f8405cdf9fe6a99a74cfdb1e6ea3",
+    "triangles": 10030,
+    "runtime": {
+      "bytes": 2587520,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "mail": {
+    "source": "https://tevy.dev/models/mailbox/v1/lod0.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 0.247,
+      "y": 1.694,
+      "z": 0.5
+    },
+    "lod": 0,
+    "path": "/models/mailbox/v1/lod0.glb",
+    "bytes": 684924,
+    "sha256": "5bb860eef2f7c22d66af82a557d1acba4e67aec8349b2d9af3955ecd30043410",
+    "triangles": 612,
+    "runtime": {
+      "bytes": 684924,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "tractor": {
+    "source": "https://tevy.dev/models/farm-tractor/v1/lod1.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 2.43,
+      "y": 3.017,
+      "z": 4.345
+    },
+    "lod": 1,
+    "path": "/models/farm-tractor/v1/lod1.glb",
+    "bytes": 695716,
+    "sha256": "62ddf9320b49282a270386a899725a21d3cb56d1cf511ee2cc36d9992ffd30ba",
+    "triangles": 20314,
+    "runtime": {
+      "bytes": 695716,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "rock": {
+    "creator": {
+      "Rico Cilliers": "All"
+    },
+    "source": "https://polyhaven.com/a/boulder_01",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      1.2752243280410767,
+      1.837674856185913,
+      1.005752444267273
+    ],
+    "triangles": 29754,
+    "file": "assets/models/boulder_01-mobile.glb",
+    "runtime": {
+      "beforeBytes": 13733576,
+      "bytes": 3660344,
+      "textureCeiling": 512,
+      "sha256": "084959b45c2b3a63ae5e044418b73983ec6f280e72a796105923f321edf82161"
+    }
+  },
+  "pot": {
+    "creator": {
+      "Amal Kumar": "All"
+    },
+    "source": "https://polyhaven.com/a/planter_pot_clay",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.2662676274776459,
+      0.2639111876487732,
+      0.2220020890235901
+    ],
+    "triangles": 1386,
+    "file": "assets/models/planter_pot_clay-mobile.glb",
+    "runtime": {
+      "beforeBytes": 5933120,
+      "bytes": 287468,
+      "textureCeiling": 512,
+      "sha256": "07738c11bd3bb9ce06cdd63d5f5efc62c218f8612f25d23b3dfb22943c7a9199"
+    }
+  },
+  "crate": {
+    "creator": {
+      "James Ray Cock": "All"
+    },
+    "source": "https://polyhaven.com/a/wooden_crate_01",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.8246650099754333,
+      0.40863603353500366,
+      0.3496182858943939
+    ],
+    "triangles": 2957,
+    "file": "assets/models/wooden_crate_01-mobile.glb",
+    "runtime": {
+      "beforeBytes": 8237932,
+      "bytes": 448392,
+      "textureCeiling": 512,
+      "sha256": "63ea9dc94eadaea9892f786249e2273c3fb21cb69234c85e5620a0043894bf1b"
+    }
+  },
+  "bin": {
+    "creator": {
+      "GurJas Studios": "All"
+    },
+    "source": "https://polyhaven.com/a/metal_trash_can",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.7784568071365356,
+      0.5554088950157166,
+      0.9061601758003235
+    ],
+    "triangles": 2890,
+    "file": "assets/models/metal_trash_can-mobile.glb",
+    "runtime": {
+      "beforeBytes": 8000384,
+      "bytes": 502412,
+      "textureCeiling": 512,
+      "sha256": "f4cd7d992d75ea5d51935944e4850f09be39351dce4e9f98e35bca6f7fe3fe95"
+    }
+  },
+  "plant": {
+    "creator": {
+      "Rico Cilliers": "All"
+    },
+    "source": "https://polyhaven.com/a/potted_plant_02",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.7009062767028809,
+      0.6594133377075195,
+      0.8418658375740051
+    ],
+    "triangles": 8375,
+    "file": "assets/models/potted_plant_02-distant.glb",
+    "runtime": {
+      "beforeBytes": 3270708,
+      "bytes": 868204,
+      "textureCeiling": 512,
+      "sha256": "c7fe768366b015fb685ed03c047c428b4a3b1064d56a38eb5a961b2680d39cf6"
+    }
+  },
+  "treeFar": {
+    "source": "https://tevy.dev/models/apple-tree/v1/lod2.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 5.88,
+      "y": 5.132,
+      "z": 5.707
+    },
+    "lod": 2,
+    "path": "/models/apple-tree/v1/lod2.glb",
+    "bytes": 482968,
+    "sha256": "d842a75ff1923e8558f028f36ff1bd48fe9209df06e5932aa30ec946e61ae100",
+    "triangles": 4398,
+    "runtime": {
+      "bytes": 482968,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "carFar": {
+    "source": "https://tevy.dev/models/family-sedan/v1/lod2.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 2.1,
+      "y": 1.445,
+      "z": 4.906
+    },
+    "lod": 2,
+    "path": "/models/family-sedan/v1/lod2.glb",
+    "bytes": 122748,
+    "sha256": "5bc150a22f9363ab1551c773282bd5da286cad2534304e2b24f12fbbca1e9d38",
+    "triangles": 5632,
+    "runtime": {
+      "bytes": 122748,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "rockFar": {
+    "creator": {
+      "Rico Cilliers": "All"
+    },
+    "source": "https://polyhaven.com/a/boulder_01",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      1.2752243280410767,
+      1.837674856185913,
+      1.0098055601119995
+    ],
+    "triangles": 26614,
+    "file": "assets/models/boulder_01-distant.glb",
+    "runtime": {
+      "beforeBytes": 13509148,
+      "bytes": 3216976,
+      "textureCeiling": 384,
+      "sha256": "61ed6764443252ff5434556a1182737c0b1687da6b6bf0bbd4bd35727a62b5a0"
+    }
+  },
+  "houseFar": {
+    "source": "https://tevy.dev/models/village-house/v2/lod1.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 10.76,
+      "y": 11.65,
+      "z": 11.61
+    },
+    "lod": 1,
+    "path": "/models/village-house/v2/lod1.glb",
+    "bytes": 340148,
+    "sha256": "e44572a70cf4ab442aaa6add9addee636e62ff51df963a777db3598ee028a723",
+    "triangles": 5500,
+    "runtime": {
+      "bytes": 340148,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "towerFar": {
+    "source": "https://tevy.dev/models/round-tower/v2/lod1.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 10.3,
+      "y": 26.25,
+      "z": 10.3
+    },
+    "lod": 1,
+    "path": "/models/round-tower/v2/lod1.glb",
+    "bytes": 762768,
+    "sha256": "6fbeff39ae22c27bd3d8877fdff035b59bc86935cf0293321f1d096b950222ff",
+    "triangles": 5570,
+    "runtime": {
+      "bytes": 762768,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "barnFar": {
+    "source": "https://tevy.dev/models/hay-barn/v2/lod1.glb",
+    "creator": "Tevy",
+    "license": "CC0-1.0",
+    "dimensionsMeters": {
+      "x": 18.75,
+      "y": 9.236,
+      "z": 17.5
+    },
+    "lod": 1,
+    "path": "/models/hay-barn/v2/lod1.glb",
+    "bytes": 357240,
+    "sha256": "a6f7159a54ed8843037fa6d8b46c429248f438999904cdfe52c5d01cb1d15140",
+    "triangles": 2560,
+    "runtime": {
+      "bytes": 357240,
+      "compression": "KTX2 + meshopt"
+    }
+  },
+  "hero0": {
+    "creator": "Lennart Demes / ambientCG",
+    "source": "https://ambientcg.com/view?id=3DCucumber001",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.2251048982143402,
+      0.09244850277900696,
+      0.04718150943517685
+    ],
+    "triangles": 25642,
+    "file": "assets/models/hero-pickle-0-mobile.glb",
+    "runtime": {
+      "beforeBytes": 21588336,
+      "bytes": 1941556,
+      "textureCeiling": 1024,
+      "sha256": "d1d23e51a5b7fe63c6ce552afd05cee6926c2605d36811b028403ffd43cf56dc"
+    }
+  },
+  "hero25": {
+    "creator": "Lennart Demes / ambientCG",
+    "source": "https://ambientcg.com/view?id=3DCucumber001",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.0963570699095726,
+      0.04786692187190056,
+      0.040035735815763474
+    ],
+    "triangles": 8928,
+    "file": "assets/models/hero-pickle-25-mobile.glb",
+    "runtime": {
+      "beforeBytes": 20885052,
+      "bytes": 1238320,
+      "textureCeiling": 1024,
+      "sha256": "253b71348aa95f3fc4f9e6592f67b31ad1faa821253b09a2205550163a4332a3"
+    }
+  },
+  "hero50": {
+    "creator": "Lennart Demes / ambientCG",
+    "source": "https://ambientcg.com/view?id=3DCucumber001",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.13236451148986816,
+      0.04988981783390045,
+      0.040035735815763474
+    ],
+    "triangles": 15054,
+    "file": "assets/models/hero-pickle-50-mobile.glb",
+    "runtime": {
+      "beforeBytes": 21043000,
+      "bytes": 1396272,
+      "textureCeiling": 1024,
+      "sha256": "e4a91efc9cdd9463a48810c99aa5f1c45cc2d197c039f542e74dc74c144d05c9"
+    }
+  },
+  "hero75": {
+    "creator": "Lennart Demes / ambientCG",
+    "source": "https://ambientcg.com/view?id=3DCucumber001",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.18009722232818604,
+      0.057749323546886444,
+      0.041647281497716904
+    ],
+    "triangles": 21490,
+    "file": "assets/models/hero-pickle-75-mobile.glb",
+    "runtime": {
+      "beforeBytes": 21337888,
+      "bytes": 1691160,
+      "textureCeiling": 1024,
+      "sha256": "bfb7b0d293544c7583681ae482f75f9d96771d40b490ddd324234c0fd078f347"
+    }
+  },
+  "hero100": {
+    "creator": "Lennart Demes / ambientCG",
+    "source": "https://ambientcg.com/view?id=3DCucumber001",
+    "license": "CC0-1.0",
+    "dimensionsMeters": [
+      0.18009722232818604,
+      0.05878867954015732,
+      0.041647281497716904
+    ],
+    "triangles": 22500,
+    "file": "assets/models/hero-pickle-100-mobile.glb",
+    "runtime": {
+      "beforeBytes": 21116444,
+      "bytes": 1468364,
+      "textureCeiling": 1024,
+      "sha256": "78b8c67e35a06491b85fcf93944fb8aba0e4e99cad65438046ab8d5346f22d2d"
+    }
+  },
+  "brown_mud_leaves_01": {
+    "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+    "license": "CC0",
+    "creator": "Poly Haven",
+    "maps": [
+      "Diffuse",
+      "nor_gl",
+      "Rough"
+    ],
+    "resolution": 1024
+  },
+  "grass_path_2": {
+    "source": "https://polyhaven.com/a/grass_path_2",
+    "license": "CC0",
+    "creator": "Poly Haven",
+    "maps": [
+      "Diffuse",
+      "nor_gl",
+      "Rough"
+    ],
+    "resolution": 1024
+  },
+  "sky": {
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "license": "CC0",
+    "creator": "Poly Haven"
+  }
+}

@@ -19,7 +19,11 @@ try{
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&/pickle-panic\//.test(r.url()))errors.push('HTTP '+r.status()+' '+r.url());});
- await page.addInitScript(()=>{Math.random=()=>.5;});
+ // Pin obstacle lanes only. Three.js needs distinct random UUIDs for texture caching.
+ await page.route('**/pickle-panic/core.js',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('rng=Math.random','rng=()=>.5')});
+ });
  await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/games/pickle-panic/');
 
  async function assertCompactHud(width,height){
@@ -39,11 +43,14 @@ try{
   assert.ok(layout.left.y>layout.hud.bottom&&layout.right.y>layout.hud.bottom,'Steering controls overlap HUD');
   if(layout.back){assert.ok(!overlap(layout.back,layout.left)&&!overlap(layout.back,layout.right),'Arcade link overlaps steering');assert.ok(!overlap(layout.back,layout.hud),'Arcade link overlaps HUD');}
  }
+ await page.waitForSelector('#world[data-renderer="webgl2"]',{timeout:90000});
  await page.getByRole('button',{name:"LET'S ROLL!"}).click();
  await assertCompactHud(390,844);
+ if(process.env.PICKLE_CAPTURE)await page.screenshot({path:'pickle-play.png'});
  assert.equal(await page.locator('#speed').isVisible(),true);
- assert.equal(await page.locator('#world').evaluate(c=>c.getContext('2d').getImageData(20,100,1,1).data[3]),255);
- await page.waitForFunction(()=>Number(document.querySelector('#score').textContent.replace(/,/g,''))>0,{},{timeout:8000});
+ assert.equal(await page.locator('#world').evaluate(c=>c.dataset.renderer==='webgl2'&&
+   !!c.getContext('webgl2')&&Number(c.dataset.triangles)>10000),true);
+ await page.waitForFunction(()=>Number(document.querySelector('#score').textContent.replace(/,/g,''))>0,{},{timeout:30000});
  assert.ok(parseFloat(await page.locator('#size').textContent())>.68);
  await page.getByRole('button',{name:'Pause',exact:true}).click();
  const distance=await page.locator('#distance').textContent();await page.waitForTimeout(250);assert.equal(await page.locator('#distance').textContent(),distance);

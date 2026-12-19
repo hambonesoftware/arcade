@@ -1,10 +1,39 @@
 import {clamp,newRun,advance,row,addScore} from './core.js';
 import {makeRenderer} from './renderer.js';
-const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id),canvas=$('world');
+let ctx,renderer;
+function classic(){
+ctx=canvas.getContext('2d');
 function loadSprite(file){const img=new Image();img.decoding='async';img.src='./assets/sprites/'+file;return img;}
 const heroSprites=Object.fromEntries([100,75,50,25,0].map(t=>[t,loadSprite('hero-pickle-'+t+'.png')]));
 const propSprites={crate:loadSprite('wooden_crate_01.png'),bin:loadSprite('metal_trash_can.png'),rock:loadSprite('boulder_01.png'),pot:loadSprite('planter_pot_clay.png')};
-const renderer=makeRenderer(canvas,heroSprites,propSprites);
+return makeRenderer(canvas,heroSprites,propSprites);
+}
+const params=new URLSearchParams(location.search);
+const quality=$('quality');
+quality.value=params.get('quality')||'auto';
+quality.onchange=()=>{params.set('quality',quality.value);location.search=params;};
+async function boot(){
+ if(quality.value==='classic'||!canvas.getContext('webgl2',{antialias:quality.value==='high',alpha:false,powerPreference:'high-performance'})){
+  renderer=classic();
+ }else{
+  try{
+   const {downhill}=await import('./downhill.js');
+   renderer=await downhill(canvas,quality.value,(n,total)=>$('start').textContent='LOADING HILL '+Math.floor(n/total*100)+'%');
+  }catch(error){
+   console.error(error);
+   $('start').textContent='3D unavailable · Play classic';
+   $('start').disabled=false;
+   $('start').onclick=()=>{quality.value='classic';quality.onchange();};
+   return;
+  }
+ }
+ resize();renderer.render(state,0,mode);
+ canvas.dataset.renderer=ctx?'classic':'webgl2';
+ $('start').disabled=false;
+ $('start').textContent="LET'S ROLL!";
+ requestAnimationFrame(loop);
+}
 let W=0,H=0,DPR=1,state=newRun(),mode='menu',last=0,toastTime=0,hitStop=0,lastZone='',lastScore=-1,lastHealth=-1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let keys=new Set(),pointer=null,drag=0,buttonDir=0,buttonPointer=null,saved=false;
@@ -16,16 +45,16 @@ function boardView(id){
  const rows=board.length?board.slice(0,mode==='over'?10:5):[{name:'---',score:0}];
  rows.forEach((o,i)=>{const d=document.createElement('div');d.className='rank';for(const [j,v] of [String(i+1).padStart(2,'0'),o.name,Math.floor(o.score).toLocaleString()].entries()){const n=document.createElement(j===1?'strong':'span');n.textContent=v;d.append(n);}el.append(d);});
 }
-function resize(){W=canvas.clientWidth;H=canvas.clientHeight;DPR=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);renderer.resize(W,H);}
+function resize(){if(!renderer)return;W=canvas.clientWidth;H=canvas.clientHeight;if(ctx){DPR=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}renderer.resize(W,H);}
 window.addEventListener('resize',resize);resize();
 function seedHill(){state.objects=[];for(let z=7;z<48;z+=8.8)state.objects.push(...row(state,z));state.next=51;}
 seedHill();boardView('menuBoard');
-function setMode(m){mode=m;for(const [id,name] of [['menu','menu'],['paused','paused'],['over','over']])$(id).hidden=m!==name;$('controls').hidden=m!=='play';$('pause').hidden=m!=='play';$('speed').hidden=m!=='play';$('zone').hidden=m!=='play';keys.clear();buttonDir=0;buttonPointer=null;pointer=null;drag=0;$('left').classList.remove('active');$('right').classList.remove('active');}
+function setMode(m){mode=m;$('hud').hidden=m==='menu'||m==='over';for(const [id,name] of [['menu','menu'],['paused','paused'],['over','over']])$(id).hidden=m!==name;$('controls').hidden=m!=='play';$('pause').hidden=m!=='play';$('speed').hidden=m!=='play';$('zone').hidden=m!=='play';keys.clear();buttonDir=0;buttonPointer=null;pointer=null;drag=0;$('left').classList.remove('active');$('right').classList.remove('active');}
 function start(){state=newRun();seedHill();renderer.reset();toastTime=hitStop=0;lastScore=lastHealth=-1;lastZone='';saved=false;$('toast').textContent='';setMode('play');updateHUD();}
 function end(){setMode('over');$('finalScore').textContent=state.score.toLocaleString();$('summary').textContent=Math.floor(state.distance)+' m rolled · '+state.broken+' things smashed · '+state.peak.toFixed(1)+' m biggest';$('initials').value='';$('entry').hidden=state.score===0||(board.length>=10&&state.score<board[9].score);$('saved').hidden=true;boardView('endBoard');}
 $('start').onclick=$('retry').onclick=start;
 $('pause').onclick=()=>setMode('paused');$('resume').onclick=()=>setMode('play');
-$('quit').onclick=$('home').onclick=()=>{setMode('menu');boardView('menuBoard');};
+$('quit').onclick=$('home').onclick=()=>{state=newRun();seedHill();renderer.reset();setMode('menu');boardView('menuBoard');};
 $('initials').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);});
 $('entry').addEventListener('submit',e=>{e.preventDefault();if(saved)return;const next=addScore(board,$('initials').value,state.score,state.distance);if(!next)return;board=next;saved=true;try{localStorage.setItem(key,JSON.stringify(board));$('saved').textContent='Score saved!';}catch{$('saved').textContent='Score saved for this session (storage unavailable).';}$('entry').hidden=true;$('saved').hidden=false;boardView('endBoard');});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(['ArrowLeft','ArrowRight','a','d','A','D','Escape',' '].includes(e.key)){e.preventDefault();if(e.key==='Escape'||e.key===' '){if(!e.repeat&&mode==='play')setMode('paused');else if(!e.repeat&&mode==='paused')setMode('play');}else keys.add(e.key.toLowerCase());}});
@@ -58,8 +87,8 @@ function loop(now){const dt=Math.min(.045,(now-last)/1000||0);last=now;
   while(state.next-state.distance<48){state.objects.push(...row(state,state.next-state.distance));state.next+=Math.max(8,12-state.distance*.001);}
   for(const e of events){const hit=e.kind==='hit';e.o.destroyed=!hit;renderer.impact(e.o,hit,state);hitStop=reduced?0:Math.max(hitStop,hit?.045:Math.min(.075,e.o.r*.018));toastTime=.95;$('toast').textContent=hit?'OUCH! −'+e.damage+'%':'+'+e.gain+' · '+e.o.name;$('toast').style.color=hit?'#ffbc9e':'#f0ff9d';if(!reduced)pop($('toast'),'impact-pop');}
   if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').textContent='';}
-  updateHUD();if(state.dead)end();
+  updateHUD();if(state.dead){setMode('breaking');setTimeout(end,720);}
  }else if(mode==='menu'){state.angle+=dt*1.4;}
  renderer.render(state,dt,mode);requestAnimationFrame(loop);
 }
-setMode('menu');requestAnimationFrame(loop);
+setMode('menu');boot();

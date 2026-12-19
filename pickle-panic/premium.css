@@ -40,3 +40,9 @@ body{background:#152b23}
 @media(max-width:370px){#hud{padding-left:6px;padding-right:6px;gap:4px}.stat{padding:7px 5px}.integrity{min-width:85px}.small{letter-spacing:.7px}#pause{min-width:30px;padding:7px}.big{font-size:19px}}
 @media(max-height:480px){#hamboneReturn{top:calc(max(12px,env(safe-area-inset-top)) + 79px)!important}.stat{min-height:51px;max-height:82px}.pickle{display:none}.panel h1{font-size:38px;margin:4px 0 10px}.panel{padding:12px 20px}.stat{padding:5px 10px}#zone{bottom:82px}#speed{bottom:43px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.quality{display:block;margin:16px auto 0;font-size:13px;color:#dceab9}
+.quality select{margin-left:5px;background:#173022;color:inherit;border:1px solid #bedc864d;border-radius:8px;padding:5px}
+#menu{backdrop-filter:none;background:linear-gradient(90deg,#091e16a6,transparent);justify-items:start;padding-left:5vw}
+#menu .panel{background:#102f23ef}
+#start:disabled{cursor:progress;font-size:14px}
+@media(max-width:660px){#menu{justify-items:center;padding:12px}}
