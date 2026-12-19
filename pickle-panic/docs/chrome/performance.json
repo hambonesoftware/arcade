@@ -1,0 +1,38 @@
+[
+  {
+    "width": 1200,
+    "height": 750,
+    "frames": 41,
+    "seconds": 4.502700000286103,
+    "buffer": [
+      780,
+      487
+    ],
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "fps": 9.1
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "frames": 107,
+    "seconds": 4.512299999713898,
+    "buffer": [
+      253,
+      548
+    ],
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "fps": 23.7
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "frames": 95,
+    "seconds": 4.571700000286103,
+    "buffer": [
+      548,
+      253
+    ],
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046D1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "fps": 20.8
+  }
+]

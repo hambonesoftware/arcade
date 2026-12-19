@@ -61,7 +61,7 @@ export async function downhill(canvas,quality,progress){
  const hero=new T.Group();scene.add(hero);
  let heroKey='',camX=0,camSize=.68,kick=0,ratio=1,w,h,frames=0,elapsed=0,tick=0;
  const cap=Math.min(devicePixelRatio,low?1.1:1.75);
- ratio=cap;
+ ratio=low?Math.min(cap,Math.sqrt(450000/(innerWidth*innerHeight))):cap;
  function resize(width,height){
   w=width;h=height;
   gpu.setPixelRatio(ratio);gpu.setSize(w,h,false);
@@ -121,7 +121,7 @@ export async function downhill(canvas,quality,progress){
     frames++;elapsed+=tick?Math.min(.4,(now-tick)/1000):0;tick=now;
    if(elapsed>=1.0){
     const fps=frames/elapsed;
-    const next=T.MathUtils.clamp(ratio+(fps<32?-.14:fps>54?.08:0),.65,cap);
+    const next=T.MathUtils.clamp(ratio+(fps<32?-.14:fps>54?.08:0),Math.min(.65,cap),cap);
     if(next!==ratio){ratio=next;resize(w,h);gpu.render(scene,camera);}
     frames=elapsed=0;
    }

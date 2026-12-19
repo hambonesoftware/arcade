@@ -1,7 +1,17 @@
 import {clamp,newRun,advance,row,addScore} from './core.js';
 import {makeRenderer} from './renderer.js';
 const $=id=>document.getElementById(id),canvas=$('world');
-let ctx,renderer;
+let ctx,renderer,breakTime=0;
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ if(mode==='play')setMode('paused');
+ $('resume').textContent='Waiting for graphics...';
+ $('resume').disabled=true;
+});
+canvas.addEventListener('webglcontextrestored',()=>{
+ $('resume').textContent='Keep rolling';
+ $('resume').disabled=false;
+});
 function classic(){
 ctx=canvas.getContext('2d');
 function loadSprite(file){const img=new Image();img.decoding='async';img.src='./assets/sprites/'+file;return img;}
@@ -16,10 +26,12 @@ quality.onchange=()=>{params.set('quality',quality.value);location.search=params
 async function boot(){
  if(quality.value==='classic'||!canvas.getContext('webgl2',{antialias:quality.value==='high',alpha:false,powerPreference:'high-performance'})){
   renderer=classic();
+  resize();renderer.render(state,0,mode);
  }else{
   try{
    const {downhill}=await import('./downhill.js');
    renderer=await downhill(canvas,quality.value,(n,total)=>$('start').textContent='LOADING HILL '+Math.floor(n/total*100)+'%');
+   resize();renderer.render(state,0,mode);
   }catch(error){
    console.error(error);
    $('start').textContent='3D unavailable · Play classic';
@@ -28,7 +40,6 @@ async function boot(){
    return;
   }
  }
- resize();renderer.render(state,0,mode);
  canvas.dataset.renderer=ctx?'classic':'webgl2';
  $('start').disabled=false;
  $('start').textContent="LET'S ROLL!";
@@ -49,7 +60,7 @@ function resize(){if(!renderer)return;W=canvas.clientWidth;H=canvas.clientHeight
 window.addEventListener('resize',resize);resize();
 function seedHill(){state.objects=[];for(let z=7;z<48;z+=8.8)state.objects.push(...row(state,z));state.next=51;}
 seedHill();boardView('menuBoard');
-function setMode(m){mode=m;$('hud').hidden=m==='menu'||m==='over';for(const [id,name] of [['menu','menu'],['paused','paused'],['over','over']])$(id).hidden=m!==name;$('controls').hidden=m!=='play';$('pause').hidden=m!=='play';$('speed').hidden=m!=='play';$('zone').hidden=m!=='play';keys.clear();buttonDir=0;buttonPointer=null;pointer=null;drag=0;$('left').classList.remove('active');$('right').classList.remove('active');}
+function setMode(m){mode=m;$('toast').hidden=m!=='play';$('hud').hidden=m==='menu'||m==='over';for(const [id,name] of [['menu','menu'],['paused','paused'],['over','over']])$(id).hidden=m!==name;$('controls').hidden=m!=='play';$('pause').hidden=m!=='play';$('speed').hidden=m!=='play';$('zone').hidden=m!=='play';keys.clear();buttonDir=0;buttonPointer=null;pointer=null;drag=0;$('left').classList.remove('active');$('right').classList.remove('active');}
 function start(){state=newRun();seedHill();renderer.reset();toastTime=hitStop=0;lastScore=lastHealth=-1;lastZone='';saved=false;$('toast').textContent='';setMode('play');updateHUD();}
 function end(){setMode('over');$('finalScore').textContent=state.score.toLocaleString();$('summary').textContent=Math.floor(state.distance)+' m rolled · '+state.broken+' things smashed · '+state.peak.toFixed(1)+' m biggest';$('initials').value='';$('entry').hidden=state.score===0||(board.length>=10&&state.score<board[9].score);$('saved').hidden=true;boardView('endBoard');}
 $('start').onclick=$('retry').onclick=start;
@@ -87,8 +98,9 @@ function loop(now){const dt=Math.min(.045,(now-last)/1000||0);last=now;
   while(state.next-state.distance<48){state.objects.push(...row(state,state.next-state.distance));state.next+=Math.max(8,12-state.distance*.001);}
   for(const e of events){const hit=e.kind==='hit';e.o.destroyed=!hit;renderer.impact(e.o,hit,state);hitStop=reduced?0:Math.max(hitStop,hit?.045:Math.min(.075,e.o.r*.018));toastTime=.95;$('toast').textContent=hit?'OUCH! −'+e.damage+'%':'+'+e.gain+' · '+e.o.name;$('toast').style.color=hit?'#ffbc9e':'#f0ff9d';if(!reduced)pop($('toast'),'impact-pop');}
   if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').textContent='';}
-  updateHUD();if(state.dead){setMode('breaking');setTimeout(end,720);}
- }else if(mode==='menu'){state.angle+=dt*1.4;}
+  updateHUD();if(state.dead){setMode('breaking');breakTime=.72;}
+ }else if(mode==='breaking'){breakTime-=dt;if(breakTime<=0)end();}
+ else if(mode==='menu'){state.angle+=dt*1.4;}
  renderer.render(state,dt,mode);requestAnimationFrame(loop);
 }
 setMode('menu');boot();

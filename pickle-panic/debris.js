@@ -79,6 +79,9 @@ export function makeDebris(scene,limit){
    body.position.set(x+offset.x,height(x,d)+offset.y+.18,-d+offset.z);
    body.quaternion.setFromEuler(0,yaw,0);
    body.velocity.set(offset.x*3+Math.random()*6-3,2+Math.random()*5,-speed*(.68+Math.random()*.54));
+   // On a fatal hit the camera stops. Rebound toward it so the pieces
+   // remain visible in front of the solid object that ended the run.
+   if(kind==='hero')body.velocity.set(offset.x*7+(Math.random()-.5)*2,3+Math.random()*2,1.5+Math.random()*1.4);
    body.angularVelocity.set(spin*(Math.random()-.5),spin*(Math.random()-.5),spin*(Math.random()-.5));
    body.aabbNeedsUpdate=true;world.addBody(body);
    const mesh=piece.group.clone();mesh.scale.setScalar(scale);scene.add(mesh);

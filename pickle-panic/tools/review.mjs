@@ -68,6 +68,22 @@ try{
   await shot(50,.68,20,[[5,0,.4]]);
   await page.evaluate(()=>{for(let i=0;i<6;i++)window.step(.03)});
   await save('fragmentation');
+  await page.evaluate(()=>{
+   window.shot(50,.68,20,[[0,0,.4],[5,0,2]]);
+   for(let i=0;i<42;i++)window.step(.033);
+  });
+  await page.fill('#initials','abc');
+  await page.click('#entry button');
+  await page.waitForSelector('#saved');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('hambone-pickle-panic-scores-v1'))[0].name),'ABC');
+  await page.click('#retry');
+  assert.equal(await page.locator('#health').textContent(),'100%');
+  await page.goto('http://127.0.0.1:'+server.address().port+'/arcade/games/pickle-panic/?quality=classic');
+  await page.waitForSelector('#world[data-renderer="classic"]');
+  assert.match(await page.locator('#menuBoard').innerText(),/ABC/);
+  await page.click('#start');
+  await page.waitForFunction(()=>parseInt(document.querySelector('#distance').innerText)>1);
+  console.log('Verified initials, persistent scores, restart and classic fallback');
  }
  assert.deepEqual(errors,[]);
  await writeFile(dir+'/performance.json',JSON.stringify(results,null,2)+'\n');
