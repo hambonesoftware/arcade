@@ -117,6 +117,11 @@ try {
     // Maple Junction builds its whole town on the main thread (~11 s on CI's software
     // renderer), so the page can't answer the selector check until that finishes.
     await page.waitForSelector('#hamboneReturn', {state:'attached', timeout:45000});
+    if (game.entry === 'games/pickle-panic/index.html') {
+      await page.waitForSelector('#world[data-renderer="webgl2"]', {timeout:90000});
+      assert.ok(await page.locator('#world').evaluate(c => Number(c.dataset.triangles)>10000),
+        'Installed Pickle Panic must load its 3D assets offline');
+    }
     const failurePage = await page.locator('h1').filter({hasText:'Download this game first'}).count();
     assert.equal(failurePage, 0, 'Game was not served from cache: ' + game.entry);
     console.log('Offline open:', game.entry);

@@ -1,0 +1,26 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "frames": 26,
+    "seconds": 4.533,
+    "buffer": [
+      280,
+      607
+    ],
+    "gpu": "Apple GPU",
+    "fps": 5.7
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "frames": 55,
+    "seconds": 4.537,
+    "buffer": [
+      548,
+      253
+    ],
+    "gpu": "Apple GPU",
+    "fps": 12.1
+  }
+]
