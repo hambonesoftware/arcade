@@ -46,6 +46,25 @@ const PROJECTS = [
     "featured": true
   },
   {
+    "id": "reporally",
+    "repo": "arcade",
+    "url": "https://hambonesoftware.github.io/arcade/games/repo-rally/",
+    "sourcePath": "/tree/main/repo-rally",
+    "title": "Repo Rally",
+    "category": "Racing",
+    "type": "Cozy island pursuit racer",
+    "description": "You're behind on your island home loan, so the raccoon Repo Crew is after your kart. Grab coins, smash fruit stalls to shake pursuers, hide under leafy arches and drive your debt down before the copter arrives.",
+    "emoji": "🦊",
+    "sideEmoji": "🚨",
+    "colors": [
+      "#f39a3c",
+      "#2f6f8f",
+      "#ffe9a8"
+    ],
+    "playable": true,
+    "featured": true
+  },
+  {
     "id": "burpman",
     "repo": "arcade",
     "url": "https://hambonesoftware.github.io/arcade/games/burp-man/",

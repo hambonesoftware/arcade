@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Repo Rally</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1c2e18;font-family:"Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none;color:#fff}
+.chip{background:linear-gradient(180deg,rgba(40,52,30,.72),rgba(20,28,16,.72));border:2px solid rgba(255,248,220,.35);border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+#heatBox{position:absolute;left:18px;top:16px;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px}
+#heatBox.hot{background:linear-gradient(180deg,rgba(110,40,24,.8),rgba(60,18,12,.8));border-color:rgba(255,190,150,.5);animation:pulse .6s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.04)}}
+#leaf{width:58px;height:70px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+#heatLabel{font-weight:900;font-size:12px;letter-spacing:.12em;color:#dfffb0}
+#heatName{font-weight:900;font-size:20px;color:#fff6d9;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#heatStars{font-size:13px;letter-spacing:2px;color:rgba(255,255,255,.25)}
+#heatStars b{color:#ffcf4a;text-shadow:0 0 6px rgba(255,190,60,.8)}
+#debtBox{position:absolute;right:18px;top:16px;padding:10px 18px 10px 12px;display:flex;align-items:center;gap:12px}
+#coin{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc94a 45%,#c98a1c 100%);box-shadow:inset 0 -3px 0 rgba(120,70,0,.5),0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:22px}
+#debtLabel{font-weight:900;font-size:11px;letter-spacing:.14em;color:#ffe2a6;text-align:right}
+#debtAmount{font-weight:900;font-size:28px;color:#fff3cf;text-shadow:0 2px 0 rgba(0,0,0,.4);text-align:right;font-variant-numeric:tabular-nums}
+#gauge{position:absolute;right:22px;bottom:18px;width:170px;height:118px}
+#speedNum{position:absolute;right:22px;bottom:22px;width:170px;text-align:center;font-weight:900;font-size:30px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+#speedUnit{font-size:12px;letter-spacing:.1em;color:#ffe2a6}
+#controls{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.7);text-shadow:0 1px 3px #000}
+#flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,70,40,0) 40%,rgba(255,70,40,.9));opacity:0;pointer-events:none}
+#toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-weight:900;font-size:34px;color:#eaffb0;-webkit-text-stroke:2px rgba(30,40,20,.85);paint-order:stroke fill;text-shadow:0 4px 10px rgba(0,0,0,.45);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.bad{color:#ffb199;-webkit-text-stroke-color:rgba(70,10,0,.9)}
+#toast.good{color:#ffe27a}
+#winOverlay{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,40,10,.35),rgba(10,20,5,.8));display:none;flex-direction:column;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#dfffb0;-webkit-text-stroke:3px rgba(20,40,10,.9);paint-order:stroke fill}
+#winOverlay small{font-size:18px;-webkit-text-stroke:0;color:#fff3cf;margin-top:8px}
+</style></head>
+<body>
+<canvas id="world" aria-label="Repo Rally"></canvas>
+<div id="hud">
+ <div id="heatBox" class="chip">
+  <svg id="leaf" viewBox="0 0 58 70" aria-hidden="true">
+   <defs>
+    <clipPath id="leafClip"><path d="M29 2 C52 16 56 40 30 66 C3 42 6 16 29 2 Z"/></clipPath>
+    <linearGradient id="heatGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7fd34a"/><stop offset=".55" stop-color="#ffb24a"/><stop offset="1" stop-color="#ff4a2e"/></linearGradient>
+   </defs>
+   <path d="M29 2 C52 16 56 40 30 66 C3 42 6 16 29 2 Z" fill="#1e3318" stroke="#f6f1d8" stroke-width="2.5"/>
+   <g clip-path="url(#leafClip)"><rect id="heatFill" x="0" y="70" width="58" height="70" fill="url(#heatGrad)"/></g>
+   <path d="M29 8 L30 64 M30 24 L42 16 M30 36 L17 27 M30 48 L42 40" stroke="rgba(255,255,240,.55)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div><div id="heatLabel">DEBT HEAT</div><div id="heatName">Clear</div><div id="heatStars"></div></div>
+ </div>
+ <div id="debtBox" class="chip"><div id="coin">🍃</div><div><div id="debtLabel">DEBT OWED</div><div id="debtAmount">5,000</div></div></div>
+ <svg id="gauge" viewBox="0 0 170 118" aria-hidden="true">
+  <path d="M15 105 A70 70 0 1 1 155 105" fill="none" stroke="rgba(20,28,16,.6)" stroke-width="16" stroke-linecap="round"/>
+  <path id="gaugeArc" d="M15 105 A70 70 0 1 1 155 105" fill="none" stroke="#ffcf4a" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+  <g id="needle" transform="rotate(-120 85 85)"><path d="M85 85 L85 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="85" cy="85" r="7" fill="#ff6a3a" stroke="#fff" stroke-width="2"/></g>
+ </svg>
+ <div id="speedNum"><span id="speed">0</span> <span id="speedUnit">KM/H</span></div>
+ <div id="controls">← → / A·D to steer · drag on touch</div>
+ <div id="toast"></div>
+ <div id="winOverlay">DEBT PAID OFF!<small>The island is yours. For now.</small></div>
+</div>
+<div id="flash"></div>
+<script type="importmap">
+{"imports":{
+ "three":"./vendor/build/three.module.js",
+ "three/addons/":"./vendor/examples/jsm/"
+}}
+</script>
+<script type="module" src="./game.js"></script>
+</body></html>

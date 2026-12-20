@@ -205,6 +205,8 @@ def prepare() -> None:
     studio_stage = importlib.util.module_from_spec(studio_spec)
     studio_spec.loader.exec_module(studio_stage)
     studio_stage.stage(SITE)
+    # Repo Rally ships its three.js build in vendor/; screenshots stay source-only.
+    copy_dir(ROOT / "repo-rally", GAMES / "repo-rally", exclude_top={"screenshots"})
 
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
 
@@ -212,6 +214,7 @@ def prepare() -> None:
 SPECS = {
     "combineevolve": (None, "games/combine-evolve/", "games/combine-evolve/index.html"),
     "picklepanic": (None, "games/pickle-panic/", "games/pickle-panic/index.html"),
+    "reporally": (None, "games/repo-rally/", "games/repo-rally/index.html"),
     "burpman": (None, "games/burp-man/", "games/burp-man/index.html"),
     "critterrescue": (None, "games/critter-rescue/", "games/critter-rescue/pocket/index.html"),
     "garage": ("garage-pages", "games/garage-gauntlet/", "games/garage-gauntlet/index.html"),
@@ -235,6 +238,7 @@ SPECS = {
 GAME_ENTRIES = {
     "combineevolve": ("combineevolve", "games/combine-evolve/index.html"),
     "picklepanic": ("picklepanic", "games/pickle-panic/index.html"),
+    "reporally": ("reporally", "games/repo-rally/index.html"),
     "burpman": ("burpman", "games/burp-man/index.html"),
     "critterrescue": ("critterrescue", "games/critter-rescue/pocket/index.html"),
     "willowbend": ("willowbend", "games/willowbend/index.html"),
