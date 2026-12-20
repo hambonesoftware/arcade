@@ -44,6 +44,7 @@ function loop(now){
  $('gaugeArc').setAttribute('stroke-dasharray',(sp*100).toFixed(1)+' 100');
  $('needle').setAttribute('transform','rotate('+(-120+sp*240).toFixed(1)+' 85 85)');
  renderer.render(state,dt,mode);
+ if(!loop.shown){loop.shown=true;window.__rrReady?.();}
  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

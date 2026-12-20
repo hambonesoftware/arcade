@@ -28,7 +28,50 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #toast.good{color:#ffe27a}
 #winOverlay{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,40,10,.35),rgba(10,20,5,.8));display:none;flex-direction:column;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#dfffb0;-webkit-text-stroke:3px rgba(20,40,10,.9);paint-order:stroke fill}
 #winOverlay small{font-size:18px;-webkit-text-stroke:0;color:#fff3cf;margin-top:8px}
-</style></head>
+#loading{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff3cf;background:radial-gradient(ellipse at center,#36522a,#1c2e18 70%);transition:opacity .4s}
+#loading h1{margin:0;font-size:34px;font-weight:900;color:#dfffb0;-webkit-text-stroke:2px rgba(20,40,10,.9);paint-order:stroke fill}
+#loading .spin{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,243,207,.2);border-top-color:#ffcf4a;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loadMsg{font-size:15px;max-width:30em;line-height:1.4}
+#loading.failed .spin{display:none}
+#loading.failed #loadMsg{color:#ffc4b0}
+#loading.failed button{display:inline-block}
+#loading button{display:none;font:inherit;font-weight:900;font-size:16px;padding:10px 22px;border:0;border-radius:14px;background:#ffcf4a;color:#2a2410}
+</style>
+<script>
+// Plain script: runs even when the game modules can't, so a phone never just shows a blank page.
+(function () {
+  var t0 = Date.now(), ready = false;
+  function el(id) { return document.getElementById(id); }
+  window.__rrFail = function (msg) {
+    var box = el('loading'); if (!box) return;
+    box.style.opacity = 1; box.style.display = 'flex'; box.className = 'failed';
+    el('loadMsg').textContent = "Repo Rally couldn't start on this device. " + msg;
+  };
+  window.__rrReady = function () {
+    var box = el('loading'); if (!box || box.className === 'failed') return;
+    ready = true; box.style.opacity = 0; setTimeout(function () { box.style.display = 'none'; }, 450);
+  };
+  // Before the first frame any error means a blank page, so say what it was.
+  window.addEventListener('error', function (e) {
+    if (!ready) window.__rrFail('Error: ' + (e.message || 'a game file failed to load') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    if (!ready) window.__rrFail('Error: ' + ((e.reason && e.reason.message) || e.reason));
+  });
+  if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+    document.addEventListener('DOMContentLoaded', function () {
+      window.__rrFail('This browser is too old for it. On iPhone, update to iOS 16.4 or newer.');
+    });
+  }
+  setTimeout(function () {
+    var box = el('loading');
+    if (box && box.style.display !== 'none' && box.className !== 'failed') {
+      el('loadMsg').textContent = 'Still loading after ' + Math.round((Date.now() - t0) / 1000) + ' seconds. The island is about 9 MB, so a slow connection takes a while.';
+    }
+  }, 20000);
+})();
+</script></head>
 <body>
 <canvas id="world" aria-label="Repo Rally"></canvas>
 <div id="hud">
@@ -56,11 +99,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div id="winOverlay">DEBT PAID OFF!<small>The island is yours. For now.</small></div>
 </div>
 <div id="flash"></div>
+<div id="loading"><h1>Repo Rally</h1><div class="spin"></div><div id="loadMsg">Loading the island…</div><button type="button" onclick="location.reload()">Try again</button></div>
 <script type="importmap">
 {"imports":{
  "three":"./vendor/build/three.module.js",
  "three/addons/":"./vendor/examples/jsm/"
 }}
 </script>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js" onerror="__rrFail('A game file could not be downloaded. Check your connection and try again.')"></script>
 </body></html>

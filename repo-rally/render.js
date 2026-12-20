@@ -20,7 +20,18 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 export function makeRenderer(canvas) {
   const params = new URLSearchParams(location.search);
   let quality = params.get('q') || 'auto';
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  // Phones (iPhone Safari above all) have far less graphics memory than a laptop and kill
+  // the tab when a page asks for too much, so they get a lighter pipeline by default.
+  const phone = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (quality === 'auto' && phone) quality = 'phone';
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: phone ? 'default' : 'high-performance' });
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    window.__rrFail?.('The graphics chip stopped the game (WebGL context lost), usually from running out of memory.');
+  });
+  // Half-float render targets need a colour-buffer extension; without it the frame stays blank.
+  const canFloat = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
   let pixelRatio = Math.min(quality === 'high' ? 1.5 : quality === 'low' ? 0.75 : 1, window.devicePixelRatio || 1);
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -66,7 +77,7 @@ export function makeRenderer(canvas) {
 
   const sun = new THREE.DirectionalLight('#ffe4bf', 3.1);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(quality === 'phone' || quality === 'low' ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 26, bottom: -26, near: 1, far: 120 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025;
   scene.add(sun, sun.target);
@@ -100,26 +111,33 @@ export function makeRenderer(canvas) {
   const pool = new Map();
 
   // --- post-processing ---
-  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'high' ? 4 : quality === 'low' ? 0 : 2 });
+  const rt = new THREE.WebGLRenderTarget(1, 1, {
+    type: canFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+    samples: quality === 'high' ? 4 : quality === 'auto' ? 2 : 0,
+  });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  const gtao = new GTAOPass(scene, camera, 1, 1);
-  gtao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.5, thickness: 1, scale: 1, samples: 12, distanceFallOff: 1 });
-  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
-  gtao.blendIntensity = 0.95;
-  // Screen-space AO re-renders the whole scene; only worth it on a real GPU (?q=high).
-  gtao.enabled = quality === 'high';
-  // Transparent/fx objects must not write into the AO pass's depth/normal render.
-  const baseOverride = gtao.renderOverride.bind(gtao);
-  gtao.renderOverride = (...args) => {
-    const hidden = [];
-    scene.traverse((n) => { if (n.userData.noAO && n.visible) { n.visible = false; hidden.push(n); } });
-    baseOverride(...args);
-    for (const n of hidden) n.visible = true;
-  };
-  composer.addPass(gtao);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 1.15);
-  composer.addPass(bloom);
+  // Screen-space AO re-renders the whole scene and holds extra full-screen buffers even
+  // when switched off, so it is only built on a real GPU (?q=high).
+  let gtao = null;
+  if (quality === 'high') {
+    gtao = new GTAOPass(scene, camera, 1, 1);
+    gtao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.5, thickness: 1, scale: 1, samples: 12, distanceFallOff: 1 });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+    gtao.blendIntensity = 0.95;
+    // Transparent/fx objects must not write into the AO pass's depth/normal render.
+    const baseOverride = gtao.renderOverride.bind(gtao);
+    gtao.renderOverride = (...args) => {
+      const hidden = [];
+      scene.traverse((n) => { if (n.userData.noAO && n.visible) { n.visible = false; hidden.push(n); } });
+      baseOverride(...args);
+      for (const n of hidden) n.visible = true;
+    };
+    composer.addPass(gtao);
+  }
+  // Bloom renders into half-float buffers of its own, so it needs the same extension.
+  const bloom = canFloat ? new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 1.15) : null;
+  if (bloom) composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader);
   composer.addPass(grade);
@@ -271,11 +289,11 @@ export function makeRenderer(canvas) {
     grade.uniforms.uHeat.value = heatT;
     grade.uniforms.uTime.value = t;
     grade.uniforms.uHit.value = state.caughtFlash || 0;
-    bloom.strength = 0.28 + heatT * 0.25;
+    if (bloom) bloom.strength = 0.28 + heatT * 0.25;
 
     composer.render(dt);
   }
 
-  window.__rr = { renderer, scene, camera, gtao, composer };
+  window.__rr = { renderer, scene, camera, gtao, composer, quality, canFloat };
   return { resize, render };
 }
