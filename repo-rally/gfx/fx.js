@@ -147,7 +147,8 @@ export function makeFx(scene) {
       d.x += d.vx * dt; d.y += d.vy * dt; d.z += (d.vz + sp) * dt;
       if (d.y < 0.1) { d.y = 0.1; d.vy *= -0.35; d.vx *= 0.6; d.vz *= 0.6; d.wx *= 0.6; d.wy *= 0.6; }
       d.rx += d.wx * dt; d.ry += d.wy * dt;
-      const s = d.s * Math.min(1, d.life / 0.35);
+      const s = d.s * Math.max(0, Math.min(1, d.life / .35, (3.3-d.z)/1.3));
+      if (!s) { d.life = 0; continue; }
       q.setFromEuler(e.set(d.rx, d.ry, 0)); m4.compose(v.set(d.x, d.y, d.z), q, sc.set(s, s, s));
       debris.setMatrixAt(live, m4); debris.setColorAt(live, col.setRGB(d.r, d.g, d.b)); live++;
     }

@@ -28,10 +28,79 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #toast.good{color:#ffe27a}
 #winOverlay{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,40,10,.35),rgba(10,20,5,.8));display:none;flex-direction:column;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#dfffb0;-webkit-text-stroke:3px rgba(20,40,10,.9);paint-order:stroke fill}
 #winOverlay small{font-size:18px;-webkit-text-stroke:0;color:#fff3cf;margin-top:8px}
-</style></head>
+#loading{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff3cf;background:radial-gradient(ellipse at center,#36522a,#1c2e18 70%);transition:opacity .4s}
+#loading h1{margin:0;font-size:34px;font-weight:900;color:#dfffb0;-webkit-text-stroke:2px rgba(20,40,10,.9);paint-order:stroke fill}
+#loading .spin{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,243,207,.2);border-top-color:#ffcf4a;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loadMsg{font-size:15px;max-width:30em;line-height:1.4}
+#loading.failed .spin{display:none}
+#loading.failed #loadMsg{color:#ffc4b0}
+#loading.failed button{display:inline-block}
+#loading button{display:none;font:inherit;font-weight:900;font-size:16px;padding:10px 22px;border:0;border-radius:14px;background:#ffcf4a;color:#2a2410}
+
+#mirror{pointer-events:auto;touch-action:none;cursor:pointer;user-select:none;background:transparent;padding:0;position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(220px,30vw,390px);aspect-ratio:3.25;border:4px solid #202529;border-radius:9px;box-shadow:0 3px 12px #0006,0 0 0 1px #fff7}
+#gap{position:absolute;top:100%;left:50%;transform:translateX(-50%);padding:4px 12px 5px;background:#202529;border-radius:0 0 10px 10px;font:800 11px system-ui;color:#fff7d4;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;font-variant-numeric:tabular-nums}
+body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{top:0;border-radius:12px}#gap.close{background:#ab3021;color:white}
+#toast{top:31%;font-size:clamp(18px,3vw,30px)}
+@media(pointer:coarse){#controls{display:none}}
+@media(max-width:800px),(max-height:500px){
+ #heatBox,#debtBox{top:max(9px,env(safe-area-inset-top));padding:6px 9px;border-radius:12px;gap:5px}
+ #heatBox{left:max(7px,env(safe-area-inset-left))}#debtBox{right:max(7px,env(safe-area-inset-right))}
+ #coin,#leaf,#controls{display:none}
+ #heatName,#debtAmount{font-size:15px}
+ #heatLabel,#debtLabel{font-size:9px}
+ #heatStars{font-size:10px}
+ #gauge,#speedNum{right:9px;bottom:max(10px,env(safe-area-inset-bottom));width:106px}
+ #gauge{height:74px}#speedNum{font-size:19px}#speedUnit{font-size:9px}
+ #mirror{width:clamp(160px,34vw,235px);top:max(9px,env(safe-area-inset-top))}
+}
+@media(max-width:550px) and (orientation:portrait){
+ #mirror{top:calc(max(9px,env(safe-area-inset-top)) + 66px);width:60vw}
+ #toast{top:calc(max(9px,env(safe-area-inset-top)) + 112px + 19vw)}
+}
+@media(max-height:500px){#mirror{width:min(37vw,49vh)}#toast{top:30%}}
+#sound{position:absolute;pointer-events:auto;left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px);color:#fff3cf;font:700 12px system-ui;border-radius:99px;padding:9px 13px;touch-action:manipulation}
+#sound[aria-pressed=true]{color:#ffdb79}
+body.looking #controls{display:none}
+</style>
+<script>
+// Plain script: runs even when the game modules can't, so a phone never just shows a blank page.
+(function () {
+  var t0 = Date.now(), ready = false;
+  function el(id) { return document.getElementById(id); }
+  window.__rrFail = function (msg) {
+    var box = el('loading'); if (!box) return;
+    box.style.opacity = 1; box.style.display = 'flex'; box.className = 'failed';
+    el('loadMsg').textContent = "Repo Rally couldn't start on this device. " + msg;
+  };
+  window.__rrReady = function () {
+    var box = el('loading'); if (!box || box.className === 'failed') return;
+    ready = true; box.style.opacity = 0; setTimeout(function () { box.style.display = 'none'; }, 450);
+  };
+  // Before the first frame any error means a blank page, so say what it was.
+  window.addEventListener('error', function (e) {
+    if (!ready) window.__rrFail('Error: ' + (e.message || 'a game file failed to load') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    if (!ready) window.__rrFail('Error: ' + ((e.reason && e.reason.message) || e.reason));
+  });
+  if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+    document.addEventListener('DOMContentLoaded', function () {
+      window.__rrFail('This browser is too old for it. On iPhone, update to iOS 16.4 or newer.');
+    });
+  }
+  setTimeout(function () {
+    var box = el('loading');
+    if (box && box.style.display !== 'none' && box.className !== 'failed') {
+      el('loadMsg').textContent = 'Still loading after ' + Math.round((Date.now() - t0) / 1000) + ' seconds. The island is about 9 MB, so a slow connection takes a while.';
+    }
+  }, 20000);
+})();
+</script></head>
 <body>
 <canvas id="world" aria-label="Repo Rally"></canvas>
 <div id="hud">
+ <button type="button" id="mirror" aria-label="Hold to look back" title="Hold to look back"><span id="gap"></span></button>
  <div id="heatBox" class="chip">
   <svg id="leaf" viewBox="0 0 58 70" aria-hidden="true">
    <defs>
@@ -51,16 +120,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <g id="needle" transform="rotate(-120 85 85)"><path d="M85 85 L85 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="85" cy="85" r="7" fill="#ff6a3a" stroke="#fff" stroke-width="2"/></g>
  </svg>
  <div id="speedNum"><span id="speed">0</span> <span id="speedUnit">KM/H</span></div>
- <div id="controls">← → / A·D to steer · drag on touch</div>
+ <button type="button" class="chip" id="sound" aria-pressed="false">Sound off</button>
+ <div id="controls">← → / A·D steer · Hold Space or mirror to look back</div>
  <div id="toast"></div>
  <div id="winOverlay">DEBT PAID OFF!<small>The island is yours. For now.</small></div>
 </div>
 <div id="flash"></div>
+<div id="loading"><h1>Repo Rally</h1><div class="spin"></div><div id="loadMsg">Loading the island…</div><button type="button" onclick="location.reload()">Try again</button></div>
 <script type="importmap">
 {"imports":{
  "three":"./vendor/build/three.module.js",
  "three/addons/":"./vendor/examples/jsm/"
 }}
 </script>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js" onerror="__rrFail('A game file could not be downloaded. Check your connection and try again.')"></script>
 </body></html>
