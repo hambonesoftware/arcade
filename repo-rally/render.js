@@ -100,7 +100,7 @@ export function makeRenderer(canvas) {
   function buildFor(o) {
     const root = new THREE.Group();
     let model;
-    if (o.type === 'pursuer') { model = o.kind === 'copter' ? Mo.makeCopter() : o.kind === 'truck' ? Mo.makeTruck() : Mo.makeVan(); model.rotation.y = Math.PI; }
+    if (o.type === 'pursuer') { model = o.kind === 'copter' ? Mo.makeCopter() : o.kind === 'truck' ? Mo.makeTruck() : Mo.makeVan(); }
     else if (o.type === 'breaker') model = { crate: Mo.makeCrate, stall: Mo.makeStall, beehive: Mo.makeBeehive, fence: Mo.makeFence }[o.kind]();
     else if (o.type === 'coin') model = Mo.makeCoin();
     else if (o.type === 'cooldown') model = Mo.makeHedgeArch();
@@ -142,9 +142,38 @@ export function makeRenderer(canvas) {
   const grade = new ShaderPass(GradeShader);
   composer.addPass(grade);
 
-  let W = 1, H = 1;
+  // The rear camera shares the road and moving vehicles. Its small target
+  // bypasses the post-processing stack and reuses the main shadow map.
+  const rear = new THREE.PerspectiveCamera(28, 3.25, .15, 22);
+  const mirror = new THREE.WebGLRenderTarget(phone ? 384 : 640, phone ? 118 : 197);
+  grade.uniforms.rearView.value = mirror.texture;
+  const mirrorFrame = document.getElementById('mirror');
+  const rearFog = new THREE.Fog(0xd8dbe0, 12, 20);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cameraX = 0, W = 1, H = 1;
+  function renderMirror(state) {
+    rear.position.set(state.x,1.45,-.9);
+    const nearest=state.objects.filter(o=>o.type==='pursuer'&&!o.caught).sort((a,b)=>b.z-a.z)[0];
+    const gap=nearest?-nearest.z:10;
+    rear.fov=nearest?.flies?46:Math.max(24,Math.min(44,18+62/gap));
+    rear.lookAt(state.x*.78,nearest?.flies?2.8:1,gap);
+    rear.updateProjectionMatrix();
+    const fog=scene.fog, background=scene.background, shadows=renderer.shadowMap.autoUpdate;
+    rearFog.color.copy(fog.color);
+    scene.fog=rearFog;scene.background=rearFog.color;
+    player.visible=sky.visible=false;
+    renderer.shadowMap.autoUpdate=false;
+    renderer.setRenderTarget(mirror);
+    renderer.render(scene,rear);
+    renderer.setRenderTarget(null);
+    renderer.shadowMap.autoUpdate=shadows;
+    player.visible=sky.visible=true;
+    scene.fog=fog;scene.background=background;
+  }
   function resize(w, h) {
     W = w; H = h;
+    const rect=mirrorFrame.getBoundingClientRect();
+    grade.uniforms.mirrorBox.value.set(rect.left/w,1-rect.bottom/h,rect.width/w,rect.height/h);
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(pixelRatio);
@@ -181,12 +210,12 @@ export function makeRenderer(canvas) {
 
   const fogCol = new THREE.Color(FOG.plaza), tmpC = new THREE.Color();
   let t = 0, envHeat = -1, frameNo = 0;
-  function render(state, dt, mode) {
+  function render(state, dt, mode, looking=false) {
     adapt();
     t += dt;
     const zone = zoneAt(state.distance);
     const heatT = clamp01(state.heat / 5);
-    const speedT = clamp01((state.speed - 11) / 8);
+    const speedT = clamp01((state.speed - 14) / 28);
 
     // golden hour that sinks toward sunset as Heat rises
     const elev = THREE.MathUtils.degToRad(13 - heatT * 8);
@@ -211,19 +240,18 @@ export function makeRenderer(canvas) {
       seen.add(o);
       obj.position.set(o.x, 0, -o.z);
       const m = obj.userData.model, ud = m.userData, ph = obj.userData.phase;
-      // once a pursuer has passed the kart it would sweep through the lens; drop it from view
-      if (o.type === 'pursuer') obj.visible = o.z > (o.kind === 'copter' ? 1.5 : -2.5);
       if (o.type === 'pursuer') {
-        const yaw = Math.max(-0.5, Math.min(0.5, Math.atan2(state.x - o.x, Math.max(2.5, o.z))));
-        m.rotation.y = Math.PI + (o.caught ? Math.sin(t * 6 + ph) * 0.3 : yaw);
+        obj.visible=true;
+        m.rotation.y = -Math.atan2(o.vx,Math.max(5,o.speed));
+        m.rotation.z = o.vx*.014;
         const on = Math.sin(t * 14 + ph) > 0;
         ud.sirens.a.emissiveIntensity = on ? 5 : 0.4; ud.sirens.b.emissiveIntensity = on ? 0.4 : 5;
         if (o.kind === 'copter') {
           ud.rotor.rotation.y += dt * 30; ud.tailRotor.rotation.x += dt * 45;
           ud.heli.position.y = 4.4 + Math.sin(t * 1.8 + ph) * 0.18; ud.heli.rotation.x = 0.12; ud.heli.rotation.z = Math.sin(t * 1.1 + ph) * 0.06;
         } else {
-          for (const w of ud.wheels) w.userData.spin.rotation.x -= dt * 22;
-          if (!o.caught && o.z > -4 && o.z < 45) sirenCandidates.push([Math.abs(o.z), o, ud.sirenY, on]);
+          for (const w of ud.wheels) w.userData.spin.rotation.x -= dt * o.speed / .32;
+          if (!o.caught && o.z > -10) sirenCandidates.push([Math.abs(o.z), o, ud.sirenY, on]);
         }
       } else if (o.type === 'breaker') {
         if (o.broken && !obj.userData.broke) {
@@ -267,17 +295,26 @@ export function makeRenderer(canvas) {
     F.tail.rotation.y = Math.sin(t * 3) * 0.25 - state.vx * 0.04;
     F.sprout.rotation.z = Math.sin(t * 7) * 0.2;
 
-    // camera
+    // Camera trails lateral changes without pulling the kart off narrow screens.
     if (mode === 'won') {
       const a = t * 0.45;
       camera.position.set(state.x + Math.sin(a) * 5, 2.0, Math.cos(a) * 5);
       camera.lookAt(state.x, 0.9, 0);
       camera.fov = 50;
+    } else if (looking) {
+      camera.position.set(state.x*.85,2.5,-(W<H?6:5.3));
+      camera.lookAt(state.x*.6,1.05,4);
+      camera.fov=W<H?57:51;
     } else {
-      const shake = state.caughtFlash * 0.18;
-      camera.position.set(state.x * 0.55 + (Math.random() - 0.5) * shake, 2.3 + (Math.random() - 0.5) * shake, 5.0 - speedT * 0.35);
-      camera.lookAt(state.x * 0.32, 0.9, -10);
-      camera.fov = 56 + speedT * 12;
+      const shake = reduce ? 0 : state.caughtFlash*.14;
+      const portrait=W<H;
+      cameraX=THREE.MathUtils.damp(cameraX,state.x,portrait?11:6,dt);
+      const trail=reduce?0:Math.max(-.85,Math.min(.85,cameraX-state.x));
+      const back=(portrait?5.45:4.55)+speedT*.52;
+      camera.position.set(state.x+trail+shake*Math.sin(t*88),2.04-speedT*.38+shake*Math.cos(t*105),back);
+      camera.lookAt(state.x*.75+state.vx*.06,.93,-10);
+      if(!reduce)camera.rotateZ(-state.vx*.004);
+      camera.fov=THREE.MathUtils.damp(camera.fov,(portrait?62:55)+(reduce?6:speedT*18+state.boost*3),5,dt);
     }
     camera.updateProjectionMatrix();
     fx.setPointScale(H * pixelRatio * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
@@ -285,13 +322,22 @@ export function makeRenderer(canvas) {
     const rx = state.x;
     fx.update(dt, state, zone.id, [[rx - 0.62, 0.7], [rx + 0.62, 0.7]], t);
 
-    grade.uniforms.uBlur.value = speedT * 0.05 + heatT * 0.01;
+    grade.uniforms.uBlur.value = reduce ? 0 : speedT * .085 + state.boost * .025;
     grade.uniforms.uHeat.value = heatT;
     grade.uniforms.uTime.value = t;
     grade.uniforms.uHit.value = state.caughtFlash || 0;
     if (bloom) bloom.strength = 0.28 + heatT * 0.25;
 
-    composer.render(dt);
+    grade.uniforms.showMirror.value=!looking;
+    if(!looking)renderMirror(state);
+    // Keep the chase in the mirror. No vehicle crosses the follow camera.
+    for(const [o,obj] of pool)if(o.type==='pursuer')obj.visible=looking;
+    if(looking){
+      const fog=scene.fog;
+      scene.fog=rearFog;
+      composer.render(dt);
+      scene.fog=fog;
+    }else composer.render(dt);
   }
 
   window.__rr = { renderer, scene, camera, gtao, composer, quality, canFloat };

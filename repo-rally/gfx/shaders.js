@@ -45,6 +45,7 @@ export function withRim(mat, color, strength = 0.45, power = 2.6) {
 export const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
+    rearView: { value: null }, showMirror: { value: true }, mirrorBox: { value: new THREE.Vector4() },
     uBlur: { value: 0 },
     uHeat: { value: 0 },
     uTime: { value: 0 },
@@ -54,14 +55,22 @@ export const GradeShader = {
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse;
+    uniform sampler2D tDiffuse, rearView;
+    uniform vec4 mirrorBox;
+    uniform bool showMirror;
     uniform float uBlur, uHeat, uTime, uHit;
     varying vec2 vUv;
     void main() {
-      vec2 center = vec2( 0.5, 0.46 );
+      vec2 mirror = (vUv - mirrorBox.xy) / mirrorBox.zw;
+      if (showMirror && all(greaterThanEqual(mirror,vec2(0.))) && all(lessThanEqual(mirror,vec2(1.)))) {
+        vec3 view = texture2D(rearView,vec2(1.-mirror.x,mirror.y)).rgb;
+        gl_FragColor=vec4(pow(view,vec3(.48)),1.);
+        return;
+      }
+      vec2 center = vec2( 0.5, 0.54 );
       vec2 dir = vUv - center;
       float d = length( dir );
-      float amt = uBlur * smoothstep( 0.12, 0.7, d );
+      float amt = uBlur * smoothstep( 0.22, 0.66, d );
       vec3 col = vec3( 0.0 );
       for ( int i = 0; i < 10; i ++ ) {
         float t = float( i ) / 9.0;

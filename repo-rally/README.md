@@ -3,10 +3,13 @@
 First playable slice of the "debt-collector pursuit racer" concept: a fox cub villager being
 chased down an island road by a raccoon tycoon's repo crew while trying to pay off a loan.
 
-![Plaza chase](screenshots/plaza-chase.png)
+![Pursuit](screenshots/pursuit.png)
 
-Real 3D (Three.js via a CDN import map, no build step). Needs network access once, to fetch
-Three.js from unpkg. Every model and texture is generated in code; there are no asset files.
+Hold **Space** or press and hold the rearview mirror to check behind the kart. Release to face forward. Swipe or steer late to make a pursuer miss, hit a stall for a boost or pass through a hedge arch to lose the crew. The mirror shows the nearest pursuer and its distance in metres. Select **Sound off** to enable engine, wind and siren audio.
+
+![Checking behind](screenshots/look-back.png)
+
+Three.js and Blender-built assets are served locally with the game. No build step is required.
 
 | File | Role |
 |---|---|
@@ -93,7 +96,7 @@ blender -b --python tools/build_scenery.py -- --preview <dir>
 - The 15-rival Blacklist and boss races
 - Kart customization, garages, house upgrades
 - Pre-rendered villain-intro cutscenes
-- Music/audio of any kind
+- Background music
 - Weather (rain-slick roads)
 
 ## Naming note

@@ -37,6 +37,31 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #loading.failed #loadMsg{color:#ffc4b0}
 #loading.failed button{display:inline-block}
 #loading button{display:none;font:inherit;font-weight:900;font-size:16px;padding:10px 22px;border:0;border-radius:14px;background:#ffcf4a;color:#2a2410}
+
+#mirror{pointer-events:auto;touch-action:none;cursor:pointer;user-select:none;background:transparent;padding:0;position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(220px,30vw,390px);aspect-ratio:3.25;border:4px solid #202529;border-radius:9px;box-shadow:0 3px 12px #0006,0 0 0 1px #fff7}
+#gap{position:absolute;top:100%;left:50%;transform:translateX(-50%);padding:4px 12px 5px;background:#202529;border-radius:0 0 10px 10px;font:800 11px system-ui;color:#fff7d4;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;font-variant-numeric:tabular-nums}
+body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{top:0;border-radius:12px}#gap.close{background:#ab3021;color:white}
+#toast{top:31%;font-size:clamp(18px,3vw,30px)}
+@media(pointer:coarse){#controls{display:none}}
+@media(max-width:800px),(max-height:500px){
+ #heatBox,#debtBox{top:max(9px,env(safe-area-inset-top));padding:6px 9px;border-radius:12px;gap:5px}
+ #heatBox{left:max(7px,env(safe-area-inset-left))}#debtBox{right:max(7px,env(safe-area-inset-right))}
+ #coin,#leaf,#controls{display:none}
+ #heatName,#debtAmount{font-size:15px}
+ #heatLabel,#debtLabel{font-size:9px}
+ #heatStars{font-size:10px}
+ #gauge,#speedNum{right:9px;bottom:max(10px,env(safe-area-inset-bottom));width:106px}
+ #gauge{height:74px}#speedNum{font-size:19px}#speedUnit{font-size:9px}
+ #mirror{width:clamp(160px,34vw,235px);top:max(9px,env(safe-area-inset-top))}
+}
+@media(max-width:550px) and (orientation:portrait){
+ #mirror{top:calc(max(9px,env(safe-area-inset-top)) + 66px);width:60vw}
+ #toast{top:calc(max(9px,env(safe-area-inset-top)) + 112px + 19vw)}
+}
+@media(max-height:500px){#mirror{width:min(37vw,49vh)}#toast{top:30%}}
+#sound{position:absolute;pointer-events:auto;left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px);color:#fff3cf;font:700 12px system-ui;border-radius:99px;padding:9px 13px;touch-action:manipulation}
+#sound[aria-pressed=true]{color:#ffdb79}
+body.looking #controls{display:none}
 </style>
 <script>
 // Plain script: runs even when the game modules can't, so a phone never just shows a blank page.
@@ -75,6 +100,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <body>
 <canvas id="world" aria-label="Repo Rally"></canvas>
 <div id="hud">
+ <button type="button" id="mirror" aria-label="Hold to look back" title="Hold to look back"><span id="gap"></span></button>
  <div id="heatBox" class="chip">
   <svg id="leaf" viewBox="0 0 58 70" aria-hidden="true">
    <defs>
@@ -94,7 +120,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <g id="needle" transform="rotate(-120 85 85)"><path d="M85 85 L85 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="85" cy="85" r="7" fill="#ff6a3a" stroke="#fff" stroke-width="2"/></g>
  </svg>
  <div id="speedNum"><span id="speed">0</span> <span id="speedUnit">KM/H</span></div>
- <div id="controls">← → / A·D to steer · drag on touch</div>
+ <button type="button" class="chip" id="sound" aria-pressed="false">Sound off</button>
+ <div id="controls">← → / A·D steer · Hold Space or mirror to look back</div>
  <div id="toast"></div>
  <div id="winOverlay">DEBT PAID OFF!<small>The island is yours. For now.</small></div>
 </div>
