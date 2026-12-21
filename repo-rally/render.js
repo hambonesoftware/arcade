@@ -100,7 +100,11 @@ export function makeRenderer(canvas) {
   function buildFor(o) {
     const root = new THREE.Group();
     let model;
-    if (o.type === 'pursuer') { model = o.kind === 'copter' ? Mo.makeCopter() : o.kind === 'truck' ? Mo.makeTruck() : Mo.makeVan(); }
+    if (o.type === 'pursuer') { model = o.kind === 'copter' ? Mo.makeCopter() : o.kind === 'truck' ? Mo.makeTruck() : o.kind === 'bruiser' ? Mo.makeBruiser() : Mo.makeVan(); }
+    else if (o.type === 'traffic') model = Mo.makeTraffic(o.kind, o.color);
+    else if (o.type === 'blockvan') model = Mo.makeBlockVan();
+    else if (o.type === 'barrier') model = Mo.makeBarrier();
+    else if (o.type === 'spikes') model = Mo.makeSpikes();
     else if (o.type === 'breaker') model = { crate: Mo.makeCrate, stall: Mo.makeStall, beehive: Mo.makeBeehive, fence: Mo.makeFence }[o.kind]();
     else if (o.type === 'coin') model = Mo.makeCoin();
     else if (o.type === 'cooldown') model = Mo.makeHedgeArch();
@@ -153,7 +157,7 @@ export function makeRenderer(canvas) {
   let cameraX = 0, W = 1, H = 1;
   function renderMirror(state) {
     rear.position.set(state.x,1.45,-.9);
-    const nearest=state.objects.filter(o=>o.type==='pursuer'&&!o.caught).sort((a,b)=>b.z-a.z)[0];
+    const nearest=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&o.z<0).sort((a,b)=>b.z-a.z)[0];
     const gap=nearest?-nearest.z:10;
     rear.fov=nearest?.flies?46:Math.max(24,Math.min(44,18+62/gap));
     rear.lookAt(state.x*.78,nearest?.flies?2.8:1,gap);
@@ -184,7 +188,8 @@ export function makeRenderer(canvas) {
   // --- shader warm-up so the first van / zone doesn't hitch ---
   {
     const g = world.warmupGroup();
-    for (const o of [{ type: 'pursuer', kind: 'nephew' }, { type: 'pursuer', kind: 'truck' }, { type: 'pursuer', kind: 'copter' },
+    for (const o of [{ type: 'pursuer', kind: 'nephew' }, { type: 'pursuer', kind: 'truck' }, { type: 'pursuer', kind: 'copter' }, { type: 'pursuer', kind: 'bruiser' },
+      { type: 'traffic', kind: 'hatch', color: '#7fc8a9' }, { type: 'traffic', kind: 'pickup', color: '#f2c94c' }, { type: 'blockvan' }, { type: 'barrier' }, { type: 'spikes' },
       { type: 'breaker', kind: 'crate' }, { type: 'breaker', kind: 'stall' }, { type: 'breaker', kind: 'beehive' }, { type: 'breaker', kind: 'fence' },
       { type: 'coin' }, { type: 'cooldown' }]) g.add(buildFor(o));
     scene.add(g);
@@ -209,6 +214,19 @@ export function makeRenderer(canvas) {
   }
 
   const fogCol = new THREE.Color(FOG.plaza), tmpC = new THREE.Color();
+  const VEHICLE = new Set(['pursuer', 'traffic', 'blockvan']);
+  // Damaged cars smoke from the bonnet; a car that just got wrecked bursts into debris.
+  function damageFx(obj, o, wear, dt) {
+    if (o.wrecked && !obj.userData.wreckFx) {
+      obj.userData.wreckFx = true;
+      fx.burstDebris(o.x, -o.z, o.type === 'traffic' ? [o.color, '#cfd2d8', '#25262b'] : ['#2f4f9a', '#f4f1ea', '#cfd2d8', '#25262b'], 6);
+      fx.burstSparkle(o.x, 1.0, -o.z, 1, 0.7, 0.3, 30);
+    }
+    if (wear > 0.45 && Math.random() < dt * 12 * wear) {
+      const yaw = (o.yaw || 0) + (o.oncoming ? Math.PI : 0), d = (o.l || 1.4) * 0.65;
+      fx.smoke(o.x - Math.sin(yaw) * d, 1.05, -o.z - Math.cos(yaw) * d, wear - 0.2);
+    }
+  }
   let t = 0, envHeat = -1, frameNo = 0;
   function render(state, dt, mode, looking=false) {
     adapt();
@@ -240,19 +258,37 @@ export function makeRenderer(canvas) {
       seen.add(o);
       obj.position.set(o.x, 0, -o.z);
       const m = obj.userData.model, ud = m.userData, ph = obj.userData.phase;
+      obj.visible = true;
       if (o.type === 'pursuer') {
-        obj.visible=true;
-        m.rotation.y = -Math.atan2(o.vx,Math.max(5,o.speed));
-        m.rotation.z = o.vx*.014;
-        const on = Math.sin(t * 14 + ph) > 0;
-        ud.sirens.a.emissiveIntensity = on ? 5 : 0.4; ud.sirens.b.emissiveIntensity = on ? 0.4 : 5;
+        const on = Math.sin(t * 14 + ph) > 0, lit = !o.wrecked && o.role !== 'patrol';
+        if (ud.sirens.a) { ud.sirens.a.emissiveIntensity = lit ? (on ? 5 : 0.4) : 0.15; ud.sirens.b.emissiveIntensity = lit ? (on ? 0.4 : 5) : 0.15; }
         if (o.kind === 'copter') {
-          ud.rotor.rotation.y += dt * 30; ud.tailRotor.rotation.x += dt * 45;
+          if (ud.rotor) ud.rotor.rotation.y += dt * 30;
+          if (ud.tailRotor) ud.tailRotor.rotation.x += dt * 45;
           ud.heli.position.y = 4.4 + Math.sin(t * 1.8 + ph) * 0.18; ud.heli.rotation.x = 0.12; ud.heli.rotation.z = Math.sin(t * 1.1 + ph) * 0.06;
         } else {
+          m.rotation.y = (o.yaw || 0) + (o.oncoming ? Math.PI : 0);
+          m.rotation.z = o.wrecked ? 0.06 : o.vx * .014;
           for (const w of ud.wheels) w.userData.spin.rotation.x -= dt * o.speed / .32;
-          if (!o.caught && o.z > -10) sirenCandidates.push([Math.abs(o.z), o, ud.sirenY, on]);
+          const wear = o.wrecked ? 1 : clamp01(1 - o.hp / o.maxHp);
+          if (ud.crumple) Mo.setCrumple(ud.crumple, Math.min(1, wear * 1.1));
+          damageFx(obj, o, wear, dt);
+          if (lit && Math.abs(o.z) < 14) sirenCandidates.push([Math.abs(o.z), o, ud.sirenY, on]);
         }
+      } else if (o.type === 'traffic') {
+        m.rotation.y = o.yaw || 0;
+        for (const w of ud.wheels) w.userData.spin.rotation.x -= dt * o.speed / .3;
+        if (ud.crumple) Mo.setCrumple(ud.crumple, o.wrecked ? 0.85 : 0);
+        damageFx(obj, o, o.wrecked ? 0.6 : 0, dt);
+      } else if (o.type === 'blockvan') {
+        m.rotation.y = o.yaw || 0;
+        const on = Math.sin(t * 14 + ph) > 0;
+        if (ud.sirens.a) { ud.sirens.a.emissiveIntensity = on ? 5 : 0.4; ud.sirens.b.emissiveIntensity = on ? 0.4 : 5; }
+        if (Math.abs(o.z) < 30) sirenCandidates.push([Math.abs(o.z) + 4, o, ud.sirenY, on]);
+      } else if (o.type === 'barrier') {
+        if (ud.blink) ud.blink.emissiveIntensity = Math.sin(t * 9 + ph) > 0 ? 6 : 0.3;
+        if (o.broken && !obj.userData.broke) { obj.userData.broke = true; obj.visible = false; fx.burstDebris(o.x, -o.z, ud.debris, state.speed); }
+        if (o.broken) obj.visible = false;
       } else if (o.type === 'breaker') {
         if (o.broken && !obj.userData.broke) {
           obj.userData.broke = true; obj.visible = false;
@@ -285,9 +321,20 @@ export function makeRenderer(canvas) {
     rig.rotation.y = -state.vx * 0.045;
     rig.rotation.z = state.vx * 0.012;
     kart.position.y = Math.sin(t * 19) * 0.012 * (0.3 + speedT);
-    for (const w of kart.userData.wheels) w.userData.spin.rotation.x -= state.speed * dt / 0.3;
-    for (const w of kart.userData.front) w.rotation.y = -state.vx * 0.06;
+    const KU = kart.userData;
+    for (const w of KU.wheels) { w.userData.spin.rotation.x -= state.speed * dt / 0.3; w.scale.y = state.tires > 0 ? 0.86 : 1; }
+    for (const w of KU.front) w.rotation.y = -state.vx * 0.06;
     playerPaint.emissive.setRGB(state.hit ? 0.5 * state.caughtFlash : 0, 0, 0);
+    if (KU.crumple) Mo.setCrumple(KU.crumple, state.damage || 0);
+    if (KU.tails) for (const m of KU.tails) m.emissiveIntensity = state.braking ? 11 : 3;
+    if (KU.flames) for (const f of KU.flames) {
+      f.visible = state.boost > 0.04;
+      const k = state.boost * (0.75 + Math.random() * 0.5);
+      f.scale.set(0.8 + k * 0.5, 0.8 + k * 0.5, k * 1.6);
+    }
+    if (state.scrape) fx.scrape(state.x + state.scrape * 0.62, 0.25, 0.3, state.scrape, 3);
+    if (state.tires > 0 && Math.random() < dt * 30) fx.scrape(state.x + (Math.random() < 0.5 ? -0.6 : 0.6), 0.1, 0.62, 0, 2);
+    if ((state.damage || 0) > 0.45 && Math.random() < dt * 14 * state.damage) fx.smoke(state.x, 0.75, -0.8, state.damage - 0.3);
     const F = fox.userData;
     F.head.rotation.z = -state.vx * 0.03 + Math.sin(t * 2) * 0.03;
     F.head.rotation.y = -state.vx * 0.05;
@@ -330,8 +377,9 @@ export function makeRenderer(canvas) {
 
     grade.uniforms.showMirror.value=!looking;
     if(!looking)renderMirror(state);
-    // Keep the chase in the mirror. No vehicle crosses the follow camera.
-    for(const [o,obj] of pool)if(o.type==='pursuer')obj.visible=looking;
+    // Keep the chase in the mirror: nothing behind the kart is drawn by the follow camera,
+    // so no vehicle ever crosses the lens. Cars that pull alongside or ahead stay in view.
+    for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=looking?o.z<4:o.z>-1.6;
     if(looking){
       const fog=scene.fog;
       scene.fog=rearFog;

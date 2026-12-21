@@ -65,7 +65,7 @@ const PETALS = {
 };
 
 export function makeFx(scene) {
-  const dust = pointsSystem(120, false), sparks = pointsSystem(160, true);
+  const dust = pointsSystem(220, false), sparks = pointsSystem(220, true);
   scene.add(dust.pts, sparks.pts);
 
   // petals
@@ -105,6 +105,18 @@ export function makeFx(scene) {
       const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, s = 2 + Math.random() * 4, h = Math.sqrt(1 - u * u);
       sparks.spawn({ max: 0.5 + Math.random() * 0.4, x, y, z, vx: Math.cos(a) * h * s, vy: u * s + 1.5, vz: Math.sin(a) * h * s, s0: 0.22, s1: 0.04, a: 1.4, r, g, b });
     }
+  }
+
+  // Engine smoke from a damaged or wrecked car; `heavy` 0..1 darkens and thickens it.
+  function smoke(x, y, z, heavy = 0.5, vz = 0) {
+    const g = 0.75 - heavy * 0.5;
+    dust.spawn({ max: 1.1 + heavy * 0.8, x: x + (Math.random() - 0.5) * 0.3, y, z, vx: (Math.random() - 0.5) * 0.6, vy: 1.2 + Math.random() * 1.2, vz,
+      s0: 0.35, s1: 1.6 + heavy * 1.6, a: 0.35 + heavy * 0.3, r: g, g: g * 0.97, b: g * 0.95 });
+  }
+  // Metal on metal or tarmac: a short fan of hot sparks.
+  function scrape(x, y, z, dir = 0, n = 4) {
+    for (let i = 0; i < n; i++) sparks.spawn({ max: 0.25 + Math.random() * 0.3, x, y, z, vx: dir * (1 + Math.random() * 3) + (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 2.5, vz: 2 + Math.random() * 6,
+      s0: 0.12, s1: 0.02, a: 1.6, r: 1, g: 0.75 + Math.random() * 0.2, b: 0.35 });
   }
 
   let dustAcc = 0;
@@ -159,5 +171,5 @@ export function makeFx(scene) {
   function setPointScale(s) { dust.mat.uniforms.uScale.value = s; sparks.mat.uniforms.uScale.value = s; }
 
   for (const p of pd) resetPetal(p, true);
-  return { update, burstDebris, burstSparkle, setPointScale };
+  return { update, burstDebris, burstSparkle, setPointScale, smoke, scrape };
 }

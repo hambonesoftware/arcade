@@ -195,15 +195,19 @@ export function makeWheel(side, scale = 1, petal = '#ffffff', rimColor = '#dcdce
 // ---------- Blender-built vehicles (tools/build_cars.py -> assets/cars/*.glb) ----------
 // Loaded once at startup; each falls back to the procedural model below if its file is missing.
 const CARS = {};
+const CAR_NAMES = ['kart', 'van', 'truck', 'bruiser', 'hatch', 'pickup', 'copter', 'barrier', 'spikes'];
 async function loadCars() {
   const loader = new GLTFLoader();
-  await Promise.all(['kart', 'van', 'truck'].map(async (name) => {
+  await Promise.all(CAR_NAMES.map(async (name) => {
     try { CARS[name] = prepCar((await loader.loadAsync(new URL(`../assets/cars/${name}.glb`, import.meta.url).href)).scene); }
     catch (e) { console.warn(`[cars] ${name}.glb unavailable, using the procedural model`, e); }
   }));
 }
+// Nodes that keep their identity: animated or per-instance parts. Everything else is merged.
+const LIVE = /^(Siren|Anchor|Shell|Rotor|TailRotor|Blink)/;
 // One-time template work: shadows, shared glass, wheels wrapped for steer + spin, and every
-// static part merged per material so a whole vehicle costs a handful of draw calls.
+// static part merged per material so a whole vehicle costs a handful of draw calls. The painted
+// Shell stays separate because it carries the 'Crumple' morph target.
 function prepCar(src) {
   const root = new THREE.Group();
   for (const c of [...src.children]) root.add(c);
@@ -221,14 +225,17 @@ function prepCar(src) {
       spin.add(c); steer.add(spin); root.add(steer);
       bakeStatic(spin);
       keep.push(steer);
-    } else if (c.name.startsWith('Siren') || c.name.startsWith('Anchor')) keep.push(c);
+    } else if (LIVE.test(c.name)) {
+      keep.push(c);
+      if (c.name === 'Rotor' || c.name === 'TailRotor') bakeStatic(c);
+    }
   }
   bakeStatic(root, keep);
   return root;
 }
-function carInstance(tpl) {
+function carInstance(tpl, opt = {}) {
   const g = tpl.clone(true);
-  const wheels = [], front = [], sirens = {};
+  const wheels = [], front = [], sirens = {}, crumple = [], anchors = {}, tails = [];
   let sirenY = 1.4, anchor = null, body = null;
   g.traverse((o) => {
     if (o.name.startsWith('W:')) { o.userData.spin = o.getObjectByName('spin'); wheels.push(o); if (o.name.startsWith('W:Wheel_F')) front.push(o); }
@@ -236,10 +243,20 @@ function carInstance(tpl) {
       sirenY = o.position.y;
       o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = false; sirens[o.name === 'SirenA' ? 'a' : 'b'] = m.material; } });
     }
+    if (o.name.startsWith('Anchor_')) anchors[o.name.slice(7)] = o;
     if (o.name === 'Anchor_Driver') anchor = o;
-    if (o.isMesh && o.material.name === 'Paint') body = o.material;
+    if (o.isMesh && o.morphTargetInfluences) crumple.push(o);
+    if (o.isMesh && o.material.name === 'Paint') {
+      if (opt.paint) { o.material = o.material.clone(); o.material.color.set(opt.paint); }
+      body = o.material;
+    }
+    if (o.isMesh && opt.tail && o.material.name === 'Taillight') { o.material = o.material.clone(); tails.push(o.material); }
   });
-  return { g, wheels, front, sirens, sirenY, anchor, body };
+  return { g, wheels, front, sirens, sirenY, anchor, body, crumple, anchors, tails };
+}
+// 0 = factory fresh, 1 = fully crumpled
+export function setCrumple(meshes, v) {
+  for (const m of meshes) m.morphTargetInfluences[0] = v;
 }
 // Characters (tools/build_chars.py -> assets/chars/*.glb): metaball-sculpted, vertex-painted fur.
 const CHARS = {};
@@ -301,17 +318,74 @@ function scnInstance(name, scale = 1, colors = null) {
   return g;
 }
 
+// Nitro flame: an additive cone pointing out of an exhaust, scaled by how hard nitro is burning.
+function flame() {
+  const m = new THREE.MeshBasicMaterial({ color: '#7fd3ff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  const inner = new THREE.MeshBasicMaterial({ color: '#fff4c8', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const g = new THREE.Group();
+  const outer = new THREE.Mesh(geo('flameO', () => new THREE.ConeGeometry(0.09, 0.7, 12, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 0.35)), m);
+  const core = new THREE.Mesh(geo('flameI', () => new THREE.ConeGeometry(0.05, 0.42, 10, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 0.21)), inner);
+  g.add(outer, core); markNoAO(g); g.visible = false;
+  return g;
+}
 export function makeKart(opt = {}) {
   if (!CARS.kart) return procKart(opt);
-  const { g, wheels, front, body } = carInstance(CARS.kart);
-  g.userData = { wheels, front, body };
+  const { g, wheels, front, body, crumple, anchors, tails } = carInstance(CARS.kart, { tail: true });
+  const flames = [];
+  for (const k of ['ExhaustL', 'ExhaustR']) if (anchors[k]) { const f = flame(); anchors[k].add(f); flames.push(f); }
+  g.userData = { wheels, front, body, crumple, flames, tails, smoke: anchors.Smoke };
   return g;
 }
 function pursuerFromGlb(tpl, capColor, shadow) {
-  const { g, wheels, sirens, sirenY, anchor } = carInstance(tpl);
+  const { g, wheels, sirens, sirenY, anchor, crumple, anchors } = carInstance(tpl);
   if (anchor) { const d = makeRaccoonHead(capColor); d.position.copy(anchor.position); d.position.y -= 0.04; d.scale.setScalar(0.85); g.add(d); }
   const s = blobShadow(...shadow.size); s.position.z = shadow.z; g.add(s);
-  g.userData = { sirens, wheels, sirenY };
+  g.userData = { sirens, wheels, sirenY, crumple, smoke: anchors.Smoke };
+  return g;
+}
+export function makeBruiser() {
+  if (!CARS.bruiser) { const v = procVan(); v.scale.set(1.25, 1.2, 1.25); return v; }
+  return pursuerFromGlb(CARS.bruiser, '#27335e', { size: [2.2, 4.2], z: 0 });
+}
+// Civilian traffic: same rig as the cops, repainted per car.
+export function makeTraffic(kind, color) {
+  const tpl = CARS[kind];
+  if (!tpl) {
+    const g = new THREE.Group();
+    g.add(mk(rbox(1.4, 0.9, kind === 'pickup' ? 3.6 : 2.3, 0.3), paint(color), 0, 0.72, 0), blobShadow(1.8, 3.2));
+    g.userData = { wheels: [], crumple: [] };
+    return g;
+  }
+  const { g, wheels, crumple } = carInstance(tpl, { paint: color });
+  g.add(blobShadow(1.8, kind === 'pickup' ? 4.0 : 2.8));
+  g.userData = { wheels, crumple };
+  return g;
+}
+// Roadblock: a parked repo van with its lights going, no driver.
+export function makeBlockVan() {
+  if (!CARS.van) return procVan();
+  const { g, sirens, sirenY, crumple } = carInstance(CARS.van);
+  g.add(blobShadow(1.9, 3.3));
+  g.userData = { sirens, sirenY, crumple, wheels: [] };
+  return g;
+}
+export function makeBarrier() {
+  const g = new THREE.Group();
+  if (CARS.barrier) {
+    const m = CARS.barrier.clone(true); let blink = null;
+    m.traverse((o) => { if (o.isMesh && (o.name === 'Blink' || o.parent?.name === 'Blink')) { o.material = o.material.clone(); blink = o.material; } });
+    g.add(m); g.userData = { blink, debris: ['#ff7a22', '#f8f4ea', '#e9e2d0'] };
+  } else {
+    g.add(mk(rbox(1.7, 0.22, 0.06, 0.02), M('#ff7a22'), 0, 0.95, 0), mk(rbox(1.7, 0.22, 0.06, 0.02), M('#f8f4ea'), 0, 0.58, 0));
+    g.userData = { blink: null, debris: ['#ff7a22', '#f8f4ea'] };
+  }
+  g.add(blobShadow(1.9, 0.9));
+  return g;
+}
+export function makeSpikes() {
+  const g = new THREE.Group();
+  if (CARS.spikes) g.add(CARS.spikes.clone(true));
+  else for (let i = 0; i < 10; i++) g.add(mk(cone(0.05, 0.12, 5), M('#d8dce4', { metalness: 1, roughness: 0.2 }), -1.4 + i * 0.31, 0.06, 0));
   return g;
 }
 
@@ -504,7 +578,26 @@ function procTruck() {
   return g;
 }
 
+function copterExtras(g, heli, rotorY) {
+  const disc = new THREE.Mesh(geo('rotorDisc', () => new THREE.CircleGeometry(1.9, 48).rotateX(-Math.PI / 2)),
+    new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: false }));
+  disc.position.y = rotorY; heli.add(markNoAO(disc));
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff1c0', transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const beam = new THREE.Mesh(geo('beam', () => new THREE.CylinderGeometry(0.15, 1.5, 4.0, 28, 1, true)), beamMat);
+  beam.position.y = -0.7 - 2.0; heli.add(markNoAO(beam));
+  const spot = new THREE.Mesh(geo('spotDisc', () => new THREE.CircleGeometry(1.5, 40).rotateX(-Math.PI / 2)),
+    new THREE.MeshBasicMaterial({ color: '#fff1c0', map: T.radialTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  spot.position.y = 0.03; g.add(markNoAO(spot));
+}
 export function makeCopter() {
+  if (CARS.copter) {
+    const g = new THREE.Group(); const heli = new THREE.Group(); heli.position.y = 4.4; g.add(heli);
+    const { g: body, sirens } = carInstance(CARS.copter);
+    heli.add(body);
+    copterExtras(g, heli, 0.97);
+    g.userData = { heli, rotor: body.getObjectByName('Rotor'), tailRotor: body.getObjectByName('TailRotor'), sirens, sirenY: 3.8 };
+    return g;
+  }
   const g = new THREE.Group(); const heli = new THREE.Group(); heli.position.y = 4.4; g.add(heli);
   const body = paint('#2f4f9a'), white = paint('#f4f1ea'), dark = M('#25262b', { roughness: 0.5 });
   add(heli,

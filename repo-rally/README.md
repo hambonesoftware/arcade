@@ -5,7 +5,15 @@ chased down an island road by a raccoon tycoon's repo crew while trying to pay o
 
 ![Pursuit](screenshots/pursuit.png)
 
-Hold **Space** or press and hold the rearview mirror to check behind the kart. Release to face forward. Swipe or steer late to make a pursuer miss, hit a stall for a boost or pass through a hedge arch to lose the crew. The mirror shows the nearest pursuer and its distance in metres. Select **Sound off** to enable engine, wind and siren audio.
+**Controls.** Gas is always on. ← → / A·D steer (or drag on touch), ↓ / S brakes, ↑ / W / Shift
+fires nitro, and holding **Space** or the rearview mirror looks back. On phones, BRAKE and NITRO
+pedals sit at the bottom of the screen. Select **Sound off** to enable engine, wind and siren audio.
+
+**The chase loop.** A pursuit builds a **bounty** (chase time, takedowns, roadblocks cleared,
+near misses). Get out of every cop's sight for a few seconds and the **Evade** meter fills; then
+**cool down** (a hedge-arch hideout finishes it instantly, a patrol van that spots you restarts
+the chase) and the bounty is paid off your debt. Get boxed in or stopped with a cop on you and
+the **Busted** meter fills: you lose the bounty and pay an impound fee. Pay the debt to zero to win.
 
 ![Checking behind](screenshots/look-back.png)
 
@@ -17,20 +25,20 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `game.js` | Loop, input, DOM HUD. |
 | `render.js` | Scene, sky, lights, post-processing chain, camera, syncing game objects to models. |
 | `gfx/shaders.js` | Curved-world vertex patch, fresnel rim light, final color-grade pass. |
-| `gfx/models.js` | Loads the Blender-built vehicles; procedural models for everything else (fox, raccoon crews, copter, props) and static-mesh batching. |
-| `tools/build_cars.py` | Blender script that models the kart, repo van and tow truck and exports `assets/cars/*.glb`. |
-| `assets/cars/` | The exported vehicles (about 30-36k triangles each). |
+| `gfx/models.js` | Loads the Blender-built vehicles, characters and scenery (crumple morphs, anchors, per-instance paint); procedural fallbacks and props; static-mesh batching. |
+| `tools/build_cars.py` | Blender script that models every vehicle (kart, repo van, tow truck, bruiser, two traffic cars, copter) plus the roadblock barrier and spike strip, and exports `assets/cars/*.glb`. |
+| `assets/cars/` | The exported vehicles (about 20-36k triangles each; props 1-8k). |
 | `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs and exports `assets/chars/*.glb`. |
 | `tools/build_scenery.py` | Blender script that builds the cottages, trees, pines, palms and clouds and exports `assets/scenery/scenery.glb`. |
 | `gfx/world.js` | Recycled road chunks dressed per zone, instanced grass/flowers, ocean, hills, clouds. |
 | `gfx/textures.js` | Canvas-generated textures (cobbles, asphalt, dirt, grass, sand, wood, stripes, water normals). |
-| `gfx/fx.js` | Tire dust, coin sparkles, falling petals/leaves, breaker debris. |
+| `gfx/fx.js` | Tire dust, coin sparkles, falling petals/leaves, breaker and wreck debris, engine smoke, scrape sparks. |
 
 ## Run it
 ```
 python -m http.server 8080
 ```
-then open http://127.0.0.1:8080/. Steer with arrow keys / A·D, or drag on touch/mouse.
+then open http://127.0.0.1:8080/.
 
 Quality: `?q=high` turns on screen-space ambient occlusion, 4x MSAA, soft shadows and 1.5x
 resolution (for a real GPU). Default is tuned for laptop integrated graphics and steps down
@@ -43,9 +51,20 @@ fender pods merged on, wheel arches, cockpits and windows cut out, and every har
 Details include lugged tires with flower hubcaps, frog-eye lamps, chrome bumpers, glass, lettering
 wrapped onto the panels, interiors with a driver, and a repossessed armchair on the truck bed.
 
-Rebuild them (about a minute without previews) with the Blender install in this workspace:
+Every car body is a separate `Shell` with a **Crumple** shape key: dents pressed into the nose,
+corners, flanks and roof, exported as a glTF morph target. The game blends it in as a cop loses
+health (and as your kart takes hits), and wrecked cars sit fully crumpled. Named anchors mark the
+bonnet (smoke), the kart's exhausts (nitro flames) and the copter's searchlight; taillights are
+their own material so the kart's brake lights flare when you brake.
+
+The rest of the fleet: the **Bruiser** (a heavy armoured 4x4 with a push bar and roof light bar
+that charges head-on at Heat 4+), two civilian **traffic** cars (a bubble hatchback and a farm
+pickup with fruit crates, repainted per car), the **Repo Copter** (spinning rotor and tail rotor),
+and the roadblock pieces: an orange-and-white **barrier** with a blinking lamp and a **spike strip**.
+
+Rebuild them (about ten minutes with previews) with the Blender install in this workspace:
 ```
-blender -b --python tools/build_cars.py -- --only kart van truck --preview <dir>
+blender -b --python tools/build_cars.py -- [--only kart van ...] --preview <dir>
 ```
 `--preview` also renders three Cycles shots of each vehicle. The game falls back to its old
 procedural vehicles if a GLB is missing.
@@ -81,18 +100,31 @@ blender -b --python tools/build_scenery.py -- --preview <dir>
   lamp posts, cafe tables, blossom trees), Beach Highway (palms, umbrellas, sea), Orchard Back
   Roads (dirt track, fences, fruit trees, hay, barns), Cliffside (guard rail, pines, rocks,
   lighthouse, museum), Airport Runway (runway lights, hangars, tower, parked planes)
-- Heat meter (0-5: Clear -> Most Wanted) that rises while pursued, falls in hideouts
-- Pursuers: Collection Crew vans from the start, Repo Trucks at Heat 3+, a Repo Copter with a
-  searchlight at Heat 5. Sirens flash and cast red/blue light on the road
-- Pursuit breakers (crates, fruit stalls, beehives, picket fences) that burst apart and knock
-  pursuers back when driven through
-- Hedge-arch hideouts that drain Heat while you drive under them
-- Coin pickups and passive income pay down the debt; getting caught adds to it
-- Win state when the debt reaches 0
-- HUD: leaf-shaped Heat meter with stars, coin debt counter, arc speedometer
+- Driving: automatic gas, brakes, a nitro tank that refills slowly (and on near misses,
+  smashes and takedowns), blown tires that cap your speed
+- Heat (1-5) rises with chase time and takedowns and sets what the crew sends:
+  - Heat 1: one repo van that rams your tail
+  - Heat 2: a second van that pulls alongside and swings into you, plus barrier roadblocks
+  - Heat 3: a tow truck, a blocker that gets ahead and brake-checks you, and roadblocks of
+    parked vans with spike strips in the gap
+  - Heat 4: Bruisers charging head-on down your lane
+  - Heat 4.5+: the Repo Copter, which keeps you in sight until it runs low on fuel
+- Collisions with momentum: rear-end or side-swipe a cop to damage it, wreck it for its bounty
+  (with a slow-motion beat); cops also wreck themselves on traffic, wrecks, roadblocks and spikes
+- Backup is radioed in when a cop goes down, and arrives from out of sight behind you
+- Civilian traffic in three lanes, near-miss bonuses
+- Pursuit breakers (crates, fruit stalls, beehives, picket fences) that burst apart and damage
+  cops right behind you
+- Busted / Evade / Cooldown meters, bounty banked on escape, impound fee and lost bounty on bust,
+  patrol vans during cooldown that restart the chase if you pass close
+- Hedge-arch hideouts that end a pursuit instantly when the crew is far enough back
+- Coin pickups and passive income also pay down the debt; win state when it reaches 0
+- HUD: leaf-shaped Heat meter, debt and bounty, Busted/Evade bar, nitro ring on the speedometer,
+  radar, touch pedals, busted / escaped screens
 
 ## Deliberately not built yet
-- A true open island to roam freely (this is one endless road through the zones)
+- A true open island to roam freely (this is one endless road through the zones), so no side
+  streets or junctions to break line of sight
 - The 15-rival Blacklist and boss races
 - Kart customization, garages, house upgrades
 - Pre-rendered villain-intro cutscenes
