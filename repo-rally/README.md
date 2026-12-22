@@ -9,6 +9,13 @@ chased down an island road by a raccoon tycoon's repo crew while trying to pay o
 fires nitro, and holding **Space** or the rearview mirror looks back. On phones, BRAKE and NITRO
 pedals sit at the bottom of the screen. Select **Sound off** to enable engine, wind and siren audio.
 
+**Road features.** The car follows the main road through banked curves and hills.
+Steer onto a green chevron lane and pass under its gate to recharge up to 40% of the
+nitro tank and gain speed. The first bypass opens on the right in Docklands, the next
+on the left in the orchard and the last on the right at the airfield. Watch the radar
+for green lanes and blue tunnel sections. Tunnels interrupt helicopter tracking.
+Ground crews can still follow you inside.
+
 **The chase loop.** A pursuit builds a **bounty** (chase time, takedowns, roadblocks cleared,
 near misses). Get out of every cop's sight for a few seconds and the **Evade** meter fills; then
 **cool down** (a hedge-arch hideout finishes it instantly, a patrol van that spots you restarts
@@ -21,6 +28,8 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 
 | File | Role |
 |---|---|
+| `route.js` | Centre line, banking, tunnel spans and bypass widths for the 1,200 m loop. |
+| `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
 | `core.js` | Game state and rules. No DOM. |
 | `game.js` | Loop, input, DOM HUD. |
 | `render.js` | Scene, sky, lights, post-processing chain, camera, syncing game objects to models. |
@@ -29,9 +38,10 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `tools/build_cars.py` | Blender script that models every vehicle (kart, repo van, tow truck, bruiser, two traffic cars, copter) plus the roadblock barrier and spike strip, and exports `assets/cars/*.glb`. |
 | `assets/cars/` | The exported vehicles (about 20-36k triangles each; props 1-8k). |
 | `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs and exports `assets/chars/*.glb`. |
+| `tools/build_district.py` | Blender source for the industrial blocks, streetlights and truss crossing in `assets/scenery/district.glb`. |
 | `tools/build_scenery.py` | Blender script that builds the cottages, trees, pines, palms and clouds and exports `assets/scenery/scenery.glb`. |
 | `gfx/world.js` | Recycled road chunks dressed per zone, instanced grass/flowers, ocean, hills, clouds. |
-| `gfx/textures.js` | Canvas-generated textures (cobbles, asphalt, dirt, grass, sand, wood, stripes, water normals). |
+| `gfx/textures.js` | Canvas-generated textures (asphalt, surface relief, lane markings, signs, grass, sand, wood, stripes, water normals). |
 | `gfx/fx.js` | Tire dust, coin sparkles, falling petals/leaves, breaker and wreck debris, engine smoke, scrape sparks. |
 
 ## Run it
@@ -48,8 +58,11 @@ resolution, then shadows, on its own if frames run slow. `?q=low` forces the che
 The player's roadster, the Collection Crew van and the Repo Co. tow truck are modeled in
 Blender by script, not hand-placed boxes: each body is a lofted shell with rounded cross-sections,
 fender pods merged on, wheel arches, cockpits and windows cut out, and every hard seam beveled.
-Details include lugged tires with flower hubcaps, frog-eye lamps, chrome bumpers, glass, lettering
-wrapped onto the panels, interiors with a driver, and a repossessed armchair on the truck bed.
+The FOX 07 roadster has integrated wheel arches, grooved tires, five-spoke wheels, blade lamps,
+a woven rear wing and a diffuser. Its steering rim follows the fox's paw positions in
+`build_chars.py`. The Blender build checks for at least 4 cm of longitudinal clearance
+between the rim and the windshield. Keep the wheel origins at hub height for wheel rotation,
+and update the collision half extents in `core.js` if the body dimensions change.
 
 Every car body is a separate `Shell` with a **Crumple** shape key: dents pressed into the nose,
 corners, flanks and roof, exported as a glTF morph target. The game blends it in as a cop loses
@@ -70,6 +83,11 @@ blender -b --python tools/build_cars.py -- [--only kart van ...] --preview <dir>
 procedural vehicles if a GLB is missing.
 
 ## Scenery
+
+Rebuild Docklands with `blender -b --factory-startup -P tools/build_district.py`.
+The game batches its vertex-painted meshes per 24 m section. Each road tile spans
+7 by 24 m at 64 pixels per metre. The red and green channels of a shared texture
+drive asphalt bump and roughness. Lane dividers sit halfway between traffic lanes.
 The roadside cottages, leafy and blossom trees, orchard fruit trees, pines, palms and clouds are
 also built in Blender by script ([tools/build_scenery.py](tools/build_scenery.py)). Cottages have a
 fieldstone plinth, timber framing, layered shingle rows, arched doors, shuttered windows with
@@ -82,6 +100,11 @@ shrubs are shaded the same way in code.
 blender -b --python tools/build_scenery.py -- --preview <dir>
 ```
 
+The simulation measures lateral position and distance along the road. The renderer
+uses the tangent at the car as its reference frame and bends the visible geometry
+in the vertex shader. The cameras, radar and shader share coefficients in `route.js`.
+The chase uses automatic cornering. The player steers between lanes.
+
 ## Rendering
 - Physically based materials, clearcoat car paint, ACES tone mapping
 - Physical sky with a low golden-hour sun that sinks toward sunset as Heat rises; the sky also
@@ -92,13 +115,13 @@ blender -b --python tools/build_scenery.py -- --preview <dir>
 - Fresnel rim light on fur for a soft, felt-toy look
 - Post: bloom on lights and emissives, speed zoom-blur with slight chromatic fringe,
   late-2000s warm/green color grade, vignette, film grain
-- Particles: tire dust, cherry-blossom petals (plaza) / autumn leaves (orchard), coin sparkles,
+- Particles: tire dust, windblown leaves (Docklands) / autumn leaves (orchard), coin sparkles,
   smashed-breaker debris with bounce physics
 
 ## What's implemented
-- Five zones, each with its own road surface, verge and props: Town Plaza (cobbles, cottages,
-  lamp posts, cafe tables, blossom trees), Beach Highway (palms, umbrellas, sea), Orchard Back
-  Roads (dirt track, fences, fruit trees, hay, barns), Cliffside (guard rail, pines, rocks,
+- Five zones, each with its own road surface, verge and props: Docklands (workshops, cargo yards,
+  steel crossings, street lamps), Beach Highway (palms, umbrellas, sea), Orchard Back
+  Roads (dusty asphalt, fences, fruit trees, hay, barns), Cliffside (guard rail, pines, rocks,
   lighthouse, museum), Airport Runway (runway lights, hangars, tower, parked planes)
 - Driving: automatic gas, brakes, a nitro tank that refills slowly (and on near misses,
   smashes and takedowns), blown tires that cap your speed
@@ -108,7 +131,7 @@ blender -b --python tools/build_scenery.py -- --preview <dir>
   - Heat 3: a tow truck, a blocker that gets ahead and brake-checks you, and roadblocks of
     parked vans with spike strips in the gap
   - Heat 4: Bruisers charging head-on down your lane
-  - Heat 4.5+: the Repo Copter, which keeps you in sight until it runs low on fuel
+  - Heat 4.5+: the Repo Copter, which tracks you outside tunnels until it runs low on fuel
 - Collisions with momentum: rear-end or side-swipe a cop to damage it, wreck it for its bounty
   (with a slow-motion beat); cops also wreck themselves on traffic, wrecks, roadblocks and spikes
 - Backup is radioed in when a cop goes down, and arrives from out of sight behind you
@@ -124,7 +147,7 @@ blender -b --python tools/build_scenery.py -- --preview <dir>
 
 ## Deliberately not built yet
 - A true open island to roam freely (this is one endless road through the zones), so no side
-  streets or junctions to break line of sight
+  streets or independent routes beyond the three merging bypasses
 - The 15-rival Blacklist and boss races
 - Kart customization, garages, house upgrades
 - Pre-rendered villain-intro cutscenes

@@ -573,51 +573,142 @@ def wheel(name, loc, R, hw, rim_col, petal_col, flower=True):
 
 
 # ---------------------------------------------------------------- kart
-def build_kart():
-    M = common_mats('#e8553f', '#fff1d6')
-    leather = mat('Leather', '#7a4a2e', rough=0.55, coat=0.3)
-    leafm = mat('Leaf', '#5fbf4a', rough=0.35, coat=0.5)
-    Rf, Rr, hwf, hwr, X, YF, YR = 0.29, 0.325, 0.13, 0.15, 0.6, 0.62, -0.62
+def sprint_wheel(name, loc, radius, width):
+    """Low profile tyre with paired grooves, recessed barrel and five forged spokes."""
+    tire = mat('Rubber')
+    alloy = mat('Alloy', '#cebd97', rough=0.22, metal=0.84)
+    profile = [(-.85,.70),(-1,.81),(-.96,.94),(-.78,1),
+               (-.4,1),(-.36,.955),(-.30,.955),(-.26,1),
+               (.26,1),(.30,.955),(.36,.955),(.4,1),(.78,1),(.96,.94),(1,.81),(.85,.70)]
+    parts = [lathe('rubber', tire, [(x*width,r*radius) for x,r in profile], segs=32),
+             lathe('lip', alloy, [(x*width,r*radius) for x,r in
+                   [(-.85,.72),(.94,.72),(.96,.65),(.78,.63),(-.85,.65)]], segs=32),
+             cylinder('rotor', mat('Dark'), (0,0,0), radius*.59, .045, rot=(0,pi/2,0)),
+             cylinder('hub', alloy, (.63*width,0,0), radius*.19, width*.52, rot=(0,pi/2,0))]
+    for i in range(5):
+        a = i*2*pi/5
+        parts.append(rbox('spoke', alloy, (.036, radius*.61, .044),
+                          (.69*width, .4*radius*cos(a), .4*radius*sin(a)),
+                          rot=(a,0,.14), r=.006, seg=1))
+    wheel_obj = join(parts, name)
+    if loc[0] < 0:
+        wheel_obj.rotation_euler.z = pi
+        apply_xf(wheel_obj)
+    wheel_obj.location = loc
+    return wheel_obj
 
-    body = loft('Body', -1.04, 1.1,
-                top=[(-1.04, 0.6), (-0.75, 0.69), (-0.3, 0.71), (0.3, 0.67), (0.7, 0.59), (1.1, 0.5)],
-                bot=0.17,
-                wid=[(-1.04, 0.5), (-0.4, 0.51), (0.0, 0.49), (0.5, 0.48), (1.1, 0.45)],
-                mats=[M['paint']],
-                nst=60, nring=48, n=2.8, tumble=0.14, pe_plan=2.6, pe_prof=2.4, zc_frac=0.35)
-    # Cartoon fender pods over each wheel, standing proud of the hood and deck.
-    # Each pod is trimmed at hub height first, so it reads as a fender, not a skirt.
-    for sx in (-1, 1):
-        boolean(body, pod(M['paint'], (sx * 0.5, YF, 0.3), (0.25, 0.45, 0.43), Rf - 0.02), 'UNION')
-        boolean(body, pod(M['paint'], (sx * 0.5, YR, 0.33), (0.27, 0.52, 0.47), Rr - 0.02), 'UNION')
-    arch(body, X, YF, Rf + 0.05, inner=0.42)
-    arch(body, X, YR, Rr + 0.05, inner=0.42)
+
+def aero_kit(parts, M):
+    """Rear light bridge, diffuser, aerofoil and chin spoiler. Blender +Y is forward."""
+    dark, red, cream = M['dark'], M['paint'], M['trim']
+    graphite = mat('Graphite', '#313342', rough=.28, metal=.48, coat=.45)
+    # Packed twill swatch, tiled in object space at the same scale on every aero part.
+    image = bpy.data.images.new('Twill', width=32, height=32, alpha=False)
+    pixels = []
+    for y in range(32):
+        for x in range(32):
+            strand = x if (x//4 + y//4) % 4 < 2 else y
+            tone = (.15, .23, .25, .19)[strand % 4]
+            pixels.extend((tone*.88, tone*.93, tone, 1))
+    image.pixels[:] = pixels
+    image.pack()
+    nodes = graphite.node_tree
+    tex = nodes.nodes.new('ShaderNodeTexImage')
+    tex.image = image
+    nodes.links.new(tex.outputs['Color'], nodes.nodes['Principled BSDF'].inputs['Base Color'])
+    lens = mat('Lens', '#850e20', rough=.16, coat=1)
+    def panel(name, m, size, xyz, edge=.012, pitch=0):
+        ob = rbox(name, m, size, xyz, r=edge, rot=(pitch,0,0))
+        if m == graphite:
+            uv = ob.data.uv_layers.active
+            for face in ob.data.polygons:
+                axis = max(range(3), key=lambda k: abs(face.normal[k]))
+                for i in face.loop_indices:
+                    v = ob.data.vertices[ob.data.loops[i].vertex_index].co
+                    uv.data[i].uv = (v[(axis+1)%3]*5, v[(axis+2)%3]*5)
+        parts.append(ob)
+    panel('rear apron', red, (1.36,.23,.32), (0,-1.275,.39), .09)
+    panel('lamp bridge', graphite, (1.10,.12,.196), (0,-1.354,.465), .055)
+    panel('valance', dark, (1.07,.25,.146), (0,-1.305,.227), .046)
+    panel('plate', cream, (.32,.016,.106), (0,-1.418,.46), .007)
+    parts.append(text_mesh('plate letters','FOX 07',dark,.073,(0,-1.428,.46),(pi/2,0,0)))
+    for x in (-.46,-.21,-.07,.07,.21,.46):
+        panel('strake', graphite, (.018,.26,.11), (x,-1.32,.163), .006, -.14)
+    for sign in (-1,1):
+        for x, r in ((.424,.072),(.261,.057)):
+            center = (sign*x,-1.42,.468)
+            parts.append(cylinder('lens', lens, center, r, .025, rot=(pi/2,0,0)))
+            parts.append(torus('tail ring', M['tail'], (sign*x,-1.436,.468),
+                               r*.78,.012,rot=(pi/2,0,0),seg=24,mseg=6))
+        x = sign*.333
+        parts.append(cylinder('tip', M['chrome'], (x,-1.375,.232), .074,.2,rot=(pi/2,0,0)))
+        parts.append(cylinder('bore', M['rubber'], (x,-1.477,.232), .060,.006,rot=(pi/2,0,0)))
+        panel('pylon', graphite, (.042,.081,.288), (sign*.415,-1.328,.677), .012,.59)
+        panel('end fence', red, (.031,.245,.112), (sign*.684,-1.423,.831), .014,-.14)
+        panel('sill', graphite, (.162,1.16,.078), (sign*.668,.04,.145), .028)
+        panel('canard', red, (.265,.21,.112), (sign*.437,1.464,.258), .042)
+        panel('brake duct', dark, (.185,.033,.066), (sign*.437,1.565,.265), .016)
+        panel('running light', M['head'], (.127,.016,.014), (sign*.437,1.583,.28), .005)
+    panel('wing', graphite, (1.38,.202,.045), (0,-1.423,.818), .021,-.14)
+    panel('wing piping', cream, (1.33,.021,.019), (0,-1.518,.837), .008)
+    panel('lower intake', dark, (.73,.158,.084), (0,1.489,.244), .032)
+    panel('splitter', graphite, (1.37,.258,.052), (0,1.465,.183), .023)
+
+
+def build_kart():
+    M = common_mats('#ce2531', '#fff1d6')
+    leather = mat('Leather', '#292636', rough=0.55, coat=0.3)
+    leafm = mat('Leaf', '#5fbf4a', rough=0.35, coat=0.5)
+    Rf, Rr, hwf, hwr, X, YF, YR = .29, .325, .133, .154, .626, .93, -.845
+    # A continuous shoulder runs from the wide tail to the low nose.
+    body = loft('Body', -1.29, 1.555,
+                top=[(-1.29,.57),(-.9,.698),(-.42,.665),(.4,.632),(.92,.663),(1.32,.51),(1.555,.39)],
+                bot=.116, wid=[(-1.29,.79),(-.86,.81),(-.12,.70),(.44,.71),(.95,.817),(1.555,.74)],
+                mats=[M['paint']], nst=84, nring=56, n=4.2, tumble=.085,
+                pe_plan=6, pe_prof=5, zc_frac=.39)
+    for v in body.data.vertices:
+        x,y,z = v.co
+        # Raise the quarters locally without lifting the bonnet or the beltline.
+        ridge = max(0, 1-((abs(x)-.558)/.34)**2)**2
+        v.co.z += ridge * max(0,(z-.34)/.32) * (
+            .098*max(0,1-((y-YF)/.57)**2)**2 + .105*max(0,1-((y-YR)/.62)**2)**2)
+    body.data.update()
+    for y,r in [(YF,Rf),(YR,Rr)]:
+        for sx in (-1,1):
+            boolean(body, cylinder('well', M['rubber'], (sx*.81,y,r), r+.043,
+                                   .81, rot=(0,pi/2,0), verts=48))
     boolean(body, rbox('cockpit', M['interior'], (0.78, 1.0, 0.9), (0, -0.2, 0.93), r=0.16, seg=4))
-    ground_trim(body, 0.16)
+    ground_trim(body, .135)
     bevel_seams(body, 0.022)
 
     parts = [body]
     # Cream racing stripe, laid onto the hood and the rear deck.
-    parts.append(strip_decal('stripeF', M['trim'], body, -0.1, 0.1, 0.5, 1.02))
-    parts.append(strip_decal('stripeR', M['trim'], body, -0.1, 0.1, -0.99, -0.74, ny=12))
+    parts.append(strip_decal('stripeF', M['trim'], body, -0.1, 0.1, 0.69, 1.49))
+    parts.append(strip_decal('stripeR', M['trim'], body, -0.1, 0.1, -1.225, -0.74, ny=12))
     # Seat
     parts.append(rbox('seat', leather, (0.66, 0.56, 0.13), (0, -0.36, 0.54), r=0.06))
     parts.append(rbox('seatBack', leather, (0.64, 0.15, 0.4), (0, -0.62, 0.74), rot=(-0.14, 0, 0), r=0.07))
     for x in (-0.2, 0, 0.2):
         parts.append(rbox('tuft', mat('LeatherDark', '#5c3520', rough=0.6), (0.012, 0.02, 0.28),
                           (x, -0.545, 0.75), rot=(-0.14, 0, 0), r=0.005, seg=1))
-    # Steering
-    parts.append(rod('column', M['dark'], (0, 0.3, 0.6), (0, 0.36, 0.8), 0.025))
-    parts.append(torus('steer', M['dark'], (0, 0.34, 0.82), 0.15, 0.024, rot=(radians(37), 0, 0)))
-    parts.append(sphere('horn', M['chrome'], (0, 0.345, 0.82), 0.04, scale=(1, 0.5, 1), rot=(radians(37), 0, 0)))
-    # Windshield: a raked, wrapped pane with a chrome top rail.
-    nx, nv, rake, h = 18, 4, 0.12, 0.27
+    # Paw centres in build_chars.build_fox sit at (+/- .17, .34, .80).
+    hub = Vector((0,.34,.8))
+    tilt = radians(53)
+    parts.append(rod('column', M['dark'], (0,.479,.605), hub, .025))
+    rim = torus('steer', M['dark'], hub, .16, .021, rot=(tilt,0,0))
+    parts.append(rim)
+    for angle in (0, pi, -pi/2):
+        end = hub + .16*Vector((cos(angle), sin(angle)*cos(tilt), sin(angle)*sin(tilt)))
+        parts.append(rod('spoke', M['dark'], hub, end, .014))
+    parts.append(sphere('horn', M['chrome'], hub, .04, scale=(1,.5,1), rot=(tilt,0,0)))
+    # Keep the entire pane ahead of the rim, even with the curved sides.
+    nx, nv, rake, h = 18, 4, .128, .329
     bm = bmesh.new()
     grid = []
     top_pts = []
     for i in range(nx + 1):
         u = -1 + 2 * i / nx
-        x, yb = u * 0.42, 0.44 - 0.08 * u * u
+        x, yb = u * .452, .675 - .048 * u * u
         base, _ = surf(body, x, yb)
         zb = (base.z if base else 0.62) - 0.01
         col = [bm.verts.new((x, yb - rake * v / nv, zb + h * v / nv)) for v in range(nv + 1)]
@@ -632,51 +723,47 @@ def build_kart():
     apply_mods(ws)
     smooth(ws, 60, weighted=False)
     windshield = ws
-    parts.append(tube('wsRail', M['chrome'], top_pts[::3] + [top_pts[-1]], 0.016))
+    clearance = min(v.co.y for v in ws.data.vertices) - max(v.co.y for v in rim.data.vertices)
+    if clearance < .04:
+        raise ValueError(f'Steering wheel too close to windshield: {clearance:.4f}')
+    print(f'[cars] steering to glass longitudinal clearance: {clearance:.4f}')
+    parts.append(tube('wsRail', M['chrome'], top_pts[::3], 0.016))
     for i in (0, nx):
         x, y, z = top_pts[i]
         parts.append(rod('wsPost', M['chrome'], (x, y + rake, z - h), top_pts[i], 0.016))
-    # Bumpers
-    for sign, zb in ((1, 0.27), (-1, 0.27)):
-        pts = []
-        for i in range(9):
-            x = -0.44 + 0.88 * i / 8
-            loc, _ = front(body, x, zb, sign)
-            if loc is not None:
-                pts.append((x, loc.y + sign * 0.04, zb))
-        parts.append(tube('bumper', M['chrome'], pts, 0.038))
-    # Frog-eye headlights on the front fenders
+    aero_kit(parts, M)
+    for sign in (-1, 1):
+        parts.append(strip_decal('pinstripe', M['trim'], body, sign*.134-.01, sign*.134+.01, .69, 1.49, nx=1))
+    # Swept dark headlamp beds with two narrow blades following the bonnet.
     for sx in (-1, 1):
-        base, nrm = surf(body, sx * 0.42, 0.74)
-        z = base.z if base else 0.55
-        parts.append(sphere('lampPod', M['paint'], (sx * 0.42, 0.74, z + 0.035), 0.115, scale=(1, 1.05, 0.95)))
-        parts.append(torus('lampBezel', M['chrome'], (sx * 0.42, 0.84, z + 0.05), 0.08, 0.017, rot=(pi / 2, 0, 0)))
-        parts.append(sphere('lampLens', M['head'], (sx * 0.42, 0.835, z + 0.05), 0.078, scale=(1, 0.45, 1),
-                            rot=(0, 0, 0)))
-    # Smiling grille
-    loc, _ = front(body, 0, 0.36)
-    yf = loc.y if loc else 1.05
-    parts.append(cylinder('grille', M['dark'], (0, yf - 0.02, 0.37), 0.15, 0.06, rot=(pi / 2, 0, 0), scale=(1.55, 0.55, 1)))
-    parts.append(torus('grilleRing', M['chrome'], (0, yf + 0.008, 0.37), 0.15, 0.018, rot=(pi / 2, 0, 0), scale=(1.55, 0.55, 1)))
-    for z in (0.33, 0.37, 0.41):
-        w = 0.2 * (1 - ((z - 0.37) / 0.09) ** 2) ** 0.5
-        parts.append(rod('slat', M['chrome'], (-w, yf + 0.0, z), (w, yf + 0.0, z), 0.008, verts=8))
-    # Taillights + exhausts
-    for sx in (-1, 1):
-        loc, _ = front(body, sx * 0.34, 0.48, -1)
-        y = loc.y if loc else -1.0
-        parts.append(sphere('tail', M['tail'], (sx * 0.34, y - 0.012, 0.48), 0.062, scale=(1, 0.5, 1), seg=20, rings=10))
-        parts.append(torus('tailBezel', M['chrome'], (sx * 0.34, y - 0.02, 0.48), 0.064, 0.013, rot=(pi / 2, 0, 0)))
-        parts.append(cylinder('exhaust', M['chrome'], (sx * 0.2, y + 0.02, 0.24), 0.045, 0.3, rot=(pi / 2, 0, 0)))
-        parts.append(cylinder('exhaustHole', M['dark'], (sx * 0.2, y - 0.131, 0.24), 0.033, 0.005, rot=(pi / 2, 0, 0)))
+        def lamp_strip(name, m, start, end, y0, y1, lift):
+            ob = strip_decal(name, m, body, start, end, y0, y1, nx=10, ny=5, off=lift)
+            for v in ob.data.vertices:
+                v.co.y -= (abs(v.co.x)-.32)*.38
+                v.co.x *= sx
+                hit, normal = surf(body, v.co.x, v.co.y)
+                if hit is not None:
+                    v.co.z = hit.z + lift
+            if sx < 0:
+                ob.data.flip_normals()
+            ob.data.update()
+            parts.append(ob)
+        lamp_strip('light bed', M['tint'], .297,.59,1.34,1.485,.006)
+        for y in (1.376,1.43):
+            lamp_strip('blade', M['head'], .317,.574,y,y+.021,.012)
+        # Recessed louvres beside each hood stripe.
+        for i in range(4):
+            y = .77+i*.068
+            parts.append(strip_decal('vent', M['dark'], body, sx*.301-.084, sx*.301+.084,
+                                     y, y+.041, nx=5, ny=2, off=.006))
     # Hood leaf emblem
-    loc, nrm = surf(body, 0, 0.78)
+    loc, nrm = surf(body, 0, 1.13)
     parts.append(align_to(leaf('hoodLeaf', leafm, 0.34, 0.17), nrm, loc + nrm * 0.006))
     # Door roundels with a number, chrome side spears, mirror, fuel cap
     for sx in (-1, 1):
         loc, nrm = side(body, -0.12, 0.47, sx)
         parts.append(align_to(cylinder('roundel', M['white'], (0, 0, 0), 0.115, 0.012), nrm, loc + nrm * 0.004))
-        num = text_mesh('num', '7', M['dark'], 0.17, (sx * 0.6, -0.12, 0.465),
+        num = text_mesh('num', '7', M['dark'], 0.17, (sx * 0.9, -0.12, 0.465),
                         (pi / 2, 0, sx * pi / 2))
         parts.append(project(num, body, (-sx, 0, 0), 0.018))
         spear = []
@@ -698,15 +785,12 @@ def build_kart():
     shell.name = 'Shell'
     body = join(parts[1:], 'Body')
     crumple(shell, 0.07, 1.0)
-    loc, _ = front(shell, 0.2, 0.24, -1)
-    ye = (loc.y if loc else -1.0) - 0.15
-    anchors = [anchor('Anchor_ExhaustL', (-0.2, ye, 0.24)), anchor('Anchor_ExhaustR', (0.2, ye, 0.24)),
+    anchors = [anchor('Anchor_ExhaustL', (-.333,-1.48,.232)), anchor('Anchor_ExhaustR', (.333,-1.48,.232)),
                anchor('Anchor_Smoke', (0, 0.75, 0.62))]
-    wheels = [wheel('Wheel_FL', (-X, YF, Rf), Rf, hwf, '#e6e2d8', '#ffffff'),
-              wheel('Wheel_FR', (X, YF, Rf), Rf, hwf, '#e6e2d8', '#ffffff'),
-              wheel('Wheel_RL', (-X, YR, Rr), Rr, hwr, '#e6e2d8', '#ffffff'),
-              wheel('Wheel_RR', (X, YR, Rr), Rr, hwr, '#e6e2d8', '#ffffff')]
-    return dict(objs=[shell, body, windshield] + anchors + wheels, center=(0, 0, 0.5), size=2.3)
+    wheels = [sprint_wheel('Wheel_' + axle + side_name, (sx*X, y, radius), radius, width)
+              for axle, y, radius, width in [('F', YF, Rf, hwf), ('R', YR, Rr, hwr)]
+              for side_name, sx in [('L', -1), ('R', 1)]]
+    return dict(objs=[shell, body, windshield] + anchors + wheels, center=(0, 0, 0.5), size=2.85)
 
 
 # ---------------------------------------------------------------- van

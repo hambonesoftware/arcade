@@ -1,7 +1,31 @@
 // Shader-level tricks shared by every material.
 import * as THREE from 'three';
 
-// "Rolling log" world: everything ahead of the camera sinks quadratically, so the island curves
+import {TURN,GRADE,SWEEP,RISE,BANK} from '../route.js';
+
+const track = { value:new THREE.Vector4() };
+const bound = new WeakSet();
+export function bindTrack(material) {
+  if (!material || bound.has(material)) return;
+  bound.add(material);
+  const previous=material.onBeforeCompile, key=material.customProgramCacheKey();
+  material.onBeforeCompile=function(shader,renderer) {
+    previous.call(this,shader,renderer);
+    shader.uniforms.uTrack=track;
+    shader.vertexShader='#define FOLLOW_TRACK\nuniform vec4 uTrack;\n'+shader.vertexShader;
+  };
+  material.customProgramCacheKey=()=>key+'|road';
+  material.needsUpdate=true;
+}
+export function updateTrack(root,profile) {
+  track.value.fromArray(profile);
+  root.traverseVisible(o=>{
+    if(Array.isArray(o.material))o.material.forEach(bindTrack);
+    else bindTrack(o.material);
+  });
+}
+
+// "Rolling log"  world: everything ahead of the camera sinks quadratically, so the island curves
 // away over a near horizon and things rise into view. Patched into the shared project_vertex chunk,
 // so every built-in material bends identically (including the AO pass's normal/depth render).
 // Orthographic cameras (the sun's shadow camera) are left unbent, and shadow lookups use the unbent
@@ -20,6 +44,18 @@ mvPosition = modelMatrix * mvPosition;
 if ( projectionMatrix[ 3 ][ 3 ] < 0.5 ) {
 	float curveDz = clamp( mvPosition.z - cameraPosition.z + 3.0, -${CURVE_CLAMP.toFixed(1)}, 0.0 );
 	mvPosition.y -= ${CURVE} * curveDz * curveDz;
+    #ifdef FOLLOW_TRACK
+    // Keep the skyline fixed. The road, contact shadows, particles, traffic and
+    // AO depth use the same tangent, independent of which camera is rendering.
+    float along = clamp(-mvPosition.z,-48.0,132.0);
+    vec2 t=along*vec2(${TURN},${GRADE});
+    vec2 st=sin(t), ct=cos(t);
+    vec2 offset=vec2(${SWEEP.toFixed(1)},${RISE.toFixed(1)})*
+      (uTrack.xz*(ct-1.0)+uTrack.yw*(st-t));
+    float roll=${BANK}*dot(uTrack.xy,vec2(ct.x,st.x));
+    float influence=1.0-smoothstep(125.0,158.0,abs(mvPosition.z));
+    mvPosition.xy += influence*(offset+vec2(0.,roll*clamp(mvPosition.x,-8.,8.)));
+    #endif
 }
 mvPosition = viewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;
@@ -86,12 +122,12 @@ export const GradeShader = {
       vec3 shadowTint = vec3( 0.93, 1.02, 0.97 );   // greenish-teal lows
       vec3 highTint = vec3( 1.06, 1.0, 0.86 );      // sepia-gold highs
       col *= mix( shadowTint, highTint, smoothstep( 0.15, 0.85, l ) );
-      col = mix( vec3( l ), col, 1.1 );               // a touch more saturation
+      col = mix( vec3( l ), col, .92 );               // mute the roadside palette
       col = ( col - 0.5 ) * 1.05 + 0.5;               // a touch more contrast
       col = mix( col, col * vec3( 1.12, 0.84, 0.74 ), uHeat * 0.32 );
       col = mix( col, vec3( 1.0, 0.35, 0.25 ), uHit * 0.22 );
 
-      float v = smoothstep( 0.95, 0.38, length( ( vUv - 0.5 ) * vec2( 1.15, 1.0 ) ) );
+      float v = 1.0 - smoothstep( 0.38, 0.95, length( ( vUv - 0.5 ) * vec2( 1.15, 1.0 ) ) );
       col *= mix( 0.72 - uHeat * 0.08, 1.0, v );
 
       float n = fract( sin( dot( vUv * ( 1.0 + fract( uTime ) ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );

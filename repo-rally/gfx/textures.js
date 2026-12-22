@@ -60,13 +60,16 @@ function roundRect(x, px, py, w, h, r) {
 
 // Ground tiles: 256px = 6 world units, seamless both ways.
 const GROUND = {
-  grass: '#5e9c45', grassRich: '#4d9638', grassDry: '#8a9358', grassShort: '#7a9862', sand: '#e9d6a6',
+  concrete:'#726e68', grass: '#5e9c45', grassRich: '#75763e', grassDry: '#8a9358', grassShort: '#7a9862', sand: '#e9d6a6',
 };
 export function groundTex(kind, seed = 1) {
   const S = 256, base = GROUND[kind];
   const [c, x] = cv(S, S); const R = rng(seed);
   x.fillStyle = base; x.fillRect(0, 0, S, S);
-  if (kind === 'sand') {
+  if(kind==='concrete'){
+    blobs(x,S,S,R,base,60,4,66,.62,1.24,.6);
+    specks(x,S,S,R,base,5000,1.3,.32,1.5,.74);
+  } else if (kind === 'sand') {
     blobs(x, S, S, R, base, 30, 20, 60, 0.9, 1.08, 0.5);
     x.lineWidth = 2;
     for (let i = 0; i < 22; i++) {
@@ -86,72 +89,97 @@ export function groundTex(kind, seed = 1) {
   return done(c);
 }
 
-// Road tiles: 448x512 px = 7 x 8 world units (64 px per unit). Repeats only along the road.
-export function roadTex(kind, seed = 3) {
-  const W = 448, H = 512, U = 64;
-  const [c, x] = cv(W, H); const R = rng(seed);
-  if (kind === 'cobble') {
-    x.fillStyle = '#6a6156'; x.fillRect(0, 0, W, H);
-    const sh = 32;
-    for (let row = 0; row < H / sh; row++) {
-      let px = (row % 2) ? -22 : 0;
-      while (px < W) {
-        const sw = 34 + R() * 24, f = 0.84 + R() * 0.3, base = R() < 0.5 ? '#cdbfa3' : '#b8ad99';
-        x.fillStyle = tone(base, f); roundRect(x, px + 2, row * sh + 2, sw - 4, sh - 4, 8); x.fill();
-        x.fillStyle = tone(base, f * 1.14, 0.55); roundRect(x, px + 5, row * sh + 4, sw - 12, 7, 3); x.fill();
-        x.fillStyle = tone(base, f * 0.8, 0.35); roundRect(x, px + 4, row * sh + sh - 9, sw - 10, 5, 2); x.fill();
-        px += sw;
-      }
-    }
-    x.fillStyle = 'rgba(70,62,54,.7)'; x.fillRect(0, 0, 12, H); x.fillRect(W - 12, 0, 12, H);
-    return done(c);
+// The three grooves of traffic are centred at -2.05, 0 and +2.05 metres.
+// One tile spans a full 24 m chunk. Shared surface data keeps wear and highlights aligned.
+const W = 448, H = 1536, ppm = 64;
+export function pavement() {
+  const R = rng(799), [stone, x] = cv(W,H), [surface, data] = cv(W,H);
+  x.fillStyle = '#57585b'; x.fillRect(0,0,W,H);
+  blobs(x,W,H,R,'#525558',190,15,165,.42,1.56,.65);
+  for (let i=0;i<7;i++) {
+    const px=R()*390, py=35+R()*1260, w=28+R()*91, h=30+R()*170;
+    x.fillStyle='rgba(34,35,39,.34)'; x.strokeStyle='rgba(20,20,24,.52)';
+    x.lineWidth=1.7; roundRect(x,px,py,w,h,4); x.fill(); x.stroke();
   }
-  if (kind === 'dirt') {
-    const base = '#a57a4c';
-    x.fillStyle = base; x.fillRect(0, 0, W, H);
-    blobs(x, W, H, R, base, 40, 25, 90, 0.82, 1.12, 0.5);
-    for (const cx of [W / 2 - 1.55 * U, W / 2 + 1.55 * U]) {
-      const g = x.createLinearGradient(cx - 0.45 * U, 0, cx + 0.45 * U, 0);
-      g.addColorStop(0, 'rgba(90,60,35,0)'); g.addColorStop(0.5, 'rgba(90,60,35,.45)'); g.addColorStop(1, 'rgba(90,60,35,0)');
-      x.fillStyle = g; x.fillRect(cx - 0.45 * U, 0, 0.9 * U, H);
-    }
-    specks(x, W, H, R, base, 8000, 2, 0.6, 1.3, 0.9);
-    for (let i = 0; i < 60; i++) { x.fillStyle = tone('#cfc2a8', 0.8 + R() * 0.4); x.beginPath(); x.arc(R() * W, R() * H, 1.5 + R() * 3, 0, 7); x.fill(); }
-    x.lineWidth = 1.4;
-    for (let i = 0; i < 900; i++) {
-      const px = W / 2 + (R() - 0.5) * 0.9 * U, py = R() * H; x.strokeStyle = tone('#5e9c45', 0.7 + R() * 0.5, 0.85);
-      x.beginPath(); x.moveTo(px, py); x.lineTo(px + (R() - 0.5) * 3, py - 4 - R() * 5); x.stroke();
-    }
-    for (const ex of [0, W]) {
-      const g = x.createLinearGradient(ex, 0, ex === 0 ? 0.6 * U : W - 0.6 * U, 0);
-      g.addColorStop(0, 'rgba(94,156,69,.9)'); g.addColorStop(1, 'rgba(94,156,69,0)'); x.fillStyle = g; x.fillRect(ex === 0 ? 0 : W - 0.6 * U, 0, 0.6 * U, H);
-    }
-    return done(c);
+  for (let i=0;i<31;i++) {
+    let u=R()*W, v=30+R()*(H-205);
+    x.beginPath(); x.moveTo(u,v);
+    for(let j=0;j<15;j++) { u+=18*R()-9; v+=R()*11; x.lineTo(u,v); }
+    x.lineWidth=.7+R()*2; x.strokeStyle='rgba(18,20,24,.54)'; x.stroke();
   }
-  const base = kind === 'asphaltLight' ? '#7d7c79' : kind === 'runway' ? '#4b4d51' : '#5d5e62';
-  x.fillStyle = base; x.fillRect(0, 0, W, H);
-  blobs(x, W, H, R, base, 36, 30, 100, 0.84, 1.12, 0.55);
-  specks(x, W, H, R, base, 11000, 1.7, 0.55, 1.45, 0.9);
-  if (kind === 'asphaltLight') blobs(x, W, H, R, '#e9d6a6', 14, 20, 60, 0.9, 1, 0.25);
-  // tar seams
-  x.strokeStyle = tone(base, 0.55, 0.6); x.lineWidth = 2;
-  for (let i = 0; i < 5; i++) { x.beginPath(); let px = R() * W, py = R() * H; x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += (R() - 0.5) * 40; py += 10 + R() * 30; x.lineTo(px, py); } x.stroke(); }
-  const white = '#efeee6', yellow = '#f2c230';
-  const edge = (col) => { x.fillStyle = col; x.fillRect(0.32 * U, 0, 0.14 * U, H); x.fillRect(W - 0.46 * U, 0, 0.14 * U, H); };
-  if (kind === 'asphalt') {
-    edge(white);
-    x.fillStyle = yellow; x.fillRect(W / 2 - 0.2 * U, 0, 0.1 * U, H); x.fillRect(W / 2 + 0.1 * U, 0, 0.1 * U, H);
-  } else if (kind === 'asphaltLight') {
-    edge(white);
-    x.fillStyle = white; for (let k = 0; k < 2; k++) x.fillRect(W / 2 - 0.08 * U, (k * 4 + 1) * U, 0.16 * U, 2 * U);
-  } else if (kind === 'runway') {
-    edge(white);
-    x.fillStyle = white; x.fillRect(W / 2 - 0.16 * U, 1 * U, 0.32 * U, 4.5 * U);
-    x.fillStyle = 'rgba(20,20,22,.35)';
-    for (let i = 0; i < 6; i++) { const sx = W / 2 + (R() - 0.5) * 3 * U; x.fillRect(sx, R() * H * 0.5, 0.18 * U, H * (0.3 + R() * 0.4)); }
+  for(let lane=-1;lane<=1;lane++) for(const side of [-1,1]) {
+    const u=W/2+ppm*(lane*2.05+side*.6);
+    const g=x.createLinearGradient(u-23,0,u+23,0);
+    g.addColorStop(0,'#11141a00'); g.addColorStop(.5,'#11141a52'); g.addColorStop(1,'#11141a00');
+    x.fillStyle=g; x.fillRect(u-23,0,46,H);
+    for(let j=0;j<100;j++){
+      x.fillStyle='rgba(12,16,18,.07)';
+      x.fillRect(u+R()*27-13,R()*H,1+R()*2,12+R()*139);
+    }
   }
-  // wear over the paint
-  specks(x, W, H, R, base, 2200, 2, 0.8, 1.1, 0.55);
+  const pixels=x.getImageData(0,0,W,H), packed=data.createImageData(W,H);
+  for(let i=0;i<W*H;i++){
+    const k=4*i, grit=(R()+R()-1)*53, edge=Math.max(0,1-Math.min(i%W,W-i%W)/37);
+    const value=pixels.data[k+1];
+    // One texture feeds roughness (green) and bump (red).
+    packed.data[k]=128+grit;
+    packed.data[k+1]=Math.max(69,Math.min(225,value*2.65-58+grit*.75));
+    packed.data[k+3]=255;
+    for(let c=0;c<3;c++)pixels.data[k+c]+=grit-edge*43;
+  }
+  x.putImageData(pixels,0,0); data.putImageData(packed,0,0);
+  return {stone, surface:done(surface,{srgb:false})};
+}
+
+export function roadTex(kind, stone, seed) {
+  const [c,x]=cv(W,H), R=rng(seed);
+  x.drawImage(stone,0,0);
+  const rural=kind==='orchard', runway=kind==='airport';
+  if (rural || kind==='beach') {
+    x.fillStyle=rural?'#ad723e38':'#dfd4b22d'; x.fillRect(0,0,W,H);
+    blobs(x,W,H,R,'#bc9665',58,12,62,.7,1.2,.22);
+  }
+  const line=(pos,width,color,dash=H,period=H)=>{
+    x.fillStyle=color;
+    for(let y=0;y<H;y+=period)x.fillRect(W/2+(pos-width/2)*ppm,y,width*ppm,dash);
+  };
+  for(const side of [-1,1]){
+    line(3.08*side, .105, runway?'#f6ede0':'#e4ae3d');
+    if(kind==='plaza'||kind==='cliff')line(3.23*side,.055,'#d39a37');
+    if(!runway)line(1.025*side,.098,'#ece8d9',rural?97:154,384);
+    if(runway)line(2.51*side,.34,'#e6dfca',235,768);
+    if(kind==='plaza') {
+      const left=side<0?10:W-28;
+      x.fillStyle='#292d32'; x.fillRect(left,484,18,45);
+      x.fillStyle='#727477';
+      for(let k=0;k<9;k++)x.fillRect(left+1,485+k*5,16,2);
+    }
+  }
+  if(runway)line(0,.23,'#f4f1df',290,512);
+  // Broken rubber trails with feathered ends.
+  for(let i=0;i<(runway?8:2);i++){
+    const u=95+R()*230, v=60+R()*830, shift=R()*108-54;
+    const g=x.createLinearGradient(0,v,0,v+555);
+    g.addColorStop(0,'#11121300'); g.addColorStop(.6,'#11121370'); g.addColorStop(1,'#11121300');
+    for(const a of [u-38,u+38]){
+      x.beginPath(); x.moveTo(a,v); x.bezierCurveTo(a,v+210,a+shift,v+346,a+shift,v+555);
+      x.strokeStyle=g; x.lineWidth=11; x.stroke();
+    }
+  }
+  specks(x,W,H,R,'#555459',12100,1.8,.55,1.4,.68);
+  return done(c);
+}
+
+export function routeSign(title, number) {
+  const [c,x]=cv(768,160);
+  x.fillStyle='#123d3f'; x.fillRect(0,0,768,160);
+  x.lineWidth=5; x.strokeStyle='#ecead4'; x.strokeRect(6,6,756,148);
+  x.fillStyle='#f4b639'; x.fillRect(22,22,125,116);
+  x.textAlign='center'; x.textBaseline='middle';
+  x.fillStyle='#19232a'; x.font='900 73px Arial'; x.fillText(number,84,84);
+  x.fillStyle='#fffce4'; x.font='bold 68px Arial'; x.fillText(title,398,83,456);
+  x.fillRect(685,57,16,65);
+  x.beginPath(); x.moveTo(693,33); x.lineTo(651,75); x.lineTo(735,75); x.fill();
   return done(c);
 }
 
@@ -227,4 +255,31 @@ export function leafShape(len = 1, wid = 0.45) {
   const s = new THREE.Shape();
   s.moveTo(0, 0); s.quadraticCurveTo(wid, len * 0.45, 0, len); s.quadraticCurveTo(-wid, len * 0.45, 0, 0);
   return s;
+}
+// UVs follow the outside line as the lane opens up and narrows again.
+export function bypassTex(stone) {
+  const [c,x]=cv(208,H);
+  x.drawImage(stone,100,0,208,H,0,0,208,H);
+  x.fillStyle='#12664e60'; x.fillRect(0,0,208,H);
+  x.fillStyle='#55edb4'; x.fillRect(178,0,8,H);
+  x.strokeStyle='#bcffdf'; x.lineWidth=13;
+  for(let y=96;y<H;y+=192){
+    x.beginPath(); x.moveTo(53,y+36); x.lineTo(105,y); x.lineTo(157,y+36); x.stroke();
+  }
+  return done(c);
+}
+
+// Soft pools below the ceiling lights, six metres apart. Avoid extra point lights.
+export function pools(id){
+  const [c,x]=cv(224,192);
+  x.fillStyle='#000'; x.fillRect(0,0,224,192);
+  for(const u of [37,187]){
+    for(const y of [-48,144,336]){
+      const spot=x.createRadialGradient(u,y,0,u,y,87);
+      spot.addColorStop(0,id==='plaza'?'#805021':'#246174');
+      spot.addColorStop(1,'#00000000');
+      x.fillStyle=spot; x.fillRect(0,0,224,192);
+    }
+  }
+  const t=done(c); t.repeat.y=4; return t;
 }

@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {newRun,advance,row,TOP,NITRO_TOP,BLOWN_TOP} from '../repo-rally/core.js';
+import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,LAP} from '../repo-rally/route.js';
 const run=(s,frames,input={})=>Array.from({length:frames},()=>advance(s,1/60,input)).flat();
 const kinds=events=>events.map(e=>e.kind);
 // A quiet road: no random spawns, just what each test puts there.
@@ -138,4 +139,45 @@ test('a long hot pursuit stays bounded and sane',()=>{
  }
  assert.ok(seen.has('nephew'));
  assert.ok(seen.has('copter')||seen.has('bruiser')||seen.has('truck'));
+});
+
+
+test('the track loops continuously and follows the tangent under the player',()=>{
+ for(let d=0;d<LAP;d+=3){
+  const p=roadProfile(d);
+  assert.deepEqual(roadProfile(d+LAP),p);
+  const origin=centre(p,0);
+  assert.ok(Math.abs(origin.x)+Math.abs(origin.y)<1e-9);
+  const close=centre(p,.01);
+  assert.ok(Math.abs(close.x)+Math.abs(close.y)<1e-6);
+  assert.ok(Math.abs(origin.bank)<.055);
+  assert.ok(!tunnelAt(d)||!bypassAt(d));
+ }
+});
+
+test('bypasses let the player pass a blocked lane, recharge once and rejoin',()=>{
+ for(const [start,side] of [[48,1],[552,-1],[1032,1],[1248,1]]){
+  const s=quiet();s.objects=[];s.distance=start;s.speed=30;s.nitro=0;
+  s.objects.push({type:'barrier',x:2.05*side,z:36,broken:false});
+  const events=[];
+  for(let i=0;i<250 && s.distance<start+73;i++){
+   events.push(...advance(s,1/60,{steer:s.x*side<4.8?side:0}));
+   assert.ok(Math.abs(s.x)<=laneLimit(s.distance,side)+1e-5);
+  }
+  assert.equal(events.filter(e=>e.kind==='bypass').length,1);
+  assert.ok(!kinds(events).includes('barrier'));
+  assert.ok(s.nitro>=.4 && Math.abs(s.x)<=3.1);
+ }
+ const main=quiet();main.distance=80;main.objects=[];
+ assert.ok(!kinds(run(main,24)).includes('bypass'));
+});
+
+test('tunnel roofs block helicopter tracking but nearby ground vehicles still see you',()=>{
+ const s=quiet();
+ s.objects=[{type:'pursuer',kind:'copter',flies:true,fuel:25,x:0,z:-6}];
+ s.distance=807;run(s,30);
+ assert.ok(s.evade>0);
+ s.distance=914;run(s,30);assert.equal(s.evade,0);
+ const ground=quiet();ground.distance=155;run(ground,30);
+ assert.equal(ground.evade,0);
 });

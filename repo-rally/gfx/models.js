@@ -298,7 +298,21 @@ async function loadScenery() {
     }
   } catch (e) { console.warn('[scenery] scenery.glb unavailable, using the procedural props', e); }
 }
-await Promise.all([loadCars(), loadChars(), loadScenery()]);
+async function loadDistrict() {
+  try {
+    const kit = await new GLTFLoader().loadAsync(new URL('../assets/scenery/district.glb',import.meta.url).href);
+    for (const part of kit.scene.children) {
+      part.traverse(o => {
+        if (!o.isMesh) return;
+        o.material = M('#ffffff', {vertexColors:true, roughness:.84});
+        o.castShadow = o.receiveShadow = true;
+      });
+      SCN[part.name] = part;
+    }
+  } catch (e) { console.warn('[district] using roadside fallbacks', e); }
+}
+export function district(name) { return SCN[name]?.clone(true); }
+await Promise.all([loadCars(), loadChars(), loadScenery(), loadDistrict()]);
 
 const RECOL = new Map();
 function recolor(root, colors) {

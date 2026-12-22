@@ -1,3 +1,4 @@
+import {bypassAt, laneLimit, tunnelAt, CHUNK} from './route.js';
 // Pure game state & rules. No DOM, no canvas.
 //
 // Track frame: the kart sits at z = 0 and x is its lateral position. Every other object has
@@ -8,14 +9,15 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 export const HEAT_NAMES=['Clear','Suspicious','Wanted','Hunted','Cornered','Most Wanted'];
-const LANE=3.1;                 // half-width of the drivable road
+const LANE=laneLimit(0,1);                 // half-width of the drivable road
 export const LANES=[-2.05,0,2.05];
 const SIGHT=50;                 // a cop further than this has lost sight of you
-const KART={w:.62,l:1.08,mass:1};
+// Half extents inside the roadster bumpers, excluding the wing and mirrors.
+const KART={w:.72,l:1.43,mass:1};
 export const TOP=34, NITRO_TOP=48, BLOWN_TOP=23;
 
 export const ZONES=[
- {id:'plaza',name:'Town Plaza',sky:['#6fb8e0','#ffe9b8'],grass:'#6fa15a',road:['#e4cf94','#dcc485'],edge:'#4f8a46'},
+ {id:'plaza',name:'Docklands',sky:['#6fb8e0','#ffe9b8'],grass:'#6fa15a',road:['#e4cf94','#dcc485'],edge:'#4f8a46'},
  {id:'beach',name:'Beach Highway',sky:['#6fd0e6','#fff1c9'],grass:'#d8c489',road:['#cdbf9a','#c3b48d'],edge:'#2f7fae'},
  {id:'orchard',name:'Orchard Back Roads',sky:['#7cc0e0','#ffe6ad'],grass:'#5e9a4d',road:['#c9a46b','#bd9860'],edge:'#8a5a2e'},
  {id:'cliff',name:'Cliffside Museum Loop',sky:['#5f9fd6','#f2d9b0'],grass:'#8a8270',road:['#b7aa94','#aa9d87'],edge:'#55504a'},
@@ -242,8 +244,9 @@ export function advance(s,dt,input){
  s.vx=mix(s.vx,(inp.steer||0)*9.5*grip,clamp(dt*6,0,1));
  s.x+=(s.vx+s.pushX)*dt;s.pushX*=Math.exp(-5*dt);
  s.scrape=0;
- if(Math.abs(s.x)>LANE){
-  s.scrape=Math.sign(s.x);s.x=clamp(s.x,-LANE,LANE);
+ const edge=laneLimit(s.distance,Math.sign(s.x));
+ if(Math.abs(s.x)>edge){
+  s.scrape=Math.sign(s.x);s.x=s.scrape*edge;
   if(Math.abs(s.vx+s.pushX)>2)s.speed*=1-.5*dt;
   s.pushX=0;
  }
@@ -258,7 +261,16 @@ export function advance(s,dt,input){
  if(s.stun>0)acc=Math.min(acc,-3);
  s.speed=clamp(s.speed+acc*dt,0,54);
  s.boost=mix(s.boost,s.nitroOn?1:0,1-Math.exp(-6*dt));
+ const oldDistance=s.distance;
  s.distance+=s.speed*dt;
+ const spur=bypassAt(s.distance);
+ if(spur && spur.local>=CHUNK*1.5 && spur.local-(s.distance-oldDistance)<CHUNK*1.5 && s.x*spur.side>4){
+  s.nitro=Math.min(1,s.nitro+.4);
+  s.speed=Math.min(NITRO_TOP,s.speed+5);
+  events.push({kind:'bypass'});
+ }
+ const left=-laneLimit(s.distance,-1),right=laneLimit(s.distance,1);
+ s.x=clamp(s.x,left,right);
  if(s.tires>0){s.tires=Math.max(0,s.tires-dt);if(s.tires===0)events.push({kind:'tiresFixed'});}
  if(s.hit){s.caughtFlash=Math.max(0,s.caughtFlash-dt*2);if(s.caughtFlash<=0)s.hit=false;}
  const coinEarn=dt*(.5+lvl*.25);s.coinsEarned+=coinEarn;s.debt=Math.max(0,s.debt-coinEarn);
@@ -289,7 +301,7 @@ export function advance(s,dt,input){
  // consequences for the kart
  const kartHit=Math.max(kart.hitFront,kart.hitRear,kart.side);
  if(kartHit>0){
-  s.speed=Math.max(0,kart.speed);s.x=clamp(kart.x,-LANE,LANE);
+  s.speed=Math.max(0,kart.speed);s.x=clamp(kart.x,left,right);
   if(kart.shove)s.pushX+=kart.shove;
   if(kartHit>3){s.damage=Math.min(1,s.damage+kartHit*.012);s.hit=true;s.caughtFlash=Math.min(1,.3+kartHit*.05);}
   if(kart.hitFront>14||kart.hitRear>9)s.stun=Math.max(s.stun,.25+kartHit*.03);
@@ -351,7 +363,7 @@ export function advance(s,dt,input){
    o.used=true;
    if(s.mode==='cooldown'){s.cool=1;}
    else if(s.mode==='pursuit'){
-    const close=cops.some(c=>c.z>-40&&c.z<40)||s.objects.some(c=>c.flies&&c.fuel>0);
+    const close=cops.some(c=>c.z>-40&&c.z<40)||s.objects.some(c=>c.flies&&airSight(s,c));
     if(close)events.push({kind:'hideFail',o});
     else{s.hideNow=true;events.push({kind:'hide',o});}
    }
@@ -386,6 +398,9 @@ export function advance(s,dt,input){
  return events;
 }
 
+function airSight(s,c){
+ return c.fuel>0 && !tunnelAt(s.distance) && !tunnelAt(s.distance+c.z);
+}
 function chase(s,dt,lvl,events){
  const cops=groundCops(s);
  const copter=s.objects.find(o=>o.flies&&o.fuel>0);
@@ -428,7 +443,7 @@ function chase(s,dt,lvl,events){
  s.heat=Math.min(5,s.heat+dt*.025);
  s.bounty+=dt*8*Math.max(1,lvl);
  const seen=cops.filter(c=>!c.oncoming&&c.z>-SIGHT&&c.z<SIGHT);
- const sighted=seen.length>0||!!copter;
+ const sighted=seen.length>0||!!(copter && airSight(s,copter));
  s.lostT=sighted?0:(s.lostT||0)+dt;
  // backup only arrives while someone has (just) had eyes on you
  if(s.spawns&&s.lostT<2.5){

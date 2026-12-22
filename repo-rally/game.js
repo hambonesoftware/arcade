@@ -1,3 +1,4 @@
+import {roadProfile,centre,bypassAt,tunnelAt} from './route.js';
 import {newRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
 import {makeRenderer} from './render.js';
@@ -61,6 +62,7 @@ function continueRun(){
 $('bustedOverlay').addEventListener('click',continueRun);
 
 const SAY={
+ bypass:()=>['BYPASS!  +NITRO','good',950],
  takedown:e=>[e.cause==='breaker'?'PURSUIT BREAKER!':'TAKEDOWN! +'+e.bounty,'good',1300],
  break:e=>e.byCop?null:e.hits?['SMASH! ×'+e.hits,'good']:['SMASH!','good'],
  barrier:()=>['Barrier smashed',''],
@@ -86,7 +88,18 @@ function drawRadar(s){
  radar.clearRect(0,0,W,H);
  radar.save();radar.beginPath();radar.arc(cx,cy,R,0,7);radar.clip();
  radar.fillStyle='rgba(20,28,16,.62)';radar.fillRect(0,0,W,H);
- radar.fillStyle='rgba(255,248,220,.08)';radar.fillRect(cx-3.1*kx,0,6.2*kx,H);
+ const profile=roadProfile(s.distance);
+ const trackX=z=>cx+centre(profile,z).x*kz*.68;
+ const xAt=(x,z)=>trackX(z)+(x-s.x)*kx*.78;
+ for(let z=-65;z<85;z+=2){
+  const y=Math.round(cy-z*kz), height=Math.round(cy-(z-2)*kz)-y, cut=bypassAt(s.distance+z);
+  radar.fillStyle=tunnelAt(s.distance+z)?'rgba(129,209,224,.28)':'rgba(255,248,220,.14)';
+  radar.fillRect(xAt(-3.1,z),y,6.2*kx*.78,height);
+  if(cut){
+   radar.fillStyle='rgba(69,255,178,.55)';
+   radar.fillRect(xAt(cut.side*3.1,z),y,cut.side*cut.width*kx*.78,height);
+  }
+ }
  radar.strokeStyle='rgba(255,248,220,.16)';radar.lineWidth=2;
  for(const r of [.33,.66,1]){radar.beginPath();radar.arc(cx,cy,R*r,0,7);radar.stroke();}
  const sweep=performance.now()/500;
@@ -98,7 +111,7 @@ function drawRadar(s){
   else if(o.type==='traffic')col='rgba(255,255,255,.6)';
   else if(o.type==='cooldown'){col='#8cff6a';r*=1.3;}
   if(!col)continue;
-  radar.fillStyle=col;radar.beginPath();radar.arc(cx+o.x*kx,cy-o.z*kz,r,0,7);radar.fill();
+  radar.fillStyle=col;radar.beginPath();radar.arc(xAt(o.x,o.z),cy-o.z*kz,r,0,7);radar.fill();
  }
  radar.restore();
  radar.fillStyle='#fff6d9';radar.beginPath();radar.moveTo(cx,cy-7);radar.lineTo(cx+5,cy+6);radar.lineTo(cx-5,cy+6);radar.fill();
@@ -131,7 +144,7 @@ function loop(now){
  }
  flashT=Math.max(0,flashT-dt*2);
  $('flash').style.opacity=flashT*.35;
- const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&o.z<0).sort((a,b)=>b.z-a.z)[0];
+ const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
  sound(state,tail);
  const label=tail?(tail.flies?'Copter':tail.kind==='truck'?'Truck':tail.kind==='bruiser'?'Bruiser':'Van')+' · '+Math.ceil(-tail.z)+' m':state.mode==='cooldown'?'Cooling down':state.mode==='patrol'?'Clear':'Out of sight';
  $('gap').textContent=label;
