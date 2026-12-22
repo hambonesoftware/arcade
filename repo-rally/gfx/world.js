@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import * as Mo from './models.js';
-import { CHUNK, tunnelAt, bypassAt } from '../route.js';
+import { CHUNK, tunnelAt, bypassAt, curvature } from '../route.js';
 import { tunnelBay } from './tunnel.js';
 import { zoneAt, ZONES } from '../core.js';
 
@@ -15,7 +15,27 @@ function bakeProps(props, out) {
 }
 
 export { CHUNK };
+// Layer 1 holds ground cover and the distant backdrop: the main camera draws it, the
+// rearview mirror (layer 0 only) skips it, which roughly halves the mirror's cost.
+export const SCENERY_LAYER = 1;
 const COUNT = 7, RING = CHUNK * COUNT, BEHIND = 24;
+// Bends tighter than this get chevron boards on the outside edge.
+const CHEVRON_CURVE = .0045;
+function chevronMaterial(dir) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#16171a'; g.fillRect(0, 0, 128, 96);
+  g.fillStyle = '#ffcf2e';
+  for (const off of [-26, 14]) {
+    g.beginPath();
+    const x = 64 + off * dir, w = 22 * dir;
+    g.moveTo(x - w, 14); g.lineTo(x + w * .2, 14); g.lineTo(x + w * 1.4, 48); g.lineTo(x + w * .2, 82); g.lineTo(x - w, 82); g.lineTo(x + w * .2, 48);
+    g.closePath(); g.fill();
+  }
+  g.strokeStyle = '#ffcf2e'; g.lineWidth = 5; g.strokeRect(3, 3, 122, 90);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .42, roughness: .5 });
+}
 const ROAD_W = 7, CURB = 3.5;
 
 const SPEC = {
@@ -74,6 +94,8 @@ export function makeWorld(scene) {
   const shortcutMat=new THREE.MeshStandardMaterial({map:shortcutMap,roughness:.74,
     emissiveMap:shortcutMap,emissive:0xffffff,emissiveIntensity:.36});
   const signs = {};
+  const chevrons = { [-1]: chevronMaterial(-1), [1]: chevronMaterial(1) };
+  const chevronGeo = new THREE.PlaneGeometry(.92, .69);
   const shopSigns = [['TURBO','#ab3418'],['TIRES','#1b343c'],['OIL  07','#be6514']].map(([word,color])=>{
     const map=T.labelTex(word,color,'#fff3d2',456,144);
     return new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.88});
@@ -131,7 +153,7 @@ export function makeWorld(scene) {
   waterN.repeat.set(14, 14);
   const ocean = new THREE.Mesh(new THREE.PlaneGeometry(420, 320, 1, 120).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: '#1f8fae', roughness: 0.12, metalness: 0.1, normalMap: waterN, normalScale: new THREE.Vector2(0.18, 0.18), envMapIntensity: 1.1 }));
-  ocean.position.set(218, -0.55, -140); ocean.receiveShadow = true; scene.add(ocean);
+  ocean.position.set(218, -0.55, -140); ocean.receiveShadow = true; ocean.layers.set(SCENERY_LAYER); scene.add(ocean);
 
   const R = T.rng(77);
   const far = new THREE.Group(); scene.add(far);
@@ -158,6 +180,8 @@ export function makeWorld(scene) {
   }
   Mo.bakeStatic(clouds);
   for (const m of clouds.children) m.receiveShadow = false;
+  far.traverse(o => o.layers.set(SCENERY_LAYER));
+  clouds.traverse(o => o.layers.set(SCENERY_LAYER));
   let cloudT = 0;
 
   // --- chunks ---
@@ -180,12 +204,16 @@ export function makeWorld(scene) {
     pebbles.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(60 * 3), 3);
     const bushes = new THREE.InstancedMesh(Mo.bushGeo(), bushMat, 20); bushes.receiveShadow = true; bushes.castShadow = true; bushes.frustumCulled = false;
     bushes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(20 * 3), 3);
+    for (const m of [grass, flowers, pebbles]) m.layers.set(SCENERY_LAYER);
     const props = new THREE.Group(), baked = new THREE.Group();
     group.add(road, gl, gr, shore, cliff, curbs, grass, flowers, pebbles, bushes, props, baked);
     chunks.push({ group, road, gl, gr, shore, cliff, curbs, grass, flowers, pebbles, bushes, props, baked, phase: i * CHUNK, last: null });
   }
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c3 = new THREE.Color();
+  // Ground-cover density: slow GPUs thin the grass, flowers and pebbles (see render.js).
+  let detail = 1;
+  function setDetail(f) { detail = f; for (const ch of chunks) ch.last = null; }
   function setInst(mesh, i, x, y, z, ry, s, sy = s, color, jitter = 0.15, Rr) {
     q.setFromEuler(e.set(0, ry, 0)); sc.set(s, sy, s); m4.compose(v.set(x, y, z), q, sc); mesh.setMatrixAt(i, m4);
     c3.set(color); const f = 1 - jitter + Rr() * jitter * 2; c3.multiplyScalar(f); mesh.setColorAt(i, c3);
@@ -223,9 +251,9 @@ export function makeWorld(scene) {
       }
       mesh.count = k; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     };
-    scatter(ch.grass, s.grass[1], (i, x, z) => setInst(ch.grass, i, x, 0, z, R() * 6.3, 0.8 + R() * 0.9, 0.7 + R() * 1.0, s.grass[0], 0.2, R));
-    scatter(ch.flowers, s.flowers, (i, x, z) => setInst(ch.flowers, i, x, 0, z, R() * 6.3, 0.9 + R() * 0.6, 0.8 + R() * 0.6, s.pal[Math.floor(R() * s.pal.length)], 0.05, R));
-    scatter(ch.pebbles, s.pebbles, (i, x, z) => setInst(ch.pebbles, i, x, 0.02, z, R() * 6.3, 0.5 + R() * 1.4, 0.4 + R() * 0.6, zoneId === 'beach' ? '#d8cbb0' : '#8f897c', 0.15, R));
+    scatter(ch.grass, Math.round(s.grass[1] * detail), (i, x, z) => setInst(ch.grass, i, x, 0, z, R() * 6.3, 0.8 + R() * 0.9, 0.7 + R() * 1.0, s.grass[0], 0.2, R));
+    scatter(ch.flowers, Math.round(s.flowers * detail), (i, x, z) => setInst(ch.flowers, i, x, 0, z, R() * 6.3, 0.9 + R() * 0.6, 0.8 + R() * 0.6, s.pal[Math.floor(R() * s.pal.length)], 0.05, R));
+    scatter(ch.pebbles, Math.round(s.pebbles * detail), (i, x, z) => setInst(ch.pebbles, i, x, 0.02, z, R() * 6.3, 0.5 + R() * 1.4, 0.4 + R() * 0.6, zoneId === 'beach' ? '#d8cbb0' : '#8f897c', 0.15, R));
     scatter(ch.bushes, s.bushes, (i, x, z) => { const sz = 0.6 + R() * 0.9; setInst(ch.bushes, i, Math.sign(x) * Math.max(Math.abs(x), CURB + 1.4), 0.2 * sz, z, R() * 6.3, sz, sz * 0.8, zoneId === 'cliff' ? '#6f9a45' : '#4f9e44', 0.2, R); });
 
     // props
@@ -309,6 +337,18 @@ export function makeWorld(scene) {
         for(let z=-2;z>-CHUNK;z-=6){
           box(steel,side*3.79,.385,z,.11,.77,.13,false);
           box(yellow,side*3.79,.66,z+.01,.12,.165,.145,false);
+        }
+      }
+    }
+    // Chevron boards on the outside of tight bends point the way and whip past at speed.
+    const bend = curvature((section + .5) * CHUNK);
+    if (Math.abs(bend) > CHEVRON_CURVE) {
+      const side = -Math.sign(bend);
+      if (side !== cut?.side) {
+        const x = side * 4.72;
+        for (let z = -5; z > -CHUNK; z -= 6) {
+          box(steel, x, .62, z, .08, 1.24, .08, false);
+          ch.props.add(Mo.mk(chevronGeo, chevrons[-side], x, 1.42, z + .05, { cast: false }));
         }
       }
     }
@@ -425,12 +465,12 @@ export function makeWorld(scene) {
     for (const f of [Mo.makeLamp, Mo.makePlanter, Mo.makeCafe, Mo.makeBench, Mo.makeHouse, Mo.makeBlossomTree, Mo.makeRoundTree, Mo.makeFruitTree,
       Mo.makeUmbrella, Mo.makeBeachChair, Mo.makeSurfboard, Mo.makeRock, Mo.makePalm, Mo.makeHayBale, Mo.makePine, Mo.makeHangar, Mo.makeTower, Mo.makePlane,
       Mo.makeWindsock, Mo.makeLighthouse, Mo.makeMuseum, Mo.makeBarn]) g.add(f(R));
-    g.add(Mo.makeFenceRun(4), Mo.makeGuardRail(4), Mo.makeRunwayLight('#ffd23a'));
+    g.add(Mo.makeFenceRun(4), Mo.makeGuardRail(4), Mo.makeRunwayLight('#ffd23a'), Mo.mk(chevronGeo, chevrons[1], 0, 1, 0));
     for (const z of ZONES) { const a = new THREE.Mesh(roadGeo, mats[z.id].road), b = new THREE.Mesh(groundGeo, mats[z.id].ground); g.add(a, b); }
     g.traverse((o) => { o.frustumCulled = false; });
     g.position.z = -10;
     return g;
   }
 
-  return { update, warmupGroup, ocean };
+  return { update, warmupGroup, ocean, setDetail };
 }

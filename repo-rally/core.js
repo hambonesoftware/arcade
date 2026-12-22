@@ -1,4 +1,4 @@
-import {bypassAt, laneLimit, tunnelAt, CHUNK} from './route.js';
+import {bypassAt, laneLimit, tunnelAt, curvature, CHUNK} from './route.js';
 // Pure game state & rules. No DOM, no canvas.
 //
 // Track frame: the kart sits at z = 0 and x is its lateral position. Every other object has
@@ -15,6 +15,12 @@ const SIGHT=50;                 // a cop further than this has lost sight of you
 // Half extents inside the roadster bumpers, excluding the wing and mirrors.
 const KART={w:.72,l:1.43,mass:1};
 export const TOP=34, NITRO_TOP=48, BLOWN_TOP=23;
+// Handling. Bends carry the kart toward the outside at CORNER * speed^2 * curvature (m/s):
+// about 6.6 m/s at top speed in the tightest bend (70% steering holds it) and 13 m/s on
+// nitro, more than full steering (9.5 m/s) can hold. A drift (handbrake, or brake while
+// steering hard) cancels most of that carry, bleeds a little speed and refills nitro.
+// Hitting a barrier faster than WALL_HIT m/s costs speed.
+export const CORNER=.7, STEER=9.5, DRIFT_MIN=20, WALL_HIT=5;
 
 export const ZONES=[
  {id:'plaza',name:'Docklands',sky:['#6fb8e0','#ffe9b8'],grass:'#6fa15a',road:['#e4cf94','#dcc485'],edge:'#4f8a46'},
@@ -41,6 +47,7 @@ const PAINT=['#7fc8a9','#f2c94c','#e98aa8','#9ab8f2','#f4f1ea','#c9a2e8','#f29a6
 export function newRun(carry={}){
  const state={
   x:0,vx:0,pushX:0,distance:carry.distance||0,speed:20,
+  drift:0,driftT:0,driftLet:0,slide:0,corner:0,wallT:0,wallHit:0,
   nitro:1,nitroOn:false,boost:0,braking:false,stun:0,tires:0,damage:0,scrape:0,
   heat:1,mode:'pursuit',bust:0,evade:0,cool:0,bounty:0,
   banked:carry.banked||0,takedowns:carry.takedowns||0,busts:carry.busts||0,escapes:carry.escapes||0,
@@ -229,6 +236,16 @@ function driveTraffic(s,car,dt){
  car.vx=mix(car.vx,0,1-Math.exp(-3*dt));
 }
 
+// A clean drift of a second or more pays out on the exit; one that ends in a wall doesn't.
+function endDrift(s,events,crashed=false){
+ const t=s.driftT;
+ s.drift=0;s.driftT=0;s.driftLet=0;
+ if(crashed||t<1)return;
+ const bounty=Math.round(t*30);
+ if(s.mode==='pursuit')s.bounty+=bounty;
+ events.push({kind:'drift',time:t,bounty:s.mode==='pursuit'?bounty:0});
+}
+
 // ---------------------------------------------------------------- the step
 export function advance(s,dt,input){
  if(s.won||s.busted)return [];
@@ -237,27 +254,58 @@ export function advance(s,dt,input){
  const lvl=Math.min(5,Math.floor(s.heat));
  s.time+=dt;
 
- // --- the kart: steering, gas (always on), brake, nitro
+ // --- the kart: steering against the bend, handbrake drift, gas (always on), brake, nitro
  const blown=s.tires>0;
- s.stun=Math.max(0,s.stun-dt);
+ s.stun=Math.max(0,s.stun-dt);s.wallT=Math.max(0,s.wallT-dt);
+ const steer=clamp(inp.steer||0,-1,1);
  const grip=(blown?.6:1)*(s.stun>0?.35:1);
- s.vx=mix(s.vx,(inp.steer||0)*9.5*grip,clamp(dt*6,0,1));
+ // Start a drift with the handbrake, or by braking while steering hard at speed.
+ if(!s.drift&&s.speed>DRIFT_MIN&&s.stun<=0&&Math.abs(steer)>.3&&(inp.drift||(inp.brake&&Math.abs(steer)>.6))){
+  s.drift=Math.sign(steer);s.driftT=0;s.driftLet=0;events.push({kind:'driftStart'});
+ }
+ if(s.drift){
+  s.driftT+=dt;
+  // It holds while the wheel stays turned into the slide; straighten up to catch it.
+  if(steer*s.drift>.2||inp.drift)s.driftLet=0;else s.driftLet+=dt;
+  if(s.driftLet>.3||s.speed<DRIFT_MIN-4||s.stun>0)endDrift(s,events);
+ }
+ s.slide=mix(s.slide,s.drift?1:0,1-Math.exp(-(s.drift?7:4)*dt));
+ s.corner=-CORNER*s.speed*s.speed*curvature(s.distance);
+ // In a slide, holding the wheel well into it follows the bend: full lock tightens the
+ // line, easing off lets it run wide.
+ const turn=steer-s.drift*.5*s.slide;
+ const target=turn*STEER*grip*(1-.45*s.slide)+s.corner*(1-.78*s.slide);
+ s.vx=mix(s.vx,target,clamp(dt*(6-2.5*s.slide),0,1));
  s.x+=(s.vx+s.pushX)*dt;s.pushX*=Math.exp(-5*dt);
- s.scrape=0;
+ s.scrape=0;s.wallHit=0;
  const edge=laneLimit(s.distance,Math.sign(s.x));
  if(Math.abs(s.x)>edge){
-  s.scrape=Math.sign(s.x);s.x=s.scrape*edge;
-  if(Math.abs(s.vx+s.pushX)>2)s.speed*=1-.5*dt;
-  s.pushX=0;
+  const side=Math.sign(s.x),into=(s.vx+s.pushX)*side;
+  s.scrape=side;s.x=side*edge;
+  if(into>WALL_HIT&&s.wallT<=0){
+   // a real hit: it knocks you back off the barrier and costs speed
+   s.wallHit=into;s.wallT=.5;
+   s.speed=Math.max(10,s.speed-into*1.5);
+   s.damage=Math.min(1,s.damage+into*.005);
+   s.pushX=-side*into*.5;s.vx*=.25;
+   s.hit=true;s.caughtFlash=Math.max(s.caughtFlash,Math.min(.8,.2+into*.04));
+   if(s.drift)endDrift(s,events,true);
+   events.push({kind:'wall',impact:into});
+  }else{
+   if(into>1.5)s.speed*=1-.6*dt;     // grinding along it
+   if(s.pushX*side>0)s.pushX=0;
+  }
  }
- s.braking=!!inp.brake;
- s.nitroOn=!!inp.nitro&&s.nitro>.02&&s.stun<=0&&!s.braking;
+ s.braking=!!inp.brake||!!(inp.drift&&s.drift);
+ s.nitroOn=!!inp.nitro&&s.nitro>.02&&s.stun<=0&&!inp.brake;
  if(s.nitroOn)s.nitro=Math.max(0,s.nitro-dt*.3);else s.nitro=Math.min(1,s.nitro+dt*.03);
+ if(s.drift&&s.speed>24)s.nitro=Math.min(1,s.nitro+dt*.08*s.slide);
  const top=blown?BLOWN_TOP:s.nitroOn?NITRO_TOP:TOP;
  let acc;
- if(s.braking)acc=-26;
+ if(inp.brake)acc=-26;
  else if(s.speed<top)acc=(top-s.speed)*.5+(s.nitroOn?9:1.2);
  else acc=(top-s.speed)*.9;
+ if(s.drift&&!inp.brake)acc=inp.drift?Math.min(acc,-4):acc*.45;   // a slide scrubs speed
  if(s.stun>0)acc=Math.min(acc,-3);
  s.speed=clamp(s.speed+acc*dt,0,54);
  s.boost=mix(s.boost,s.nitroOn?1:0,1-Math.exp(-6*dt));

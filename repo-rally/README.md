@@ -6,8 +6,18 @@ chased down an island road by a raccoon tycoon's repo crew while trying to pay o
 ![Pursuit](screenshots/pursuit.png)
 
 **Controls.** Gas is always on. ← → / A·D steer (or drag on touch), ↓ / S brakes, ↑ / W / Shift
-fires nitro, and holding **Space** or the rearview mirror looks back. On phones, BRAKE and NITRO
-pedals sit at the bottom of the screen. Select **Sound off** to enable engine, wind and siren audio.
+fires nitro, **Space** is the handbrake for drifting, and holding **C** or the rearview mirror looks
+back. On phones, BRAKE and NITRO pedals sit at the bottom of the screen; brake while steering hard
+to drift. Select **Sound off** to enable engine, wind, siren and tyre audio.
+
+**Handling.** You drive the bends yourself. A bend carries the kart toward the outside barrier in
+proportion to speed squared, so the tightest bend needs about 70% steering at top speed and more
+than full lock on nitro. Hit the barrier hard and you lose speed and take damage; lean on it and
+you grind. A drift (Space, or brake while steering hard above about 70 km/h) cancels most of the
+outward push: hold the wheel well into the slide to follow the bend, add lock to tighten, ease off
+to run wide, and straighten up to catch it. Slides scrub a little speed, refill nitro, and pay
+bounty in a pursuit if they last a second and don't end in a wall. Chevron boards mark the outside
+of every tight bend.
 
 **Road features.** The car follows the main road through banked curves and hills.
 Steer onto a green chevron lane and pass under its gate to recharge up to 40% of the
@@ -51,8 +61,17 @@ python -m http.server 8080
 then open http://127.0.0.1:8080/.
 
 Quality: `?q=high` turns on screen-space ambient occlusion, 4x MSAA, soft shadows and 1.5x
-resolution (for a real GPU). Default is tuned for laptop integrated graphics and steps down
-resolution, then shadows, on its own if frames run slow. `?q=low` forces the cheapest path.
+resolution (for a real GPU). By default the first frame runs a short benchmark behind the loading
+screen. Slow GPUs (integrated laptop chips, most phones) then drop real-time shadows and
+multisampling, update the mirror every other frame and thin the grass, flowers and pebbles. These
+choices are made once: switching shadows mid-game recompiles every shader and freezes the game.
+After that the render scale moves between 0.6 and 1 (0.5 on phones) to hold about 30 fps.
+`?q=low` forces the cheapest path. The rearview mirror skips ground cover and the backdrop
+(`SCENERY_LAYER` in `gfx/world.js`).
+
+Sense of speed: the field of view widens with speed and punches out when nitro fires, the camera
+rumbles harder with speed, nitro, slides and scrapes and jolts off barrier hits, it swings out to
+show the kart side-on in a drift, and radial speed lines and zoom blur grow toward the edges.
 
 ## Vehicles
 The player's roadster, the Collection Crew van and the Repo Co. tow truck are modeled in
@@ -124,7 +143,8 @@ The chase uses automatic cornering. The player steers between lanes.
   Roads (dusty asphalt, fences, fruit trees, hay, barns), Cliffside (guard rail, pines, rocks,
   lighthouse, museum), Airport Runway (runway lights, hangars, tower, parked planes)
 - Driving: automatic gas, brakes, a nitro tank that refills slowly (and on near misses,
-  smashes and takedowns), blown tires that cap your speed
+  smashes, takedowns and drifts), blown tires that cap your speed, bends that push you wide,
+  handbrake drifts, and barrier hits that cost speed
 - Heat (1-5) rises with chase time and takedowns and sets what the crew sends:
   - Heat 1: one repo van that rams your tail
   - Heat 2: a second van that pulls alongside and swings into you, plus barrier roadblocks

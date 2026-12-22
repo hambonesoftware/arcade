@@ -10,7 +10,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import * as T from './gfx/textures.js';
 import * as Mo from './gfx/models.js';
-import { makeWorld } from './gfx/world.js';
+import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
 import { makeFx } from './gfx/fx.js';
 import { BANK, roadProfile, centre, tunnelDepth, tunnelAt } from './route.js';
 import { zoneAt } from './core.js';
@@ -44,6 +44,7 @@ export function makeRenderer(canvas) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 1500);
+  camera.layers.enable(SCENERY_LAYER);
   scene.fog = new THREE.Fog(FOG.plaza, 38, 264);
 
   // --- sky + image-based lighting ---
@@ -219,19 +220,47 @@ export function makeRenderer(canvas) {
     scene.remove(g);
   }
 
-  // --- adaptive quality ---
-  let perfFrames = 0, perfSum = 0, lastNow = performance.now(), perfDone = quality !== 'auto';
+  // --- performance ---
+  // A short benchmark on the first frame, behind the loading screen, picks a tier. Slow GPUs
+  // (integrated laptop chips, most phones) lose real-time shadows, multisampling, half the
+  // mirror updates and most of the ground cover. Shadows are decided only here: switching them mid-game recompiles every
+  // shader and freezes the game for a second or more. After that the render scale moves
+  // between minRatio and maxRatio to hold about 30 frames per second.
+  const scaled = quality === 'auto' || quality === 'phone';
+  const maxRatio = pixelRatio, minRatio = quality === 'phone' ? 0.5 : 0.6;
+  let benched = !scaled, tier = quality === 'high' ? 'high' : 'full', mirrorEvery = 1;
+  function bench() {
+    benched = true;
+    const gl = renderer.getContext(), px = new Uint8Array(4);
+    const frame = () => { composer.render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    frame(); frame();
+    const t0 = performance.now();
+    for (let i = 0; i < 4; i++) frame();
+    const ms = (performance.now() - t0) / 4;
+    if (ms > 22) {
+      tier = 'lite';
+      sun.castShadow = false;
+      mirrorEvery = 2;
+      world.setDetail(0.4);
+      mirror.setSize(phone ? 384 : 480, phone ? 118 : 148);
+      for (const target of [composer.renderTarget1, composer.renderTarget2]) { target.samples = 0; target.dispose(); }
+      pixelRatio = Math.max(minRatio, Math.min(pixelRatio, ms > 45 ? 0.75 : 0.85));
+      resize(W, H);
+    }
+    benchMs = +ms.toFixed(1);
+  }
+  let benchMs = 0, perfFrames = 0, perfSum = 0, lastNow = performance.now(), settle = 0;
   function adapt() {
     const now = performance.now(), ms = now - lastNow; lastNow = now;
-    if (perfDone || document.hidden || ms > 250) return;
+    if (!scaled || !benched || document.hidden || ms > 250) return;
+    if (settle > 0) { settle--; return; }
     perfFrames++; perfSum += ms;
-    if (perfFrames === 120) {
-      const avg = perfSum / perfFrames; perfFrames = 0; perfSum = 0;
-      // Fallback chain for slow GPUs: drop resolution first, then real-time shadows.
-      if (avg > 30 && pixelRatio > 0.75) { pixelRatio = Math.max(0.75, pixelRatio - 0.25); resize(W, H); }
-      else if (avg > 30 && sun.castShadow) { sun.castShadow = false; }
-      else perfDone = true;
-    }
+    if (perfFrames < 40) return;
+    const avg = perfSum / perfFrames; perfFrames = 0; perfSum = 0;
+    let next = pixelRatio;
+    if (avg > 38) next = Math.max(minRatio, pixelRatio * (avg > 60 ? 0.8 : 0.9));
+    else if (avg < 25) next = Math.min(maxRatio, pixelRatio + 0.05);
+    if (Math.abs(next - pixelRatio) > 0.01) { pixelRatio = next; resize(W, H); settle = 10; }
   }
 
   const fogCol = new THREE.Color(FOG.plaza), tmpC = new THREE.Color();
@@ -249,6 +278,8 @@ export function makeRenderer(canvas) {
     }
   }
   let t = 0, envHeat = -1, frameNo = 0;
+  // camera feel: FOV punch on nitro, a jolt off barriers, a swing to the outside in a drift
+  let fovBase = 56, kick = 0, jolt = 0, prevNitro = false, driftDir = 0;
   function render(state, dt, mode, looking=false) {
     adapt();
     t += dt;
@@ -343,8 +374,11 @@ export function makeRenderer(canvas) {
 
     // player
     player.position.set(state.x, 0, 0);
-    rig.rotation.y = -state.vx * 0.045;
-    rig.rotation.z = state.vx * 0.012;
+    if (state.drift) driftDir = state.drift;
+    const slide = state.slide || 0;
+    // In a drift the nose points further into the bend than the kart is travelling.
+    rig.rotation.y = -state.vx * 0.045 - driftDir * slide * 0.42;
+    rig.rotation.z = state.vx * 0.012 + driftDir * slide * 0.025;
     kart.position.y = Math.sin(t * 19) * 0.012 * (0.3 + speedT);
     const KU = kart.userData;
     for (const w of KU.wheels) {
@@ -353,7 +387,8 @@ export function makeRenderer(canvas) {
       w.userData.spin.rotation.x -= state.speed * dt / radius;
       w.position.y = radius - kart.position.y - w.position.x * Math.tan(rig.rotation.z);
     }
-    for (const w of KU.front) w.rotation.y = -state.vx * 0.06;
+    // front wheels counter-steer against the slide
+    for (const w of KU.front) w.rotation.y = -state.vx * 0.06 + driftDir * slide * 0.38;
     playerPaint.emissive.setRGB(state.hit ? 0.5 * state.caughtFlash : 0, 0, 0);
     if (KU.crumple) Mo.setCrumple(KU.crumple, state.damage || 0);
     if (KU.tails) for (const m of KU.tails) m.emissiveIntensity = state.braking ? 11 : 3;
@@ -362,7 +397,7 @@ export function makeRenderer(canvas) {
       const k = state.boost * (0.75 + Math.random() * 0.5);
       f.scale.set(0.8 + k * 0.5, 0.8 + k * 0.5, k * 1.6);
     }
-    if (state.scrape) fx.scrape(state.x + state.scrape * 0.62, 0.25, 0.3, state.scrape, 3);
+    if (state.scrape) fx.scrape(state.x + state.scrape * 0.62, 0.25, 0.3, state.scrape, state.wallHit ? 24 : 3);
     if (state.tires > 0 && Math.random() < dt * 30) fx.scrape(state.x + (Math.random() < 0.5 ? -0.6 : 0.6), 0.1, 0.62, 0, 2);
     if ((state.damage || 0) > 0.45 && Math.random() < dt * 14 * state.damage) fx.smoke(state.x, 0.75, -0.8, state.damage - 0.3);
     const F = fox.userData;
@@ -385,18 +420,28 @@ export function makeRenderer(canvas) {
       camera.lookAt(state.x*.6,1.05,4);
       camera.fov=W<H?57:51;
     } else {
-      const shake = reduce ? 0 : state.caughtFlash*.14;
+      if (state.nitroOn && !prevNitro) kick = 1;
+      prevNitro = state.nitroOn; kick *= Math.exp(-2.6 * dt);
+      if (state.wallHit) jolt = Math.min(1, jolt + state.wallHit * 0.09);
+      jolt *= Math.exp(-5 * dt);
+      // Road rumble grows with speed and nitro; drifts, scrapes and hits add to it.
+      const rumble = reduce ? 0 : 0.004 + speedT * speedT * 0.018 + state.boost * 0.02 + slide * 0.025 +
+        (state.scrape ? 0.04 : 0) + jolt * 0.22 + state.caughtFlash * 0.14;
+      const sx = rumble * (Math.sin(t * 47) + 0.6 * Math.sin(t * 83 + 1.3));
+      const sy = rumble * 0.7 * (Math.sin(t * 59 + 0.7) + 0.5 * Math.sin(t * 97 + 2.1));
       const portrait=W<H;
       cameraX=THREE.MathUtils.damp(cameraX,state.x,portrait?11:6,dt);
       const trail=reduce?0:Math.max(-.85,Math.min(.85,cameraX-state.x));
-      const back=(portrait?5.45:4.55)+speedT*.52;
-      camera.position.set(state.x+trail+shake*Math.sin(t*88),2.04-speedT*.38+shake*Math.cos(t*105),back);
+      const swing=reduce?0:-driftDir*slide*.7;          // out to the side to show the slide
+      const back=(portrait?5.45:4.55)+speedT*.52+state.boost*.3;
+      camera.position.set(state.x+trail+swing+sx,2.04-speedT*.38-state.boost*.1+sy,back);
       const lead=centre(profile,18);
       const follow=reduce ? .18 : .52;
-      camera.lookAt(state.x*.88+state.vx*.06+lead.x*follow,.93+lead.y*follow+profile[0]*state.x*BANK,-10);
+      camera.lookAt(state.x*.88+state.vx*.06+lead.x*follow+driftDir*slide*.6,.93+lead.y*follow+profile[0]*state.x*BANK,-10);
       if(!reduce)camera.rotateZ(profile[0]*.024);
-      if(!reduce)camera.rotateZ(-state.vx*.004);
-      camera.fov=THREE.MathUtils.damp(camera.fov,(portrait?62:55)+(reduce?6:speedT*18+state.boost*3),5,dt);
+      if(!reduce)camera.rotateZ(-state.vx*.004+driftDir*slide*.02);
+      fovBase=THREE.MathUtils.damp(fovBase,(portrait?62:55)+(reduce?6:speedT*18+state.boost*8),5,dt);
+      camera.fov=fovBase+(reduce?0:kick*7);
     }
     camera.updateProjectionMatrix();
     fx.setPointScale(H * pixelRatio * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
@@ -405,16 +450,20 @@ export function makeRenderer(canvas) {
     const contacts=KU.wheels.filter(w=>w.position.z>0).map(({position:{x,z}})=>
       [state.x+x*cs+z*sn,z*cs-x*sn]);
     fx.update(dt, state, zone.id, contacts, t);
+    // tyre smoke off the rear wheels in a slide
+    if (slide > 0.35 && state.speed > 14 && Math.random() < dt * 40 * slide)
+      for (const [cx, cz] of contacts) fx.smoke(cx, 0.22, cz + 0.2, 0.04, state.speed * 0.15);
 
     updateTrack(scene,profile);
-    grade.uniforms.uBlur.value = reduce ? 0 : speedT * .085 + state.boost * .025;
+    grade.uniforms.uBlur.value = reduce ? 0 : speedT * .085 + state.boost * .045 + kick * .03;
+    grade.uniforms.uLines.value = reduce ? 0 : clamp01((state.speed - 28) / 18) * .55 + state.boost * .55;
     grade.uniforms.uHeat.value = heatT;
     grade.uniforms.uTime.value = t;
     grade.uniforms.uHit.value = state.caughtFlash || 0;
     if (bloom) bloom.strength = 0.28 + heatT * 0.25;
 
     grade.uniforms.showMirror.value=!looking;
-    if(!looking)renderMirror(state);
+    if(!looking&&frameNo%mirrorEvery===0)renderMirror(state);
     // Keep the chase in the mirror: nothing behind the kart is drawn by the follow camera,
     // so no vehicle ever crosses the lens. Cars that pull alongside or ahead stay in view.
     for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=looking?o.z<4:o.z>-1.6;
@@ -423,9 +472,13 @@ export function makeRenderer(canvas) {
       scene.fog=rearFog;
       composer.render(dt);
       scene.fog=fog;
-    }else composer.render(dt);
+    }else{
+      if(!benched)bench();
+      composer.render(dt);
+    }
   }
 
-  window.__rr = { renderer, scene, camera, gtao, composer, quality, canFloat };
+  window.__rr = { renderer, scene, camera, gtao, composer, quality, canFloat,
+    get tier() { return tier; }, get benchMs() { return benchMs; }, get ratio() { return pixelRatio; } };
   return { resize, render };
 }

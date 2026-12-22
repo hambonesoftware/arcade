@@ -43,10 +43,10 @@ try{
  await capture(mobile?'portrait':'pursuit');
 
  if(mobile)await page.locator('#mirror').hover();
- if(mobile)await page.mouse.down();else await page.keyboard.down('Space');
+ if(mobile)await page.mouse.down();else await page.keyboard.down('c');
  await page.waitForFunction(()=>window.__rr.camera.position.z<0);
  await capture(mobile?'portrait-rear':'look-back');
- if(mobile)await page.mouse.up();else await page.keyboard.up('Space');
+ if(mobile)await page.mouse.up();else await page.keyboard.up('c');
  await page.waitForFunction(()=>window.__rr.camera.position.z>0);
  await page.keyboard.down('ArrowLeft');
  await page.waitForFunction(()=>window.__repoRally.state.x<-.6);

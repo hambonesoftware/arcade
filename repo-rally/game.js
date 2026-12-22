@@ -13,18 +13,19 @@ window.addEventListener('resize',resize);resize();
 function seed(){for(let z=10;z<70;z+=9)row(state,z);state.next=72;}
 seed();
 
-// --- input: steer with arrows / A D / drag, brake with down / S, nitro with Shift / up / W
+// --- input: steer with arrows / A D / drag, brake with down / S, nitro with Shift / up / W,
+// handbrake drift with Space, look back with C (or hold the mirror)
 const KEYMAP={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowdown:'brake',s:'brake',
- shift:'nitro',arrowup:'nitro',w:'nitro',n:'nitro'};
+ shift:'nitro',arrowup:'nitro',w:'nitro',n:'nitro',c:'look'};
 document.addEventListener('keydown',e=>{
  const k=KEYMAP[e.key.toLowerCase()];
  if(k){keys.add(k);if(e.key.startsWith('Arrow'))e.preventDefault();}
  if((e.key==='Enter'||e.code==='Space')&&mode==='busted'){e.preventDefault();continueRun();return;}
- if(e.code==='Space'&&e.target!==$('sound')){e.preventDefault();keys.add('look');}
+ if(e.code==='Space'&&e.target!==$('sound')){e.preventDefault();keys.add('drift');}
 });
 document.addEventListener('keyup',e=>{
  const k=KEYMAP[e.key.toLowerCase()];if(k)keys.delete(k);
- if(e.code==='Space')keys.delete('look');
+ if(e.code==='Space')keys.delete('drift');
 });
 canvas.addEventListener('pointerdown',e=>{pointer=e.pointerId;canvas.setPointerCapture(pointer);drag=clamp((e.clientX-canvas.clientWidth/2)/(canvas.clientWidth*.3),-1,1);});
 canvas.addEventListener('pointermove',e=>{if(pointer===e.pointerId)drag=clamp((e.clientX-canvas.clientWidth/2)/(canvas.clientWidth*.3),-1,1);});
@@ -44,7 +45,7 @@ holdButton($('brakeBtn'),'brake');
 holdButton($('nitroBtn'),'nitro');
 window.addEventListener('blur',()=>{keys.clear();held.clear();drag=0;pointer=null;last=0;});
 function input(){
- return {steer:clamp((keys.has('right')?1:0)-(keys.has('left')?1:0)+drag,-1,1),brake:keys.has('brake'),nitro:keys.has('nitro')};
+ return {steer:clamp((keys.has('right')?1:0)-(keys.has('left')?1:0)+drag,-1,1),brake:keys.has('brake'),nitro:keys.has('nitro'),drift:keys.has('drift')};
 }
 
 // --- messages
@@ -79,6 +80,8 @@ const SAY={
  copter:()=>['REPO COPTER INBOUND','bad',1500],
  patrol:()=>['Patrol ahead — pass wide','bad',1500],
  coin:e=>['+'+e.o.value+' paid off!','good'],
+ drift:e=>['DRIFT '+e.time.toFixed(1)+'s'+(e.bounty?'  +'+e.bounty:'')+'  +nitro','good',1100],
+ wall:e=>e.impact>7?['WALL!','bad',700]:null,
 };
 
 // --- radar: you at the centre, ahead is up
@@ -136,6 +139,7 @@ function loop(now){
    if(e.kind==='spotted')banner('SPOTTED!','The repo crew is back on you','bad');
    if(e.kind==='won'){mode='won';$('winOverlay').style.display='flex';}
    if(e.kind==='crash'||e.kind==='spiked')flashT=Math.max(flashT,.6);
+   if(e.kind==='wall')flashT=Math.max(flashT,Math.min(.6,e.impact*.05));
    const say=SAY[e.kind]?.(e);
    if(say)toast(say[0],say[1],say[2]);
   }

@@ -21,6 +21,12 @@ export function roadProfile(distance) {
   const turn=TURN*phase(distance)-1.33, grade=GRADE*phase(distance)+.48;
   return [Math.sin(turn), Math.cos(turn), Math.sin(grade), Math.cos(grade)];
 }
+// Signed curvature of the centre line under the car (1/m): the second derivative of
+// centre().x at ahead=0. Positive bends toward +x, so a car going straight is
+// carried toward -x relative to the road.
+export function curvature(distance) {
+  return -SWEEP*TURN*TURN*Math.sin(TURN*phase(distance)-1.33);
+}
 export function centre(profile, ahead) {
   const [a,b,c,d]=profile;
   const u=TURN*ahead, v=GRADE*ahead;

@@ -1,8 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {newRun,advance,row,TOP,NITRO_TOP,BLOWN_TOP} from '../repo-rally/core.js';
-import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,LAP} from '../repo-rally/route.js';
-const run=(s,frames,input={})=>Array.from({length:frames},()=>advance(s,1/60,input)).flat();
+import {newRun,advance,row,TOP,NITRO_TOP,BLOWN_TOP,WALL_HIT} from '../repo-rally/core.js';
+import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,curvature,LAP} from '../repo-rally/route.js';
+// Bends now carry the kart wide, so a test that doesn't steer gets a driver who holds the
+// middle of the road: steer against the offset and damp the sideways speed.
+const keep=s=>Math.max(-1,Math.min(1,-s.x*.9-s.vx*.12));
+const run=(s,frames,input={})=>Array.from({length:frames},()=>advance(s,1/60,{...input,steer:input.steer??keep(s)})).flat();
 const kinds=events=>events.map(e=>e.kind);
 // A quiet road: no random spawns, just what each test puts there.
 function quiet(){const s=newRun();s.spawns=false;s.objects=s.objects.filter(o=>o.type==='pursuer');return s;}
@@ -180,4 +183,57 @@ test('tunnel roofs block helicopter tracking but nearby ground vehicles still se
  s.distance=914;run(s,30);assert.equal(s.evade,0);
  const ground=quiet();ground.distance=155;run(ground,30);
  assert.equal(ground.evade,0);
+});
+
+// The tightest bend on the loop, where the road turns toward +x (so it carries you toward -x).
+const apex=()=>{let best=0;for(let d=0;d<LAP;d++)if(curvature(d)>curvature(best))best=d;return best;};
+
+test('bends carry a hands-off kart into the barrier; steering holds the line',()=>{
+ const d=apex()-60;
+ const loose=quiet();loose.objects=[];loose.distance=d;loose.speed=TOP;
+ const ev=[];for(let i=0;i<60*4;i++)ev.push(...advance(loose,1/60,{steer:0}));
+ assert.ok(loose.x<-2.9,'pushed to the outside of the bend');
+ const held=quiet();held.objects=[];held.distance=d;held.speed=TOP;
+ for(let i=0;i<60*4;i++){advance(held,1/60,{steer:keep(held)});assert.ok(Math.abs(held.x)<1.2,'steering holds the middle');}
+ assert.ok(held.speed>loose.speed+3,'the wall cost the hands-off kart speed');
+});
+
+test('on nitro the tightest bend beats full steering; a drift at full lock holds it',()=>{
+ const d=apex()-35;
+ const grip=quiet();grip.objects=[];grip.distance=d;grip.speed=NITRO_TOP;grip.nitro=1;
+ const slide=quiet();slide.objects=[];slide.distance=d;slide.speed=NITRO_TOP;slide.nitro=1;
+ let gripCarry=0,slideCarry=0;
+ for(let i=0;i<60*1.5;i++){
+  advance(grip,1/60,{steer:1,nitro:true});
+  advance(slide,1/60,{steer:1,drift:true,nitro:true});
+  gripCarry=Math.min(gripCarry,grip.x);slideCarry=Math.min(slideCarry,slide.x);
+ }
+ assert.ok(slide.drift===1&&slide.slide>.9,'drifting');
+ assert.ok(gripCarry<-1,'full steering alone still ran wide');
+ assert.ok(slideCarry>-.5,'the drift held the line');
+});
+
+test('a clean drift refills nitro and pays bounty when you straighten out',()=>{
+ const s=quiet();s.objects=[];s.distance=apex()-30;s.speed=TOP;s.nitro=.2;s.mode='pursuit';
+ const before=s.bounty;
+ const ev=[];
+ for(let i=0;i<60*1.6;i++)ev.push(...advance(s,1/60,{steer:.7,drift:i<20}));
+ assert.ok(s.drift===1,'still sliding while the wheel stays turned in');
+ assert.ok(s.nitro>.2+.05,'the slide refilled nitro');
+ for(let i=0;i<40;i++)ev.push(...advance(s,1/60,{steer:0}));
+ const drift=ev.find(e=>e.kind==='drift');
+ assert.ok(drift&&drift.time>1,'drift paid out');
+ assert.ok(s.drift===0&&s.bounty>=before+drift.bounty);
+});
+
+test('slamming a barrier costs speed and kills the drift without paying it',()=>{
+ const s=quiet();s.objects=[];s.distance=apex();s.speed=TOP;s.x=2.4;s.vx=WALL_HIT+4;
+ s.drift=1;s.driftT=2;s.slide=1;
+ const ev=run(s,20,{steer:1});
+ const wall=ev.find(e=>e.kind==='wall');
+ assert.ok(wall&&wall.impact>WALL_HIT);
+ assert.ok(s.speed<TOP-8,'lost speed');
+ assert.ok(s.drift===0&&!ev.some(e=>e.kind==='drift'),'no drift bonus');
+ const graze=quiet();graze.objects=[];graze.distance=300;graze.speed=TOP;graze.x=3;graze.vx=1;
+ assert.ok(!run(graze,10,{steer:.2}).some(e=>e.kind==='wall'),'a light touch just grinds');
 });

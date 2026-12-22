@@ -26,7 +26,11 @@ export function installSound(button) {
     filter.type='lowpass';wind.gain.value=0;
     source.connect(filter).connect(wind).connect(master);
     source.start();
-    voices={master:master.gain,wind:wind.gain,cutoff:filter.frequency,
+    // Tyre screech: the same noise through a narrow band, for drifts and barrier scrapes.
+    const squeal=ctx.createBiquadFilter(),screech=ctx.createGain();
+    squeal.type='bandpass';squeal.frequency.value=1700;squeal.Q.value=7;screech.gain.value=0;
+    source.connect(squeal).connect(screech).connect(master);
+    voices={master:master.gain,wind:wind.gain,cutoff:filter.frequency,screech:screech.gain,squeal:squeal.frequency,
       motor:voice('triangle'),exhaust:voice('sawtooth'),siren:voice('sine')};
   }
   button.onclick=async()=>{
@@ -55,6 +59,9 @@ export function installSound(button) {
     set(cutoff,300+speed*29);set(wind,(speed/45)**2*.42);
     set(siren.hz,730+210*Math.sin(time*4.1)+(tail?tail.speed-speed:0)*6);
     set(siren.level,tail?Math.min(.085,.35/Math.max(2,-tail.z)):0);
+    const slip=(s.speed>15?(s.slide||0):0);
+    set(voices.screech,slip*.5+(s.scrape?.3:0));
+    set(voices.squeal,1500+slip*500+Math.sin(time*23)*120);
     if(s.won)set(voices.master,0);
   };
 }
