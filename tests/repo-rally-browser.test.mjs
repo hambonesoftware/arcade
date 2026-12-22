@@ -54,6 +54,8 @@ try{
  if(mobile){
   await page.setViewportSize({width:844,height:390});
   await page.waitForFunction(()=>window.__rr.camera.aspect>2);
+  // Resizing clears the WebGL canvas. Wait for the first composited landscape frame.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await capture('landscape');
  }
  if(hasAudio){
@@ -62,6 +64,20 @@ try{
  }
  const end=await sample();
  assert.ok(end.distance>start.distance&&end.crew.every(z=>z<0));
+ // Jump farther than the full scenery ring. The road under the driver must refresh
+ // immediately, including when the route wraps back to the industrial district.
+ if(!mobile){
+  for(const [i,zone] of ['beach','orchard','cliff','airport','plaza'].entries()){
+   await page.evaluate(distance=>{
+    const s=window.__repoRally.state;
+    s.distance=distance;s.next=distance+100;s.objects=[];
+   },(i+1)*240+15);
+   await page.waitForFunction(id=>{
+    const roads=window.__rr.scene.getObjectsByProperty('name','Road_'+id);
+    return roads.some(m=>m.parent.position.z>=0 && m.parent.position.z<24 && m.material.roughnessMap);
+   },zone,{timeout:10000});
+  }
+ }
  assert.deepEqual(errors,[]);
  console.log({start,end});
 }finally{await browser.close();server.closeAllConnections();server.close()}

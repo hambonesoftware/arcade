@@ -1,3 +1,4 @@
+import {roadProfile,centre,bypassAt,tunnelAt} from './route.js';
 import {newRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
 import {makeRenderer} from './render.js';
@@ -6,68 +7,173 @@ const canvas=$('world');
 const renderer=makeRenderer(canvas);
 const sound=installSound($('sound'));
 let state=newRun(),last=0,mode='play',keys=new Set(),pointer=null,drag=0,curZone=zoneAt(0).id;
+let slow=0;            // real seconds of slow motion left (takedown cam)
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.resize(w,h);}
 window.addEventListener('resize',resize);resize();
 function seed(){for(let z=10;z<70;z+=9)row(state,z);state.next=72;}
 seed();
-document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key))keys.add(e.key.toLowerCase());});
-document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+
+// --- input: steer with arrows / A D / drag, brake with down / S, nitro with Shift / up / W
+const KEYMAP={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowdown:'brake',s:'brake',
+ shift:'nitro',arrowup:'nitro',w:'nitro',n:'nitro'};
+document.addEventListener('keydown',e=>{
+ const k=KEYMAP[e.key.toLowerCase()];
+ if(k){keys.add(k);if(e.key.startsWith('Arrow'))e.preventDefault();}
+ if((e.key==='Enter'||e.code==='Space')&&mode==='busted'){e.preventDefault();continueRun();return;}
+ if(e.code==='Space'&&e.target!==$('sound')){e.preventDefault();keys.add('look');}
+});
+document.addEventListener('keyup',e=>{
+ const k=KEYMAP[e.key.toLowerCase()];if(k)keys.delete(k);
+ if(e.code==='Space')keys.delete('look');
+});
 canvas.addEventListener('pointerdown',e=>{pointer=e.pointerId;canvas.setPointerCapture(pointer);drag=clamp((e.clientX-canvas.clientWidth/2)/(canvas.clientWidth*.3),-1,1);});
 canvas.addEventListener('pointermove',e=>{if(pointer===e.pointerId)drag=clamp((e.clientX-canvas.clientWidth/2)/(canvas.clientWidth*.3),-1,1);});
 for(const ev of ['pointerup','pointercancel'])canvas.addEventListener(ev,e=>{if(pointer===e.pointerId){pointer=null;drag=0;}});
-let mirrorPointer=null;
-const mirror=$('mirror');
-mirror.addEventListener('pointerdown',e=>{
- mirror.setPointerCapture(e.pointerId);mirrorPointer=e.pointerId;
-});
-for(const ev of ['pointerup','lostpointercapture','pointercancel'])mirror.addEventListener(ev,e=>{
- if(e.pointerId===mirrorPointer)mirrorPointer=null;
-});
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target!==$('sound')){e.preventDefault();keys.add(' ');}});
-window.addEventListener('blur',()=>{keys.clear();drag=0;pointer=mirrorPointer=null;last=0;});
-function steer(){return clamp((keys.has('arrowright')||keys.has('d')?1:0)-(keys.has('arrowleft')||keys.has('a')?1:0)+drag,-1,1);}
-function toast(text,cls){const el=$('toast');el.textContent=text;el.className=cls||'';el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,900);}
+// Hold-buttons: the mirror (look back) and the touch pedals.
+const held=new Map();
+function holdButton(el,key){
+ el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);held.set(e.pointerId,key);keys.add(key);el.classList.add('down');});
+ for(const ev of ['pointerup','lostpointercapture','pointercancel'])el.addEventListener(ev,e=>{
+  if(held.get(e.pointerId)!==key)return;
+  held.delete(e.pointerId);
+  if(![...held.values()].includes(key)){keys.delete(key);el.classList.remove('down');}
+ });
+}
+holdButton($('mirror'),'look');
+holdButton($('brakeBtn'),'brake');
+holdButton($('nitroBtn'),'nitro');
+window.addEventListener('blur',()=>{keys.clear();held.clear();drag=0;pointer=null;last=0;});
+function input(){
+ return {steer:clamp((keys.has('right')?1:0)-(keys.has('left')?1:0)+drag,-1,1),brake:keys.has('brake'),nitro:keys.has('nitro')};
+}
+
+// --- messages
+function toast(text,cls,ms=900){const el=$('toast');el.textContent=text;el.className=cls||'';el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,ms);}
+function banner(title,sub,cls){
+ const el=$('banner');el.querySelector('b').textContent=title;el.querySelector('small').textContent=sub;
+ el.className='show '+(cls||'');clearTimeout(banner.t);banner.t=setTimeout(()=>el.className='',2600);
+}
+const fmt=n=>Math.max(0,Math.round(n)).toLocaleString();
+function continueRun(){
+ if(mode!=='busted')return;
+ state=newRun({debt:state.debt,banked:state.banked,takedowns:state.takedowns,busts:state.busts,escapes:state.escapes,distance:state.distance});
+ seed();mode='play';$('bustedOverlay').style.display='none';
+}
+$('bustedOverlay').addEventListener('click',continueRun);
+
+const SAY={
+ bypass:()=>['BYPASS!  +NITRO','good',950],
+ takedown:e=>[e.cause==='breaker'?'PURSUIT BREAKER!':'TAKEDOWN! +'+e.bounty,'good',1300],
+ break:e=>e.byCop?null:e.hits?['SMASH! ×'+e.hits,'good']:['SMASH!','good'],
+ barrier:()=>['Barrier smashed',''],
+ roadblock:()=>['Roadblock cleared +150','good'],
+ roadblockAhead:()=>['ROADBLOCK AHEAD','bad',1400],
+ bruiserAhead:()=>['BRUISER INBOUND — DODGE!','bad',1500],
+ dodge:()=>['Bruiser dodged +120','good'],
+ spiked:()=>['TIRES POPPED!','bad',1300],
+ tiresFixed:()=>['Tires patched','good'],
+ nearMiss:()=>['Near miss! +nitro','good'],
+ crash:e=>e.impact>8?['CRASH!','bad']:null,
+ hide:()=>['Hidden!','good'],
+ hideFail:()=>['Too close to hide!','bad'],
+ copter:()=>['REPO COPTER INBOUND','bad',1500],
+ patrol:()=>['Patrol ahead — pass wide','bad',1500],
+ coin:e=>['+'+e.o.value+' paid off!','good'],
+};
+
+// --- radar: you at the centre, ahead is up
+const radarEl=$('radar'),radar=radarEl.getContext('2d');
+function drawRadar(s){
+ const W=radarEl.width,H=radarEl.height,cx=W/2,cy=H*.6,R=W*.48,kz=R/70,kx=W*.07;
+ radar.clearRect(0,0,W,H);
+ radar.save();radar.beginPath();radar.arc(cx,cy,R,0,7);radar.clip();
+ radar.fillStyle='rgba(20,28,16,.62)';radar.fillRect(0,0,W,H);
+ const profile=roadProfile(s.distance);
+ const trackX=z=>cx+centre(profile,z).x*kz*.68;
+ const xAt=(x,z)=>trackX(z)+(x-s.x)*kx*.78;
+ for(let z=-65;z<85;z+=2){
+  const y=Math.round(cy-z*kz), height=Math.round(cy-(z-2)*kz)-y, cut=bypassAt(s.distance+z);
+  radar.fillStyle=tunnelAt(s.distance+z)?'rgba(129,209,224,.28)':'rgba(255,248,220,.14)';
+  radar.fillRect(xAt(-3.1,z),y,6.2*kx*.78,height);
+  if(cut){
+   radar.fillStyle='rgba(69,255,178,.55)';
+   radar.fillRect(xAt(cut.side*3.1,z),y,cut.side*cut.width*kx*.78,height);
+  }
+ }
+ radar.strokeStyle='rgba(255,248,220,.16)';radar.lineWidth=2;
+ for(const r of [.33,.66,1]){radar.beginPath();radar.arc(cx,cy,R*r,0,7);radar.stroke();}
+ const sweep=performance.now()/500;
+ radar.fillStyle='rgba(160,255,120,.1)';radar.beginPath();radar.moveTo(cx,cy);radar.arc(cx,cy,R,sweep,sweep+.6);radar.fill();
+ for(const o of s.objects){
+  let col=null,r=W*.03;
+  if(o.type==='pursuer'){col=o.wrecked?'#7d6e64':o.role==='patrol'?'#ffb21f':o.flies?'#ff6ad0':'#ff4a3a';if(o.flies||o.kind!=='nephew')r*=1.35;}
+  else if(o.type==='blockvan'||o.type==='spikes')col='#ff9a2a';
+  else if(o.type==='traffic')col='rgba(255,255,255,.6)';
+  else if(o.type==='cooldown'){col='#8cff6a';r*=1.3;}
+  if(!col)continue;
+  radar.fillStyle=col;radar.beginPath();radar.arc(xAt(o.x,o.z),cy-o.z*kz,r,0,7);radar.fill();
+ }
+ radar.restore();
+ radar.fillStyle='#fff6d9';radar.beginPath();radar.moveTo(cx,cy-7);radar.lineTo(cx+5,cy+6);radar.lineTo(cx-5,cy+6);radar.fill();
+}
+
 let flashT=0;
 function loop(now){
- const dt=last?clamp((now-last)/1000,0,.12):0;last=now;
+ const real=last?clamp((now-last)/1000,0,.12):0;last=now;
+ slow=Math.max(0,slow-real);
+ const dt=real*(slow>0?.35:1);
  if(mode==='play'&&!state.won){
   const events=[];
-  const steps=Math.ceil(dt*60);
-  for(let i=0;i<steps;i++)events.push(...advance(state,dt/steps,steer()));
+  const steps=Math.ceil(dt*60),inp=input();
+  for(let i=0;i<steps;i++)events.push(...advance(state,dt/steps,inp));
   while(state.next-state.distance<60){row(state,state.next-state.distance);state.next+=10;}
   maybeSpawnCooldown(state);
   for(const e of events){
-   if(e.kind==='caught'){toast('CAUGHT! +'+e.loss+' debt','bad');flashT=1;}
-   if(e.kind==='coin')toast('+'+e.o.value+' paid off!','good');
-   if(e.kind==='escape')toast('Crew evaded!','good');
-   if(e.kind==='break')toast('SMASH BOOST!','good');
+   if(e.kind==='takedown')slow=Math.max(slow,.55);
+   if(e.kind==='busted'){mode='busted';$('bustFine').textContent=fmt(e.fine);$('bustLost').textContent=fmt(e.lost);$('bustedOverlay').style.display='flex';flashT=1;}
+   if(e.kind==='evaded')banner('LOST THEM','Cool down — stay out of sight','good');
+   if(e.kind==='escaped')banner('ESCAPED!','+'+fmt(e.bounty)+' bounty paid off your debt','good');
+   if(e.kind==='spotted')banner('SPOTTED!','The repo crew is back on you','bad');
    if(e.kind==='won'){mode='won';$('winOverlay').style.display='flex';}
+   if(e.kind==='crash'||e.kind==='spiked')flashT=Math.max(flashT,.6);
+   const say=SAY[e.kind]?.(e);
+   if(say)toast(say[0],say[1],say[2]);
   }
   const zone=zoneAt(state.distance);
   if(zone.id!==curZone){curZone=zone.id;toast(zone.name,'');}
  }
  flashT=Math.max(0,flashT-dt*2);
  $('flash').style.opacity=flashT*.35;
- const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.caught).sort((a,b)=>b.z-a.z)[0];
+ const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
  sound(state,tail);
- const label=tail?(tail.flies?'Copter':tail.kind==='truck'?'Truck':'Van')+' · '+Math.ceil(-tail.z)+' m':state.escape>0?'Evading':'Clear';
+ const label=tail?(tail.flies?'Copter':tail.kind==='truck'?'Truck':tail.kind==='bruiser'?'Bruiser':'Van')+' · '+Math.ceil(-tail.z)+' m':state.mode==='cooldown'?'Cooling down':state.mode==='patrol'?'Clear':'Out of sight';
  $('gap').textContent=label;
- $('gap').classList.toggle('close',!!tail&&-tail.z<tail.contact+2);
+ $('gap').classList.toggle('close',!!tail&&-tail.z<tail.l+3);
  const heatPct=Math.min(1,state.heat/5),lvl=Math.min(5,Math.floor(state.heat));
  $('heatFill').setAttribute('y',String(70-heatPct*70));
- $('heatName').textContent=tail&&lvl===0?'Pursuit':HEAT_NAMES[lvl];
+ $('heatName').textContent=state.mode==='patrol'?'Laying low':state.mode==='cooldown'?'Cooldown':HEAT_NAMES[lvl];
  $('heatStars').innerHTML='<b>'+'★'.repeat(lvl)+'</b>'+'★'.repeat(5-lvl);
- $('heatBox').className='chip'+(heatPct>.6?' hot':'');
- $('debtAmount').textContent=Math.max(0,Math.ceil(state.debt)).toLocaleString();
+ $('heatBox').className='chip'+(heatPct>.6&&state.mode==='pursuit'?' hot':'');
+ $('debtAmount').textContent=fmt(state.debt);
+ $('bountyAmount').textContent=fmt(state.bounty);
+ $('bountyRow').classList.toggle('live',state.bounty>0);
+ // Busted / Evade meter, or the cooldown meter once they've lost you
+ $('meter').dataset.mode=state.mode;
+ $('bustFill').style.transform=`scaleX(${state.bust.toFixed(3)})`;
+ $('evadeFill').style.transform=`scaleX(${(state.mode==='cooldown'?state.cool:state.evade).toFixed(3)})`;
  const kmh=Math.round(state.speed*3.6),sp=clamp(kmh/180,0,1);
  $('speed').textContent=kmh;
  $('gaugeArc').setAttribute('stroke-dasharray',(sp*100).toFixed(1)+' 100');
+ $('nitroArc').setAttribute('stroke-dasharray',(state.nitro*100).toFixed(1)+' 100');
+ $('nitroArc').classList.toggle('on',state.nitroOn);
  $('needle').setAttribute('transform','rotate('+(-120+sp*240).toFixed(1)+' 85 85)');
- const looking=mode==='play'&&(mirrorPointer!==null||keys.has(' '));
+ $('nitroBtn').classList.toggle('empty',state.nitro<.05);
+ drawRadar(state);
+ const looking=mode==='play'&&keys.has('look');
  document.body.classList.toggle('looking',looking);
  renderer.render(state,dt,mode,looking);
  if(!loop.shown){loop.shown=true;window.__rrReady?.();}
  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__repoRally={state,get mode(){return mode}};
+window.__repoRally={get state(){return state},get mode(){return mode},keys,continueRun};

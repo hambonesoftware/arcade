@@ -57,7 +57,7 @@ function pointsSystem(cap, additive) {
 
 const DUST = { plaza: '#d8cfc0', beach: '#efe0b8', orchard: '#c7a172', cliff: '#c9c2b2', airport: '#b8b8b8' };
 const PETALS = {
-  plaza: { n: 220, cols: ['#ffc2d6', '#ffd3e2', '#ffb0c8', '#ffffff'] },
+  plaza: { n: 46, cols: ['#d6a547', '#e2c291', '#ba7434', '#ede4c3'] },
   beach: { n: 0, cols: ['#ffffff'] },
   orchard: { n: 160, cols: ['#f29a3a', '#e8642c', '#f2c23a', '#c9832a'] },
   cliff: { n: 40, cols: ['#c9d86a', '#9ab85a'] },
@@ -65,7 +65,7 @@ const PETALS = {
 };
 
 export function makeFx(scene) {
-  const dust = pointsSystem(120, false), sparks = pointsSystem(160, true);
+  const dust = pointsSystem(220, false), sparks = pointsSystem(220, true);
   scene.add(dust.pts, sparks.pts);
 
   // petals
@@ -107,9 +107,55 @@ export function makeFx(scene) {
     }
   }
 
+  // Engine smoke from a damaged or wrecked car; `heavy` 0..1 darkens and thickens it.
+  function smoke(x, y, z, heavy = 0.5, vz = 0) {
+    const g = 0.75 - heavy * 0.5;
+    dust.spawn({ max: 1.1 + heavy * 0.8, x: x + (Math.random() - 0.5) * 0.3, y, z, vx: (Math.random() - 0.5) * 0.6, vy: 1.2 + Math.random() * 1.2, vz,
+      s0: 0.35, s1: 1.6 + heavy * 1.6, a: 0.35 + heavy * 0.3, r: g, g: g * 0.97, b: g * 0.95 });
+  }
+  // Metal on metal or tarmac: a short fan of hot sparks.
+  function scrape(x, y, z, dir = 0, n = 4) {
+    for (let i = 0; i < n; i++) sparks.spawn({ max: 0.25 + Math.random() * 0.3, x, y, z, vx: dir * (1 + Math.random() * 3) + (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 2.5, vz: 2 + Math.random() * 6,
+      s0: 0.12, s1: 0.02, a: 1.6, r: 1, g: 0.75 + Math.random() * 0.2, b: 0.35 });
+  }
+
+  // A fixed pool of rubber strips in road coordinates, also visible in the mirror.
+  const capacity=192, strips=[];
+  const rubber = new THREE.InstancedMesh(new THREE.PlaneGeometry(.215,1).rotateX(-Math.PI/2),
+    new THREE.MeshBasicMaterial({color:0x100f12,transparent:true,opacity:.48,depthWrite:false}),capacity);
+  rubber.name='Brake trails';
+  rubber.count=0; rubber.frustumCulled=false; rubber.userData.noAO=true;
+  scene.add(rubber);
+  let previous=null, lastDistance=0;
+  function updateTracks(state,wheels) {
+    const d=state.distance;
+    if(d<lastDistance || d-lastDistance>6) { strips.length=0; previous=null; }
+    const slipping=state.speed>13 && (state.braking || state.tires>0 || Math.abs(state.vx)>7);
+    if(slipping && previous && d>lastDistance){
+      for(let i=0;i<2;i++){
+        const [x,z]=wheels[i], [px,pz]=previous[i];
+        const dx=px-x, dz=pz-z+d-lastDistance, center=(px+x)/2;
+        if(Math.abs(center)<6.65 && dz>0){
+          strips.push({x:center,at:(lastDistance+d-pz-z)/2,yaw:Math.atan2(dx,dz),len:Math.hypot(dx,dz)+.012});
+        }
+      }
+    }
+    previous=slipping?wheels:null;
+    lastDistance=d;
+    while(strips.length && (strips.length>capacity || d-strips[0].at>23)) strips.shift();
+    rubber.count=strips.length;
+    for(let i=0;i<strips.length;i++){
+      const a=strips[i];
+      q.setFromEuler(e.set(0,a.yaw,0));
+      rubber.setMatrixAt(i,m4.compose(v.set(a.x,.009,d-a.at),q,sc.set(1,1,a.len)));
+    }
+    if(strips.length)rubber.instanceMatrix.needsUpdate=true;
+  }
+
   let dustAcc = 0;
   function update(dt, state, zoneId, wheelsXZ, t) {
     const sp = state.speed;
+    updateTracks(state,wheelsXZ);
     // tire dust
     dustAcc += dt * sp * (zoneId === 'plaza' ? 0.25 : 0.55) * (1 + Math.abs(state.vx) * 0.15);
     const dc = col.set(DUST[zoneId] || '#cccccc');
@@ -159,5 +205,5 @@ export function makeFx(scene) {
   function setPointScale(s) { dust.mat.uniforms.uScale.value = s; sparks.mat.uniforms.uScale.value = s; }
 
   for (const p of pd) resetPetal(p, true);
-  return { update, burstDebris, burstSparkle, setPointScale };
+  return { update, burstDebris, burstSparkle, setPointScale, smoke, scrape };
 }
