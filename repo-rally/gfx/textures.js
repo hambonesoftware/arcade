@@ -292,3 +292,67 @@ export function pools(id){
   }
   const t=done(c); t.repeat.y=4; return t;
 }
+
+// ---- side streets ----
+const ONCE = new Map();
+export function once(key, make) { if (!ONCE.has(key)) ONCE.set(key, make()); return ONCE.get(key); }
+// One 24 m length of side street, 6.8 m across: alley, pier, farm, quarry or apron.
+export function streetTex(kind) {
+  const sw = 326, sh = 1152, k = 48, [c, x] = cv(sw, sh), R = rng(kind.length * 97 + 5);
+  const base = { alley: '#4a4b4d', pier: '#8d6a47', farm: '#8a6a48', quarry: '#80766a', apron: '#85888a' }[kind];
+  x.fillStyle = base; x.fillRect(0, 0, sw, sh);
+  if (kind === 'pier') {
+    for (let y = 0; y < sh; y += 12) {
+      x.fillStyle = tone(base, 0.78 + R() * 0.42); x.fillRect(0, y, sw, 11);
+      x.fillStyle = 'rgba(30,18,8,.65)'; x.fillRect(0, y + 11, sw, 1.5);
+      for (const u of [14, sw / 2, sw - 14]) { x.fillStyle = 'rgba(40,30,22,.7)'; x.fillRect(u, y + 5, 2, 2); }
+    }
+    blobs(x, sw, sh, R, base, 40, 20, 90, 0.7, 1.2, 0.3);
+  } else {
+    blobs(x, sw, sh, R, base, 150, 12, 100, 0.55, 1.4, 0.5);
+    specks(x, sw, sh, R, base, 9000, kind === 'quarry' ? 3 : 1.8, 0.5, 1.45, 0.7);
+    if (kind === 'farm' || kind === 'quarry') for (const u of [sw * 0.3, sw * 0.7]) {
+      const g = x.createLinearGradient(u - 26, 0, u + 26, 0); g.addColorStop(0, 'rgba(50,34,20,0)'); g.addColorStop(0.5, 'rgba(50,34,20,.5)'); g.addColorStop(1, 'rgba(50,34,20,0)');
+      x.fillStyle = g; x.fillRect(u - 26, 0, 52, sh);
+    }
+    if (kind === 'farm') blades(x, 40, sh, R, '#6f8a3c', 700), x.save(), x.translate(sw / 2 - 20, 0), blades(x, 40, sh, R, '#6f8a3c', 900), x.restore(), x.save(), x.translate(sw - 40, 0), blades(x, 40, sh, R, '#6f8a3c', 700), x.restore();
+    if (kind === 'apron') {
+      x.strokeStyle = 'rgba(40,42,44,.6)'; x.lineWidth = 3;
+      for (let y = 0; y <= sh; y += sh / 4) { x.beginPath(); x.moveTo(0, y); x.lineTo(sw, y); x.stroke(); }
+      x.fillStyle = '#e8b52c'; x.fillRect(sw / 2 - 4, 0, 8, sh);
+    }
+    if (kind === 'alley') {
+      x.fillStyle = 'rgba(16,18,22,.55)'; x.fillRect(sw / 2 - 9, 0, 18, sh);
+      for (let y = 60; y < sh; y += 288) { x.fillStyle = '#2a2e31'; x.fillRect(sw / 2 - 16, y, 32, 32); x.fillStyle = '#6d7274'; for (let i = 0; i < 5; i++) x.fillRect(sw / 2 - 13, y + 4 + i * 6, 26, 2.5); }
+      for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(26,28,32,.4)'; x.fillRect(R() * sw * 0.8, R() * sh, 30 + R() * 70, 30 + R() * 120); }
+    }
+  }
+  return done(compact(c));
+}
+export function brickTex() {
+  const S = 256, [c, x] = cv(S, S), R = rng(41);
+  x.fillStyle = '#5a5048'; x.fillRect(0, 0, S, S);
+  for (let row = 0; row < 16; row++) for (let i = -1; i < 8; i++) {
+    x.fillStyle = tone('#8a4c3a', 0.7 + R() * 0.55); x.fillRect(i * 32 + (row % 2) * 16 + 1, row * 16 + 1, 30, 14);
+  }
+  blobs(x, S, S, R, '#4a3a32', 22, 20, 70, 0.6, 1.1, 0.4);
+  return done(c);
+}
+export function exitSign(name, side) {
+  const [c, x] = cv(736, 240);
+  x.fillStyle = '#17473a'; x.fillRect(0, 0, 736, 240);
+  x.lineWidth = 7; x.strokeStyle = '#ecead4'; x.strokeRect(9, 9, 718, 222);
+  x.fillStyle = '#fffce4'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = 'bold 74px Arial'; x.fillText(name, 368 - side * 52, 92, 560);
+  x.font = 'bold 44px Arial'; x.fillStyle = '#f4b639'; x.fillText('SIDE STREET', 368 - side * 52, 172, 520);
+  x.save(); x.translate(side > 0 ? 652 : 84, 122); x.rotate(side * 0.75); x.fillStyle = '#fffce4';
+  x.fillRect(-9, -10, 18, 74); x.beginPath(); x.moveTo(0, -62); x.lineTo(-40, -8); x.lineTo(40, -8); x.fill(); x.restore();
+  return done(c);
+}
+export function limitSign(text) {
+  const [c, x] = cv(256, 256);
+  x.fillStyle = '#c22a1e'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#f7f3ea'; x.beginPath(); x.arc(128, 128, 96, 0, 7); x.fill();
+  x.fillStyle = '#17191c'; x.font = '900 104px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 134);
+  return done(c);
+}

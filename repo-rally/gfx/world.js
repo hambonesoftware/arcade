@@ -5,6 +5,7 @@ import * as T from './textures.js';
 import * as Mo from './models.js';
 import { CHUNK, HALF, SPUR, tunnelAt, bypassAt, curvature } from '../route.js';
 import { tunnelBay } from './tunnel.js';
+import { makeStreets } from './streets.js';
 import { zoneAt, ZONES } from '../core.js';
 
 // Collapse a chunk's freshly placed props into a few merged meshes (static once placed).
@@ -101,6 +102,7 @@ export function makeWorld(scene) {
     const map=T.labelTex(word,color,'#fff3d2',456,144);
     return new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.88});
   });
+  const streets = makeStreets(chevrons, shopSigns);
   const destinations = {plaza:'Docklands', beach:'Coast Hwy', orchard:'Orchard', cliff:'Cliffside', airport:'Airfield'};
   for (const z of ZONES) {
     const s = SPEC[z.id];
@@ -222,7 +224,7 @@ export function makeWorld(scene) {
 
   function dress(ch, zoneId, section) {
     const s = SPEC[zoneId], m = mats[zoneId], R = T.rng(37 + section*101);
-    const cut=bypassAt((section+.5)*CHUNK);
+    const cut=bypassAt((section+.5)*CHUNK), lane=streets.near(section);
     const extra=(side,z)=>side===cut?.side ? (bypassAt(section*CHUNK-z)?.width||0) : 0;
     ch.zoneId = zoneId;
     ch.road.name = 'Road_'+zoneId;
@@ -237,7 +239,8 @@ export function makeWorld(scene) {
     if (s.curb) {
       ch.curbs.visible = true;
       for (let i = 0; i < CHUNK; i++) for (const side of [0, 1]) {
-        const k = i * 2 + side; setInst(ch.curbs, k, (side?1:-1)*(CURB+extra(side?1:-1,-i-.5)), 0.08, -(i + 0.5), 0, 1, 1, s.curb[i % 2], 0.04, R);
+        const k = i * 2 + side, gone = lane && lane.side === (side ? 1 : -1) && lane.open(-(i + .5));
+        setInst(ch.curbs, k, (side?1:-1)*(CURB+extra(side?1:-1,-i-.5)), gone ? -1 : 0.08, -(i + 0.5), 0, 1, 1, s.curb[i % 2], 0.04, R);
       }
       ch.curbs.instanceMatrix.needsUpdate = true; ch.curbs.instanceColor.needsUpdate = true;
     } else ch.curbs.visible = false;
@@ -248,6 +251,7 @@ export function makeWorld(scene) {
       for (let i = 0; i < n; i++) {
         const side = R() < 0.5 ? -1 : 1; const [a, b] = xRange(side);
         const t = Math.pow(R(), 1.6); const x = a + (b - a) * t; const z = -R() * CHUNK;
+        if (lane?.inside(x, z, .6)) continue;
         cb(k++, x+Math.sign(x)*extra(Math.sign(x),z), z);
       }
       mesh.count = k; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -311,7 +315,7 @@ export function makeWorld(scene) {
         box(mint,x,4.02,-11.84,3.68,.081,.04,false);
       }
     }
-    const crossing = !cut && section%4===1;
+    const crossing = !cut && !lane && section%4===1;
     if(crossing) {
       const bridge = (zoneId==='plaza'||zoneId==='cliff') && Mo.district('Crossing');
       if(bridge) put(bridge,0,-12);
@@ -439,6 +443,7 @@ export function makeWorld(scene) {
       else if (r < 0.8) place(Mo.makePlane(R), (R() < 0.5 ? -1 : 1) * (11 + OUT), -CHUNK / 2);
       if (R() < 0.5) place(Mo.makeWindsock(), (R() < 0.5 ? -1 : 1) * (CURB + 3), -R() * CHUNK);
     }
+    if (lane) { lane.clear(ch.props); lane.dress(ch.props, R); }
     bakeProps(ch.props, ch.baked);
   }
 
@@ -462,6 +467,7 @@ export function makeWorld(scene) {
   function warmupGroup() {
     const g = new THREE.Group(); const R = T.rng(5);
     g.add(new THREE.Mesh(roadGeo,mats.plaza.tunnel));
+    g.add(streets.warmup());
     g.add(Mo.mk(Mo.geo('route-panel',()=>new THREE.PlaneGeometry(5.2,1.08)),signs.plaza));
     for (const f of [Mo.makeLamp, Mo.makePlanter, Mo.makeCafe, Mo.makeBench, Mo.makeHouse, Mo.makeBlossomTree, Mo.makeRoundTree, Mo.makeFruitTree,
       Mo.makeUmbrella, Mo.makeBeachChair, Mo.makeSurfboard, Mo.makeRock, Mo.makePalm, Mo.makeHayBale, Mo.makePine, Mo.makeHangar, Mo.makeTower, Mo.makePlane,

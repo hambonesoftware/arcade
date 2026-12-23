@@ -664,6 +664,21 @@ export function makeBreaker(kind, side) {
   return g;
 }
 
+// A roadside speed camera on a mast, its lens and flash facing the traffic coming at it.
+export function makeSpeedCamera(side) {
+  const g = new THREE.Group(), steel = M('#3b4449', { roughness: 0.6, metalness: 0.4 }), box = M('#f0c02c', { roughness: 0.55 });
+  const flash = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.2 });
+  add(g, mk(cyl(0.09, 0.13, 3.3, 10), steel, 0, 1.65, 0), mk(cyl(0.26, 0.3, 0.16, 12), steel, 0, 0.08, 0),
+    mk(rbox(0.74, 0.92, 0.6, 0.06), box, 0, 3.6, 0), mk(rbox(0.8, 0.1, 0.72, 0.03), steel, 0, 4.1, 0),
+    mk(cyl(0.17, 0.17, 0.1, 18), M('#11161a', { roughness: 0.15 }), 0, 3.42, 0.31, { r: [Math.PI / 2, 0, 0] }),
+    mk(rbox(0.52, 0.24, 0.06, 0.02), flash, 0, 3.83, 0.31, { cast: false }));
+  const sign = T.once('limit', () => T.limitSign('130'));
+  g.add(mk(geo('limitSign', () => new THREE.CircleGeometry(0.42, 28)), M('#ffffff', { map: sign, roughness: 0.5 }), 0, 2.4, 0.16, { cast: false }));
+  g.rotation.y = side * -0.18;
+  g.userData = { flash };
+  return g;
+}
+
 export function makeCoin() {
   const g = new THREE.Group(); const inner = new THREE.Group(); inner.position.y = 0.75; g.add(inner);
   const gold = M('#ffc94a', { metalness: 1, roughness: 0.2, emissive: '#8a5200', emissiveIntensity: 0.45 });

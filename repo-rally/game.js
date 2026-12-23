@@ -1,4 +1,4 @@
-import {roadProfile,centre,bypassAt,tunnelAt,LIMIT} from './route.js';
+import {roadProfile,centre,bypassAt,tunnelAt,LIMIT,streetAt,slipAt,routeLine,STREET_LIMIT} from './route.js';
 import {newRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
 import {makeRadio} from './radio.js';
@@ -53,12 +53,12 @@ function input(){
 
 // --- messages
 function toast(text,cls,ms=900){const el=$('toast');el.textContent=text;el.className=cls||'';el.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.opacity=0,ms);}
-function banner(title,sub,cls){
+function banner(title,sub,cls,ms=2600){
  const el=$('banner');el.querySelector('b').textContent=title;el.querySelector('small').textContent=sub;
- el.className='show '+(cls||'');clearTimeout(banner.t);banner.t=setTimeout(()=>el.className='',2600);
+ el.className='show '+(cls||'');clearTimeout(banner.t);banner.t=setTimeout(()=>el.className='',ms);
 }
 // --- the repo crew's radio: a caption for everyone, a voice when sound is on
-let clock=0,statusT=11,inTunnel=false,heatSaid=1,boxed=false;
+let greeted=false,clock=0,statusT=11,inTunnel=false,heatSaid=1,boxed=false;
 function radio(kind){
  const line=crew(kind,zoneAt(state.distance).id,clock);
  if(!line)return;
@@ -71,7 +71,8 @@ function radio(kind){
 function chatter(dt){
  clock+=dt;
  const chased=state.mode==='pursuit';
- if(clock-dt===0&&chased)radio('start');
+ // The first few seconds on the road: say how a chase starts.
+ if(!greeted&&clock>1.2){greeted=true;if(!chased)banner('OUT FOR A DRIVE','Hit nitro past a parked van or a speed camera to start a chase','good',5200);}
  const tunnel=!!tunnelAt(state.distance);
  if(tunnel&&!inTunnel&&chased)radio('tunnel');
  inTunnel=tunnel;
@@ -87,7 +88,7 @@ const fmt=n=>Math.max(0,Math.round(n)).toLocaleString();
 function continueRun(){
  if(mode!=='busted')return;
  state=newRun({debt:state.debt,banked:state.banked,takedowns:state.takedowns,busts:state.busts,escapes:state.escapes,distance:state.distance});
- seed();mode='play';$('bustedOverlay').style.display='none';heatSaid=1;radio('spotted');
+ seed();mode='play';$('bustedOverlay').style.display='none';heatSaid=1;
 }
 $('bustedOverlay').addEventListener('click',continueRun);
 
@@ -113,7 +114,10 @@ const SAY={
  hide:()=>['Hidden!','good'],
  hideFail:()=>['Too close to hide!','bad'],
  copter:()=>['REPO COPTER INBOUND','bad',1500],
- patrol:()=>['Patrol ahead — pass wide','bad',1500],
+ patrol:e=>e.o?.role==='search'?['VAN SWEEPING UP BEHIND','bad',1500]:['Patrol ahead — pass wide','bad',1500],
+ camera:e=>['SPEED TRAP '+e.kmh+' KM/H  +'+e.bounty,'good',1500],
+ street:e=>[e.name.toUpperCase(),'',1200],
+ barrels:()=>['CRASH BARRELS!','bad',1000],
  coin:e=>['+'+e.o.value+' paid off!','good'],
  drift:e=>['DRIFT '+e.time.toFixed(1)+'s'+(e.bounty?'  +'+e.bounty:'')+'  +nitro','good',1100],
  wall:e=>e.impact>7?['WALL!','bad',700]:null,
@@ -133,6 +137,12 @@ function drawRadar(s){
   const y=Math.round(cy-z*kz), height=Math.round(cy-(z-2)*kz)-y, cut=bypassAt(s.distance+z);
   radar.fillStyle=tunnelAt(s.distance+z)?'rgba(129,209,224,.28)':'rgba(255,248,220,.14)';
   radar.fillRect(xAt(-LIMIT,z),y,2*LIMIT*kx*.78,height);
+  const st=streetAt(s.distance+z),slip=slipAt(s.distance+z);
+  if(slip||st){
+   radar.fillStyle='rgba(255,214,120,.42)';
+   if(slip)radar.fillRect(xAt(slip.street.side*LIMIT,z),y,slip.street.side*slip.width*kx*.78,height);
+   if(st)radar.fillRect(xAt(routeLine(st.street.id,s.distance+z)-STREET_LIMIT,z),y,2*STREET_LIMIT*kx*.78,height);
+  }
   if(cut){
    radar.fillStyle='rgba(69,255,178,.55)';
    radar.fillRect(xAt(cut.side*LIMIT,z),y,cut.side*cut.width*kx*.78,height);
@@ -144,9 +154,10 @@ function drawRadar(s){
  radar.fillStyle='rgba(160,255,120,.1)';radar.beginPath();radar.moveTo(cx,cy);radar.arc(cx,cy,R,sweep,sweep+.6);radar.fill();
  for(const o of s.objects){
   let col=null,r=W*.03;
-  if(o.type==='pursuer'){col=o.wrecked?'#7d6e64':o.role==='patrol'||o.role==='search'?'#ffb21f':o.flies?'#ff6ad0':'#ff4a3a';if(o.flies||o.kind!=='nephew')r*=1.35;}
+  if(o.type==='pursuer'){col=o.wrecked?'#7d6e64':o.role==='patrol'||o.role==='search'||o.role==='parked'?'#ffb21f':o.flies?'#ff6ad0':'#ff4a3a';if(o.flies||o.kind!=='nephew')r*=1.35;}
   else if(o.type==='blockvan'||o.type==='spikes')col='#ff9a2a';
   else if(o.type==='traffic')col='rgba(255,255,255,.6)';
+  else if(o.type==='camera'&&!o.done)col='#7fd0ff';
   else if(o.type==='cooldown'){col='#8cff6a';r*=1.3;}
   if(o.type==='breaker'&&!o.broken){       // a pursuit breaker worth steering for
    const bx=xAt(o.x,o.z),by=cy-o.z*kz,q=W*.045;
@@ -172,13 +183,14 @@ function loop(now){
   maybeSpawnCooldown(state);
   for(const e of events){
    sound.event(e);
-   radio(e.kind==='tactic'?e.name:e.kind);
+   radio(e.kind==='tactic'?e.name:e.kind==='spotted'?e.cause||'spotted':e.kind==='street'&&state.mode==='pursuit'?(e.followed?'followed':'missed'):e.kind);
    if(e.kind==='takedown')slow=Math.max(slow,.55);
    if(e.kind==='break'&&e.chased){slow=Math.max(slow,1.3);watch=2.3;}
    if(e.kind==='busted'){mode='busted';$('bustFine').textContent=fmt(e.fine);$('bustLost').textContent=fmt(e.lost);$('bustedOverlay').style.display='flex';flashT=1;}
    if(e.kind==='evaded')banner('LOST THEM','Cool down — stay out of sight','good');
    if(e.kind==='escaped')banner('ESCAPED!','+'+fmt(e.bounty)+' bounty paid off your debt','good');
-   if(e.kind==='spotted')banner('SPOTTED!','The repo crew is back on you','bad');
+   if(e.kind==='spotted')banner(e.cause==='speeding'?'CHASE ON!':'SPOTTED!',{speeding:'You flew past a parked repo van',camera:'The speed camera called it in',
+    rammed:'You hit a repo van',crash:'A repo van saw that crash',known:'They know that kart',found:'The repo crew is back on you'}[e.cause]||'The repo crew is on you','bad');
    if(e.kind==='won'){mode='won';$('winOverlay').style.display='flex';}
    if(e.kind==='crash'||e.kind==='spiked')flashT=Math.max(flashT,.6);
    if(e.kind==='wall')flashT=Math.max(flashT,Math.min(.6,e.impact*.05));
@@ -191,14 +203,14 @@ function loop(now){
  }
  flashT=Math.max(0,flashT-dt*2);
  $('flash').style.opacity=flashT*.35;
- const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
+ const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&!o.apart&&o.role!=='parked'&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
  $('gear').textContent=sound.frame(state,mode,slow>0,real);
  const label=tail?(tail.flies?'Copter':tail.kind==='truck'?'Truck':tail.kind==='bruiser'?'Bruiser':'Van')+' · '+Math.ceil(-tail.z)+' m':state.mode==='cooldown'?'Cooling down':state.mode==='patrol'?'Clear':'Out of sight';
  $('gap').textContent=label;
  $('gap').classList.toggle('close',!!tail&&-tail.z<tail.l+3);
  const heatPct=Math.min(1,state.heat/5),lvl=Math.min(5,Math.floor(state.heat));
  $('heatFill').setAttribute('y',String(70-heatPct*70));
- $('heatName').textContent=state.mode==='patrol'?'Laying low':state.mode==='cooldown'?'Cooldown':HEAT_NAMES[lvl];
+ $('heatName').textContent=state.mode==='patrol'?(state.heat<1.6?'Cruising':'Laying low'):state.mode==='cooldown'?'Cooldown':HEAT_NAMES[lvl];
  $('heatStars').innerHTML='<b>'+'★'.repeat(lvl)+'</b>'+'★'.repeat(5-lvl);
  $('heatBox').className='chip'+(heatPct>.6&&state.mode==='pursuit'?' hot':'');
  $('debtAmount').textContent=fmt(state.debt);

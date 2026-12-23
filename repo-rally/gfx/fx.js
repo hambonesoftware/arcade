@@ -135,7 +135,7 @@ export function makeFx(scene) {
       for(let i=0;i<2;i++){
         const [x,z]=wheels[i], [px,pz]=previous[i];
         const dx=px-x, dz=pz-z+d-lastDistance, center=(px+x)/2;
-        if(Math.abs(center)<6.65 && dz>0){
+        if(dz>0 && Math.abs(dx)<2){
           strips.push({x:center,at:(lastDistance+d-pz-z)/2,yaw:Math.atan2(dx,dz),len:Math.hypot(dx,dz)+.012});
         }
       }

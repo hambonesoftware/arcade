@@ -29,7 +29,7 @@ try{
  };
  const sample=()=>page.evaluate(()=>{
   const s=window.__repoRally.state;
-  return {distance:s.distance,speed:s.speed,crew:s.objects.filter(o=>o.type==='pursuer').map(o=>o.z),camera:window.__rr.camera.position.z};
+  return {distance:s.distance,speed:s.speed,mode:s.mode,crew:s.objects.filter(o=>o.type==='pursuer'&&o.role!=='parked').map(o=>o.z),camera:window.__rr.camera.position.z};
  });
  const hasAudio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
  assert.equal(await page.locator('#sound').isVisible(),hasAudio);
@@ -39,7 +39,8 @@ try{
   await page.waitForSelector('#sound[aria-pressed=true]');
  }
  const start=await sample();
- assert.ok(start.crew.every(z=>z<0));
+ assert.equal(start.mode,'patrol');
+ assert.equal(start.crew.length,0,'nobody is after you yet');
  await capture(mobile?'portrait':'pursuit');
 
  if(mobile)await page.locator('#mirror').hover();
@@ -63,7 +64,7 @@ try{
   await page.waitForSelector('#sound[aria-pressed=false]');
  }
  const end=await sample();
- assert.ok(end.distance>start.distance&&end.crew.every(z=>z<0));
+ assert.ok(end.distance>start.distance);
  // Jump farther than the full scenery ring. The road under the driver must refresh
  // immediately, including when the route wraps back to the industrial district.
  if(!mobile){
@@ -71,7 +72,7 @@ try{
    await page.evaluate(distance=>{
     const s=window.__repoRally.state;
     s.distance=distance;s.next=distance+100;s.objects=[];
-   },(i+1)*240+15);
+   },(i+1)*480+15);
    await page.waitForFunction(id=>{
     const roads=window.__rr.scene.getObjectsByProperty('name','Road_'+id);
     return roads.some(m=>m.parent.position.z>=0 && m.parent.position.z<24 && m.material.roughnessMap);

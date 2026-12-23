@@ -29,7 +29,7 @@ test('it settles in one gear at cruising speed instead of hunting',()=>{
 });
 
 test('music follows the chase: heat stem in pursuit, held back in cooldown, hip hop when clear',()=>{
- const s=newRun();
+ const s=newRun();s.mode='pursuit';
  assert.deepEqual(musicFor(s,'play'),{song:'chase',heat:0,muffled:false});
  s.heat=3;assert.equal(musicFor(s,'play').heat,1);
  s.heat=2;const mid=musicFor(s,'play').heat;assert.ok(mid>.2&&mid<.8);

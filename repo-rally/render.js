@@ -12,11 +12,12 @@ import * as T from './gfx/textures.js';
 import * as Mo from './gfx/models.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
 import { makeFx } from './gfx/fx.js';
-import { BANK, roadProfile, centre, tunnelDepth, tunnelAt } from './route.js';
+import { BANK, roadProfile, centre, tunnelDepth, tunnelAt, routeLine, routeSlope } from './route.js';
 import { zoneAt } from './core.js';
 
 const FOG = { plaza: '#e3c8a3', beach: '#e2e3cf', orchard: '#eed7a8', cliff: '#d8dad2', airport: '#e5e0d0' };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const clampX = (x) => Math.max(-8, Math.min(8, x));      // the road only banks this far out
 
 export function makeRenderer(canvas) {
   const params = new URLSearchParams(location.search);
@@ -128,6 +129,7 @@ export function makeRenderer(canvas) {
     else if (o.type === 'spikes') model = Mo.makeSpikes();
     else if (o.type === 'breaker') model = Mo.makeBreaker(o.kind, o.side);
     else if (o.type === 'coin') model = Mo.makeCoin();
+    else if (o.type === 'camera') model = Mo.makeSpeedCamera(o.side);
     else if (o.type === 'cooldown') model = Mo.makeHedgeArch();
     else model = new THREE.Group();
     if (tier === 'lite') plainPaint(model);
@@ -185,13 +187,14 @@ export function makeRenderer(canvas) {
   let cameraX = 0, W = 1, H = 1;
   function renderMirror(state, watching) {
     rear.position.set(state.x,watching?2.1:1.45,-.9);
-    const nearest=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
+    const nearest=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&!o.apart&&o.role!=='parked'&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
     const gap=nearest?-nearest.z:10;
     rear.fov=watching?56:nearest?.flies?46:Math.max(24,Math.min(44,18+62/gap));
     // On a wide road the nearest unit may be lanes away, so turn the glass toward it.
-    const aim=nearest?state.x*.4+nearest.x*.6:state.x*.78;
-    if(watching)rear.lookAt(state.x*.35,2.6,14);
-    else rear.lookAt(Math.max(state.x-gap*.5,Math.min(state.x+gap*.5,aim)),nearest?.flies?2.8:1,gap);
+    const back=routeLine(state.route,state.distance-gap)-routeLine(state.route,state.distance);   // where this road was
+    const aim=nearest?state.x*.4+nearest.x*.6:state.x-state.u*.22+back;
+    if(watching)rear.lookAt(state.x-state.u*.65,2.6,14);
+    else rear.lookAt(Math.max(state.x+back-gap*.5,Math.min(state.x+back+gap*.5,aim)),nearest?.flies?2.8:1,gap);
     rear.far=watching?70:22;rearFog.near=watching?30:12;rearFog.far=watching?68:20;
     rear.updateProjectionMatrix();
     const fog=scene.fog, background=scene.background, shadows=renderer.shadowMap.autoUpdate;
@@ -227,7 +230,7 @@ export function makeRenderer(canvas) {
     for (const o of [{ type: 'pursuer', kind: 'nephew' }, { type: 'pursuer', kind: 'truck' }, { type: 'pursuer', kind: 'copter' }, { type: 'pursuer', kind: 'bruiser' },
       { type: 'traffic', kind: 'hatch', color: '#7fc8a9' }, { type: 'traffic', kind: 'pickup', color: '#f2c94c' }, { type: 'blockvan' }, { type: 'barrier' }, { type: 'spikes' },
       { type: 'breaker', kind: 'tower', side: 1 }, { type: 'breaker', kind: 'billboard', side: -1 },
-      { type: 'coin' }, { type: 'cooldown' }]) g.add(buildFor(o));
+      { type: 'coin' }, { type: 'cooldown' }, { type: 'camera', side: 1 }]) g.add(buildFor(o));
     scene.add(g);
     setSky(0.22, 0);
     updateTrack(scene,roadProfile(0));
@@ -295,6 +298,8 @@ export function makeRenderer(canvas) {
   }
   let t = 0, envHeat = -1, frameNo = 0;
   // camera feel: FOV punch on nitro, a jolt off barriers, a swing to the outside in a drift
+  // which way the road under the kart points, and the camera easing round after it
+  let heading = 0, headCam = 0, lastU = 0, lastRoute = 0;
   let fovBase = 56, kick = 0, jolt = 0, prevNitro = false, driftDir = 0;
   function render(state, dt, mode, looking=false, watching=false) {
     adapt();
@@ -305,10 +310,16 @@ export function makeRenderer(canvas) {
     const heatT = clamp01(state.heat / 5);
     const speedT = clamp01((state.speed - 14) / 28);
 
+    heading = -Math.atan(routeSlope(state.route, state.distance));
+    headCam = THREE.MathUtils.damp(headCam, heading, 6, dt);
+    // changing road changes what "across" is measured from; the camera shouldn't notice
+    if (state.route !== lastRoute) cameraX += state.u - lastU;
+    lastRoute = state.route; lastU = state.u;
+
     // golden hour that sinks toward sunset as Heat rises
     const elev = THREE.MathUtils.degToRad(18 - heatT * 10);
     if (Math.abs(heatT - envHeat) > 0.02 || envEl < 0) { envHeat = heatT; setSky(elev, heatT); }
-    sun.target.position.set(state.x * 0.5, 0, -14);
+    sun.target.position.set(state.x * (state.route ? 1 : 0.5), 0, -14);
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 60);
     sun.color.set('#ffe4bf').lerp(tmpC.set('#ff9156'), heatT);
     sun.intensity = (3.1 - heatT * 0.7)*(1-.8*covered);
@@ -331,7 +342,7 @@ export function makeRenderer(canvas) {
       const m = obj.userData.model, ud = m.userData, ph = obj.userData.phase;
       obj.visible = true;
       if (o.type === 'pursuer') {
-        const on = Math.sin(t * 14 + ph) > 0, lit = !o.wrecked && o.role !== 'patrol';
+        const on = Math.sin(t * 14 + ph) > 0, lit = !o.wrecked && o.role !== 'patrol' && o.role !== 'parked' && o.role !== 'ambush';
         if (ud.sirens.a) { ud.sirens.a.emissiveIntensity = lit ? (on ? 5 : 0.4) : 0.15; ud.sirens.b.emissiveIntensity = lit ? (on ? 0.4 : 5) : 0.15; }
         if (o.kind === 'copter') {
           obj.visible=!tunnelAt(state.distance+o.z);
@@ -339,7 +350,7 @@ export function makeRenderer(canvas) {
           if (ud.tailRotor) ud.tailRotor.rotation.x += dt * 45;
           ud.heli.position.y = 4.4 + Math.sin(t * 1.8 + ph) * 0.18; ud.heli.rotation.x = 0.12; ud.heli.rotation.z = Math.sin(t * 1.1 + ph) * 0.06;
         } else {
-          m.rotation.y = (o.yaw || 0) + (o.oncoming ? Math.PI : 0);
+          m.rotation.y = (o.yaw || 0) + (o.oncoming ? Math.PI : 0) - Math.atan(routeSlope(o.route, state.distance + o.z));
           m.rotation.z = o.wrecked ? 0.06 : o.vx * .014;
           for (const w of ud.wheels) w.userData.spin.rotation.x -= dt * o.speed / .32;
           const wear = o.wrecked ? 1 : clamp01(1 - o.hp / o.maxHp);
@@ -376,6 +387,9 @@ export function makeRenderer(canvas) {
         }
       } else if (o.type === 'coin') {
         ud.inner.rotation.y += dt * 3.2; ud.inner.position.y = 0.75 + Math.sin(t * 3 + ph) * 0.08;
+      } else if (o.type === 'camera') {
+        ud.flash.emissiveIntensity = .2 + o.flash * 60;
+        if (o.flash === 1 || (o.flash > .85 && !obj.userData.shot)) { obj.userData.shot = true; fx.burstSparkle(o.x, 3.6, -o.z, 1, 1, 1, 12); }
       } else if (o.type === 'cooldown') {
         ud.ring.material.opacity = 0.25 + Math.sin(t * 4) * 0.12;
       }
@@ -401,7 +415,7 @@ export function makeRenderer(canvas) {
     const slide = state.slide || 0;
     // In a drift the nose points further into the bend than the kart is travelling.
     // A PIT swings the tail round; it settles as the kart is caught.
-    rig.rotation.y = -state.vx * 0.045 - driftDir * slide * 0.42 + state.fish * 1.05;
+    rig.rotation.y = heading - state.vx * 0.045 - driftDir * slide * 0.42 + state.fish * 1.05;
     rig.rotation.z = state.vx * 0.012 + driftDir * slide * 0.025;
     kart.position.y = Math.sin(t * 19) * 0.012 * (0.3 + speedT);
     const KU = kart.userData;
@@ -440,8 +454,9 @@ export function makeRenderer(canvas) {
       camera.lookAt(state.x, 0.9, 0);
       camera.fov = 50;
     } else if (looking) {
-      camera.position.set(state.x*.85,2.5,-(W<H?6.55:6.05));
-      camera.lookAt(state.x*.6,1.05,4);
+      const far=W<H?6.55:6.05,sn=Math.sin(heading),cs=Math.cos(heading);
+      camera.position.set(state.x-state.u*.15-far*sn,2.5,-far*cs);
+      camera.lookAt(state.x-state.u*.4+4*sn,1.05,4*cs);
       camera.fov=W<H?57:51;
     } else {
       if (state.nitroOn && !prevNitro) kick = 1;
@@ -454,14 +469,18 @@ export function makeRenderer(canvas) {
       const sx = rumble * (Math.sin(t * 47) + 0.6 * Math.sin(t * 83 + 1.3));
       const sy = rumble * 0.7 * (Math.sin(t * 59 + 0.7) + 0.5 * Math.sin(t * 97 + 2.1));
       const portrait=W<H;
-      cameraX=THREE.MathUtils.damp(cameraX,state.x,portrait?11:6,dt);
-      const trail=reduce?0:Math.max(-.85,Math.min(.85,cameraX-state.x));
+      cameraX=THREE.MathUtils.damp(cameraX,state.u,portrait?11:6,dt);
+      const trail=reduce?0:Math.max(-.85,Math.min(.85,cameraX-state.u));
       const swing=reduce?0:-driftDir*slide*.7;          // out to the side to show the slide
       const back=(portrait?5.45:4.55)+speedT*.52+state.boost*.3;
-      camera.position.set(state.x+trail+swing+sx,2.04-speedT*.38-state.boost*.1+sy,back);
+      const place=(x,y,z)=>[state.x+x*Math.cos(headCam)+z*Math.sin(headCam),y,z*Math.cos(headCam)-x*Math.sin(headCam)];
+      camera.position.set(...place(trail+swing+sx,2.04-speedT*.38-state.boost*.1+sy,back));
       const lead=centre(profile,18);
       const follow=reduce ? .18 : .52;
-      camera.lookAt(state.x*.88+state.vx*.06+lead.x*follow+driftDir*slide*.6,.93+lead.y*follow+profile[0]*state.x*BANK,-10);
+      // look into the bend of whichever road you are on
+      const ahead=routeLine(state.route,state.distance+18)-routeLine(state.route,state.distance)-18*routeSlope(state.route,state.distance);
+      const [tx,ty,tz]=place(-state.u*.12+state.vx*.06+(lead.x+ahead)*follow+driftDir*slide*.6,.93+lead.y*follow+profile[0]*clampX(state.x)*BANK,-10);
+      camera.lookAt(tx,ty,tz);
       if(!reduce)camera.rotateZ(profile[0]*.024);
       if(!reduce)camera.rotateZ(-state.vx*.004+driftDir*slide*.02);
       fovBase=THREE.MathUtils.damp(fovBase,(portrait?62:55)+(reduce?6:speedT*18+state.boost*8),5,dt);
