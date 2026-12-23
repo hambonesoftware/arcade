@@ -12,7 +12,8 @@ export const HITS={
  crash:e=>[e.impact>9?'crash':'bump',clamp(.45+e.impact*.035,.5,1)],
  wall:e=>[e.impact>8?'crash':'bump',clamp(.35+e.impact*.04,.4,.95)],
  takedown:()=>['wreck',1],
- break:e=>['smash',e.byCop?.5:.85],
+ break:()=>['wreck',.9],
+ pit:()=>['crash',.9],boxin:()=>['alert',.8],pitTry:()=>['alert',.5],
  barrier:()=>['smash',.8],
  nearMiss:()=>['whoosh',.8],dodge:()=>['whoosh',1],
  spiked:()=>['pop',.8],
@@ -157,7 +158,7 @@ export function installSound(button){
   if(s.nitroOn&&!wasBoost&&s.boost<.3)hit('nitro',.75);
   wasBoost=s.nitroOn;
   set(v.windTone,300+s.speed*32);set(v.wind,live*(s.speed/45)**2*.2);
-  const slip=s.speed>15?s.slide||0:0;
+  const slip=s.speed>12?Math.max(s.slide,Math.abs(s.fish)):0;
   set(v.screech,live*(slip*.42+(s.scrape?.26:0)));set(v.screechTone,1500+slip*500+Math.sin(t*23)*120);
   set(v.echo,tunnelAt(s.distance)?.55:0,.15);
   // sirens: nearer is louder and faster, and the pitch bends with the closing speed

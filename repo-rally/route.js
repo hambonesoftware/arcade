@@ -2,6 +2,9 @@
 // road coordinates, including on bends. One lap contains 50 sections of 24 m.
 export const LAP = 1200;
 export const CHUNK = 24;
+// Four 2.8 m lanes and shoulders. HALF is where the pavement ends, LIMIT how far the middle of
+// the kart can go before its side meets the barrier.
+export const HALF = 6.25, LIMIT = 5.6, SPUR = 3.25;
 const phase = d => ((d % LAP) + LAP) % LAP;
 const tunnels = [[144,192], [792,888]];
 export function tunnelAt(distance) {
@@ -44,12 +47,12 @@ export function bypassAt(distance) {
   for(const [start,side] of spurs){
     const local=d-start;
     if(local>=0 && local<3*CHUNK){
-      return {side,local,width:3.25*Math.min(1,local/CHUNK,(3*CHUNK-local)/CHUNK)};
+      return {side,local,width:SPUR*Math.min(1,local/CHUNK,(3*CHUNK-local)/CHUNK)};
     }
   }
   return null;
 }
 export function laneLimit(distance,side){
   const spur=bypassAt(distance);
-  return 3.1+(spur && spur.side===side ? spur.width : 0);
+  return LIMIT+(spur && spur.side===side ? spur.width : 0);
 }

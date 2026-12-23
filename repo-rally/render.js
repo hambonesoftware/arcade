@@ -33,6 +33,7 @@ export function makeRenderer(canvas) {
   });
   // Half-float render targets need a colour-buffer extension; without it the frame stays blank.
   const canFloat = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  let tier = quality === 'high' ? 'high' : 'full';
   let pixelRatio = Math.min(quality === 'high' ? 1.5 : quality === 'low' ? 0.75 : 1, window.devicePixelRatio || 1);
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -125,14 +126,20 @@ export function makeRenderer(canvas) {
     else if (o.type === 'blockvan') model = Mo.makeBlockVan();
     else if (o.type === 'barrier') model = Mo.makeBarrier();
     else if (o.type === 'spikes') model = Mo.makeSpikes();
-    else if (o.type === 'breaker') model = { crate: Mo.makeCrate, stall: Mo.makeStall, beehive: Mo.makeBeehive, fence: Mo.makeFence }[o.kind]();
+    else if (o.type === 'breaker') model = Mo.makeBreaker(o.kind, o.side);
     else if (o.type === 'coin') model = Mo.makeCoin();
     else if (o.type === 'cooldown') model = Mo.makeHedgeArch();
     else model = new THREE.Group();
+    if (tier === 'lite') plainPaint(model);
     root.add(model); root.userData.model = model; root.userData.phase = Math.random() * 10;
     return root;
   }
   const pool = new Map();
+  // Slow GPUs: everyone but the player goes without the clearcoat layer, about a sixth of the
+  // frame with a full crew around you. Materials are shared, so each is changed only once.
+  function plainPaint(model) {
+    model.traverse((o) => { if (o.isMesh && o.material.clearcoat > 0) { o.material.clearcoat = 0; o.material.needsUpdate = true; } });
+  }
 
   // --- post-processing ---
   const rt = new THREE.WebGLRenderTarget(1, 1, {
@@ -176,12 +183,16 @@ export function makeRenderer(canvas) {
   const rearFog = new THREE.Fog(0xd8dbe0, 12, 20);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cameraX = 0, W = 1, H = 1;
-  function renderMirror(state) {
-    rear.position.set(state.x,1.45,-.9);
+  function renderMirror(state, watching) {
+    rear.position.set(state.x,watching?2.1:1.45,-.9);
     const nearest=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
     const gap=nearest?-nearest.z:10;
-    rear.fov=nearest?.flies?46:Math.max(24,Math.min(44,18+62/gap));
-    rear.lookAt(state.x*.78,nearest?.flies?2.8:1,gap);
+    rear.fov=watching?56:nearest?.flies?46:Math.max(24,Math.min(44,18+62/gap));
+    // On a wide road the nearest unit may be lanes away, so turn the glass toward it.
+    const aim=nearest?state.x*.4+nearest.x*.6:state.x*.78;
+    if(watching)rear.lookAt(state.x*.35,2.6,14);
+    else rear.lookAt(Math.max(state.x-gap*.5,Math.min(state.x+gap*.5,aim)),nearest?.flies?2.8:1,gap);
+    rear.far=watching?70:22;rearFog.near=watching?30:12;rearFog.far=watching?68:20;
     rear.updateProjectionMatrix();
     const fog=scene.fog, background=scene.background, shadows=renderer.shadowMap.autoUpdate;
     rearFog.color.copy(fog.color);
@@ -195,10 +206,14 @@ export function makeRenderer(canvas) {
     player.visible=sky.visible=true;
     scene.fog=fog;scene.background=background;
   }
+  // Tell the final pass where the mirror's frame is on screen.
+  function reframe() {
+    const rect=mirrorFrame.getBoundingClientRect();
+    grade.uniforms.mirrorBox.value.set(rect.left/W,1-rect.bottom/H,rect.width/W,rect.height/H);
+  }
   function resize(w, h) {
     W = w; H = h;
-    const rect=mirrorFrame.getBoundingClientRect();
-    grade.uniforms.mirrorBox.value.set(rect.left/w,1-rect.bottom/h,rect.width/w,rect.height/h);
+    reframe();
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(pixelRatio);
@@ -211,7 +226,7 @@ export function makeRenderer(canvas) {
     const g = world.warmupGroup();
     for (const o of [{ type: 'pursuer', kind: 'nephew' }, { type: 'pursuer', kind: 'truck' }, { type: 'pursuer', kind: 'copter' }, { type: 'pursuer', kind: 'bruiser' },
       { type: 'traffic', kind: 'hatch', color: '#7fc8a9' }, { type: 'traffic', kind: 'pickup', color: '#f2c94c' }, { type: 'blockvan' }, { type: 'barrier' }, { type: 'spikes' },
-      { type: 'breaker', kind: 'crate' }, { type: 'breaker', kind: 'stall' }, { type: 'breaker', kind: 'beehive' }, { type: 'breaker', kind: 'fence' },
+      { type: 'breaker', kind: 'tower', side: 1 }, { type: 'breaker', kind: 'billboard', side: -1 },
       { type: 'coin' }, { type: 'cooldown' }]) g.add(buildFor(o));
     scene.add(g);
     setSky(0.22, 0);
@@ -228,7 +243,7 @@ export function makeRenderer(canvas) {
   // between minRatio and maxRatio to hold about 30 frames per second.
   const scaled = quality === 'auto' || quality === 'phone';
   const maxRatio = pixelRatio, minRatio = quality === 'phone' ? 0.5 : 0.6;
-  let benched = !scaled, tier = quality === 'high' ? 'high' : 'full', mirrorEvery = 1;
+  let benched = !scaled, mirrorEvery = 1;
   function bench() {
     benched = true;
     const gl = renderer.getContext(), px = new Uint8Array(4);
@@ -241,6 +256,7 @@ export function makeRenderer(canvas) {
       tier = 'lite';
       sun.castShadow = false;
       mirrorEvery = 2;
+      for (const obj of pool.values()) if (obj.userData.model) plainPaint(obj.userData.model);
       world.setDetail(0.4);
       mirror.setSize(phone ? 384 : 480, phone ? 118 : 148);
       for (const target of [composer.renderTarget1, composer.renderTarget2]) { target.samples = 0; target.dispose(); }
@@ -280,7 +296,7 @@ export function makeRenderer(canvas) {
   let t = 0, envHeat = -1, frameNo = 0;
   // camera feel: FOV punch on nitro, a jolt off barriers, a swing to the outside in a drift
   let fovBase = 56, kick = 0, jolt = 0, prevNitro = false, driftDir = 0;
-  function render(state, dt, mode, looking=false) {
+  function render(state, dt, mode, looking=false, watching=false) {
     adapt();
     t += dt;
     const zone = zoneAt(state.distance);
@@ -346,11 +362,18 @@ export function makeRenderer(canvas) {
         if (o.broken && !obj.userData.broke) { obj.userData.broke = true; obj.visible = false; fx.burstDebris(o.x, -o.z, ud.debris, state.speed); }
         if (o.broken) obj.visible = false;
       } else if (o.type === 'breaker') {
-        if (o.broken && !obj.userData.broke) {
-          obj.userData.broke = true; obj.visible = false;
-          fx.burstDebris(o.x, -o.z, ud.debris, state.speed);
+        // The clipped leg gives way, it topples across the road and lands with a thud.
+        const f = Math.min(1, o.fall / .5);
+        ud.lean.rotation.z = o.side * (Math.pow(f, 2.2) * 1.5 - (f >= 1 ? Math.max(0, .09 - (o.fall - .5) * .3) * Math.sin(o.fall * 20) : 0));
+        if (o.broken && !obj.userData.broke) { obj.userData.broke = true; fx.burstDebris(o.x, -o.z, ud.debris, state.speed); jolt = Math.min(1, jolt + .35); }
+        if (f >= 1 && !obj.userData.down) {
+          obj.userData.down = true; jolt = Math.min(1, jolt + .5);
+          for (let k = 0; k < 4; k++) {
+            const x = o.x - o.side * (1.5 + k * 2.3);
+            fx.burstDebris(x, -o.z, ud.debris, 2);
+            for (let n = 0; n < 5; n++) fx.smoke(x + Math.random() * 2 - 1, .3 + Math.random(), -o.z + Math.random() * 3 - 1.5, .25, 1);
+          }
         }
-        if (ud.bees) ud.bees.rotation.y += dt * 4;
       } else if (o.type === 'coin') {
         ud.inner.rotation.y += dt * 3.2; ud.inner.position.y = 0.75 + Math.sin(t * 3 + ph) * 0.08;
       } else if (o.type === 'cooldown') {
@@ -377,7 +400,8 @@ export function makeRenderer(canvas) {
     if (state.drift) driftDir = state.drift;
     const slide = state.slide || 0;
     // In a drift the nose points further into the bend than the kart is travelling.
-    rig.rotation.y = -state.vx * 0.045 - driftDir * slide * 0.42;
+    // A PIT swings the tail round; it settles as the kart is caught.
+    rig.rotation.y = -state.vx * 0.045 - driftDir * slide * 0.42 + state.fish * 1.05;
     rig.rotation.z = state.vx * 0.012 + driftDir * slide * 0.025;
     kart.position.y = Math.sin(t * 19) * 0.012 * (0.3 + speedT);
     const KU = kart.userData;
@@ -425,7 +449,7 @@ export function makeRenderer(canvas) {
       if (state.wallHit) jolt = Math.min(1, jolt + state.wallHit * 0.09);
       jolt *= Math.exp(-5 * dt);
       // Road rumble grows with speed and nitro; drifts, scrapes and hits add to it.
-      const rumble = reduce ? 0 : 0.004 + speedT * speedT * 0.018 + state.boost * 0.02 + slide * 0.025 +
+      const rumble = reduce ? 0 : 0.004 + speedT * speedT * 0.018 + state.boost * 0.02 + slide * 0.025 + Math.abs(state.fish) * 0.03 +
         (state.scrape ? 0.04 : 0) + jolt * 0.22 + state.caughtFlash * 0.14;
       const sx = rumble * (Math.sin(t * 47) + 0.6 * Math.sin(t * 83 + 1.3));
       const sy = rumble * 0.7 * (Math.sin(t * 59 + 0.7) + 0.5 * Math.sin(t * 97 + 2.1));
@@ -451,7 +475,8 @@ export function makeRenderer(canvas) {
       [state.x+x*cs+z*sn,z*cs-x*sn]);
     fx.update(dt, state, zone.id, contacts, t);
     // tyre smoke off the rear wheels in a slide
-    if (slide > 0.35 && state.speed > 14 && Math.random() < dt * 40 * slide)
+    const skid = Math.max(slide, Math.abs(state.fish));
+    if (skid > 0.35 && state.speed > 10 && Math.random() < dt * 40 * skid)
       for (const [cx, cz] of contacts) fx.smoke(cx, 0.22, cz + 0.2, 0.04, state.speed * 0.15);
 
     updateTrack(scene,profile);
@@ -463,7 +488,7 @@ export function makeRenderer(canvas) {
     if (bloom) bloom.strength = 0.28 + heatT * 0.25;
 
     grade.uniforms.showMirror.value=!looking;
-    if(!looking&&frameNo%mirrorEvery===0)renderMirror(state);
+    if(!looking&&(watching||frameNo%mirrorEvery===0))renderMirror(state,watching);
     // Keep the chase in the mirror: nothing behind the kart is drawn by the follow camera,
     // so no vehicle ever crosses the lens. Cars that pull alongside or ahead stay in view.
     for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=looking?o.z<4:o.z>-1.6;
@@ -480,5 +505,5 @@ export function makeRenderer(canvas) {
 
   window.__rr = { renderer, scene, camera, gtao, composer, quality, canFloat,
     get tier() { return tier; }, get benchMs() { return benchMs; }, get ratio() { return pixelRatio; } };
-  return { resize, render };
+  return { resize, reframe, render };
 }

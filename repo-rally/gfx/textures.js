@@ -1,5 +1,7 @@
 // Procedural canvas textures. Everything is generated at startup, no image files.
 import * as THREE from 'three';
+import { HALF } from '../route.js';
+import { LANES } from '../vehicles.js';
 
 export const TEX = { aniso: 8 };
 
@@ -89,26 +91,33 @@ export function groundTex(kind, seed = 1) {
   return done(c);
 }
 
-// The three grooves of traffic are centred at -2.05, 0 and +2.05 metres.
+// Phones get road textures at two thirds of the resolution, to spare graphics memory.
+const small=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+function compact(c){
+  if(!small)return c;
+  const [d,x]=cv(Math.round(c.width*.66),Math.round(c.height*.66));
+  x.drawImage(c,0,0,d.width,d.height);return d;
+}
+// Each lane has two grooves of wear, one under each wheel.
 // One tile spans a full 24 m chunk. Shared surface data keeps wear and highlights aligned.
-const W = 448, H = 1536, ppm = 64;
+const ppm = 64, W = HALF * 2 * ppm, H = 24 * ppm;
 export function pavement() {
   const R = rng(799), [stone, x] = cv(W,H), [surface, data] = cv(W,H);
   x.fillStyle = '#57585b'; x.fillRect(0,0,W,H);
-  blobs(x,W,H,R,'#525558',190,15,165,.42,1.56,.65);
-  for (let i=0;i<7;i++) {
-    const px=R()*390, py=35+R()*1260, w=28+R()*91, h=30+R()*170;
+  blobs(x,W,H,R,'#525558',330,15,165,.42,1.56,.65);
+  for (let i=0;i<11;i++) {
+    const px=R()*(W-60), py=35+R()*1260, w=28+R()*91, h=30+R()*170;
     x.fillStyle='rgba(34,35,39,.34)'; x.strokeStyle='rgba(20,20,24,.52)';
     x.lineWidth=1.7; roundRect(x,px,py,w,h,4); x.fill(); x.stroke();
   }
-  for (let i=0;i<31;i++) {
+  for (let i=0;i<52;i++) {
     let u=R()*W, v=30+R()*(H-205);
     x.beginPath(); x.moveTo(u,v);
     for(let j=0;j<15;j++) { u+=18*R()-9; v+=R()*11; x.lineTo(u,v); }
     x.lineWidth=.7+R()*2; x.strokeStyle='rgba(18,20,24,.54)'; x.stroke();
   }
-  for(let lane=-1;lane<=1;lane++) for(const side of [-1,1]) {
-    const u=W/2+ppm*(lane*2.05+side*.6);
+  for(const lane of LANES) for(const side of [-1,1]) {
+    const u=W/2+ppm*(lane+side*.6);
     const g=x.createLinearGradient(u-23,0,u+23,0);
     g.addColorStop(0,'#11141a00'); g.addColorStop(.5,'#11141a52'); g.addColorStop(1,'#11141a00');
     x.fillStyle=g; x.fillRect(u-23,0,46,H);
@@ -128,7 +137,7 @@ export function pavement() {
     for(let c=0;c<3;c++)pixels.data[k+c]+=grit-edge*43;
   }
   x.putImageData(pixels,0,0); data.putImageData(packed,0,0);
-  return {stone, surface:done(surface,{srgb:false})};
+  return {stone, surface:done(compact(surface),{srgb:false})};
 }
 
 export function roadTex(kind, stone, seed) {
@@ -144,10 +153,10 @@ export function roadTex(kind, stone, seed) {
     for(let y=0;y<H;y+=period)x.fillRect(W/2+(pos-width/2)*ppm,y,width*ppm,dash);
   };
   for(const side of [-1,1]){
-    line(3.08*side, .105, runway?'#f6ede0':'#e4ae3d');
-    if(kind==='plaza'||kind==='cliff')line(3.23*side,.055,'#d39a37');
-    if(!runway)line(1.025*side,.098,'#ece8d9',rural?97:154,384);
-    if(runway)line(2.51*side,.34,'#e6dfca',235,768);
+    line((HALF-.42)*side, .105, runway?'#f6ede0':'#e4ae3d');
+    if(kind==='plaza'||kind==='cliff')line((HALF-.27)*side,.055,'#d39a37');
+    if(!runway)line(2.8*side,.11,'#ece8d9',rural?97:154,384);
+    if(runway){line((HALF-1.1)*side,.34,'#e6dfca',235,768);line(2.8*side,.09,'#e6dfca',110,384);}
     if(kind==='plaza') {
       const left=side<0?10:W-28;
       x.fillStyle='#292d32'; x.fillRect(left,484,18,45);
@@ -155,10 +164,10 @@ export function roadTex(kind, stone, seed) {
       for(let k=0;k<9;k++)x.fillRect(left+1,485+k*5,16,2);
     }
   }
-  if(runway)line(0,.23,'#f4f1df',290,512);
+  if(runway)line(0,.23,'#f4f1df',290,512);else line(0,.11,'#ece8d9',rural?97:154,384);
   // Broken rubber trails with feathered ends.
-  for(let i=0;i<(runway?8:2);i++){
-    const u=95+R()*230, v=60+R()*830, shift=R()*108-54;
+  for(let i=0;i<(runway?14:4);i++){
+    const u=95+R()*(W-218), v=60+R()*830, shift=R()*108-54;
     const g=x.createLinearGradient(0,v,0,v+555);
     g.addColorStop(0,'#11121300'); g.addColorStop(.6,'#11121370'); g.addColorStop(1,'#11121300');
     for(const a of [u-38,u+38]){
@@ -166,8 +175,8 @@ export function roadTex(kind, stone, seed) {
       x.strokeStyle=g; x.lineWidth=11; x.stroke();
     }
   }
-  specks(x,W,H,R,'#555459',12100,1.8,.55,1.4,.68);
-  return done(c);
+  specks(x,W,H,R,'#555459',21600,1.8,.55,1.4,.68);
+  return done(compact(c));
 }
 
 export function routeSign(title, number) {
@@ -273,7 +282,7 @@ export function bypassTex(stone) {
 export function pools(id){
   const [c,x]=cv(224,192);
   x.fillStyle='#000'; x.fillRect(0,0,224,192);
-  for(const u of [37,187]){
+  for(const u of [43,181]){
     for(const y of [-48,144,336]){
       const spot=x.createRadialGradient(u,y,0,u,y,87);
       spot.addColorStop(0,id==='plaza'?'#805021':'#246174');

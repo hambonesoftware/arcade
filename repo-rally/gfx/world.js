@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import * as Mo from './models.js';
-import { CHUNK, tunnelAt, bypassAt, curvature } from '../route.js';
+import { CHUNK, HALF, SPUR, tunnelAt, bypassAt, curvature } from '../route.js';
 import { tunnelBay } from './tunnel.js';
 import { zoneAt, ZONES } from '../core.js';
 
@@ -36,7 +36,8 @@ function chevronMaterial(dir) {
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .42, roughness: .5 });
 }
-const ROAD_W = 7, CURB = 3.5;
+// Roadside pieces were laid out against a 3.5 m half-width; OUT carries them to today's edge.
+const ROAD_W = HALF * 2, CURB = HALF, OUT = HALF - 3.5;
 
 const SPEC = {
   plaza: { ground: 'concrete', curb: ['#afa696','#9d9589'], grass:['#998648',0], flowers:0, pebbles:0, bushes:0 },
@@ -290,19 +291,19 @@ export function makeWorld(scene) {
           const width=extra(side,position.getZ(i));
           const outer=position.getX(i)*side>0;
           position.setX(i,side*(CURB+(outer?width:0)));
-          uv.setX(i,outer?1:1-width/3.25);
+          uv.setX(i,outer?1:1-width/SPUR);
         }
         return geo;
       });
       ch.props.add(Mo.mk(lane,shortcutMat,0,0,0,{cast:false}));
       const mint=Mo.glow('#35ffab',2.2);
       for(let z=-1.5;z>-CHUNK;z-=3){
-        const x=side*(3.96+extra(side,z));
+        const x=side*(3.96+OUT+extra(side,z));
         box(steel,x,.43,z,.145,.86,.145);
         box(mint,x,.79,z,.177,.2,.177,false);
       }
       if(cut.local===CHUNK*1.5){
-        const x=side*5.125;
+        const x=side*(5.125+OUT);
         // Cantilever the gate so a late change of lane never crosses a post.
         box(steel,x+side*1.8,2,-12,.12,4,.18);
         box(mint,x+side*1.8,2,-11.9,.074,3.64,.05,false);
@@ -315,9 +316,9 @@ export function makeWorld(scene) {
       const bridge = (zoneId==='plaza'||zoneId==='cliff') && Mo.district('Crossing');
       if(bridge) put(bridge,0,-12);
       else {
-        for(const sx of [-1,1])box(steel,sx*4.16,2.59,-12,.16,5.18,.18);
-        box(steel,0,5.12,-12,8.66,.21,.24);
-        box(steel,0,4.54,-12,8.66,.14,.24);
+        for(const sx of [-1,1])box(steel,sx*(4.16+OUT),2.59,-12,.16,5.18,.18);
+        box(steel,0,5.12,-12,8.66+OUT*2,.21,.24);
+        box(steel,0,4.54,-12,8.66+OUT*2,.14,.24);
       }
       const panel=Mo.geo('route-panel',()=>new THREE.PlaneGeometry(5.2,1.08));
       ch.props.add(Mo.mk(panel,signs[zoneId],0,bridge?5.48:4.93,
@@ -329,14 +330,14 @@ export function makeWorld(scene) {
         const pole=Mo.district('LightPole');
         const z=side<0?-3:-19;
         if(pole) {
-          put(pole,side*4.01,z,side<0?0:Math.PI);
-          box(Mo.glow('#ffe19e',3),side*2.24,6.22,z,.72,.063,.29,false);
+          put(pole,side*(4.01+OUT),z,side<0?0:Math.PI);
+          box(Mo.glow('#ffe19e',3),side*(2.24+OUT),6.22,z,.72,.063,.29,false);
         }
       }
       if(zoneId!=='airport'){
         for(let z=-2;z>-CHUNK;z-=6){
-          box(steel,side*3.79,.385,z,.11,.77,.13,false);
-          box(yellow,side*3.79,.66,z+.01,.12,.165,.145,false);
+          box(steel,side*(3.79+OUT),.385,z,.11,.77,.13,false);
+          box(yellow,side*(3.79+OUT),.66,z+.01,.12,.165,.145,false);
         }
       }
     }
@@ -345,7 +346,7 @@ export function makeWorld(scene) {
     if (Math.abs(bend) > CHEVRON_CURVE) {
       const side = -Math.sign(bend);
       if (side !== cut?.side) {
-        const x = side * 4.72;
+        const x = side * (4.72 + OUT);
         for (let z = -5; z > -CHUNK; z -= 6) {
           box(steel, x, .62, z, .08, 1.24, .08, false);
           ch.props.add(Mo.mk(chevronGeo, chevrons[-side], x, 1.42, z + .05, { cast: false }));
@@ -355,13 +356,13 @@ export function makeWorld(scene) {
     if (zoneId === 'plaza') {
       for(const side of [-1,1]){
         // Set the near pavement above the ground but below the curb edge.
-        const offset=side===cut?.side?3.25:0;
+        const offset=OUT+(side===cut?.side?SPUR:0);
         box(cement,side*(5.5+offset),.044,-12,3.76,.09,23.99,false);
         for(let k=0;k<2;k++){
           const z=-6-12*k, bay=section*2+k, x=side*(11.7+offset+R()*1.7);
           // Alternate enclosed blocks with open goods yards to let the low sun through.
           if(!crossing && (bay+side+10)%5<2){
-            box(steel,side*16,1.04,z,.24,2.08,11.6);
+            box(steel,side*(16+OUT),1.04,z,.24,2.08,11.6);
             for(let n=0;n<2;n++){
               const tx=side*(9.5+offset+n*3), tz=z+(n?1.85:-1.5);
               const paint=Mo.M(['#894535','#39616b','#b57a34'][(bay+n+10)%3]);
@@ -400,42 +401,42 @@ export function makeWorld(scene) {
         }
       }
     } else if (zoneId === 'beach') {
-      put(Mo.makeGuardRail(CHUNK),4.38,0);
+      put(Mo.makeGuardRail(CHUNK),4.38+OUT,0);
       for (let z = -2; z > -CHUNK; z -= 5 + R() * 4) { const side = R() < 0.5 ? -1 : 1; const f = [Mo.makeUmbrella, Mo.makeBeachChair, Mo.makeSurfboard, Mo.makeRock][Math.floor(R() * 4)]; place(f(R), side < 0 ? near(-1) : CURB + 1.5 + R() * (s.ocean - 3), z, true); }
-      for (let k = 0; k < 4; k++) place(Mo.makePalm(R), -(7 + R() * 18), -R() * CHUNK);
+      for (let k = 0; k < 4; k++) place(Mo.makePalm(R), -(7 + OUT + R() * 18), -R() * CHUNK);
       for (let k = 0; k < 2; k++) place(Mo.makePalm(R), CURB + 3 + R() * (s.ocean - 4), -R() * CHUNK);
       for (let k = 0; k < 2; k++) place(Mo.makeRock(R, '#7d776c'), oceanEdge + 4 + R() * 30, -R() * CHUNK);
     } else if (zoneId === 'orchard') {
       for (const side of [-1, 1]) {
-        const offset=side===cut?.side?3.25:0;
+        const offset=side===cut?.side?SPUR:0;
         const f = Mo.makeFenceRun(CHUNK); f.position.set(side * (CURB + offset + 1.0), 0, 0); ch.props.add(f);
-        for (let z = -3; z > -CHUNK; z -= 7) for (let row = 0; row < 3; row++) place(Mo.makeFruitTree(R), side * (7.5 + offset + row * 5 + R()), z - R() * 2);
+        for (let z = -3; z > -CHUNK; z -= 7) for (let row = 0; row < 3; row++) place(Mo.makeFruitTree(R), side * (7.5 + OUT + offset + row * 5 + R()), z - R() * 2);
         if (R() < 0.5) place(Mo.makeHayBale(R), side * (CURB + offset + 2.2), -R() * CHUNK);
       }
-      if (R() < 0.35) place(Mo.makeBarn(), (R() < 0.5 ? -1 : 1) * 25, -CHUNK / 2, true);
+      if (R() < 0.35) place(Mo.makeBarn(), (R() < 0.5 ? -1 : 1) * (25 + OUT), -CHUNK / 2, true);
     } else if (zoneId === 'cliff') {
       for(let k=0;k<4;k++){
         const crag=Mo.makeRock(R,'#827462');
         crag.scale.set(3.3,6+R()*7,4.6);
-        place(crag,-14-R()*3,-3-k*6,true);
+        place(crag,-14-OUT-R()*3,-3-k*6,true);
       }
       const gr = Mo.makeGuardRail(CHUNK); gr.position.set(CURB + 0.9, 0, 0); ch.props.add(gr);
       for (let z = -1; z > -CHUNK; z -= 5 + R() * 4) place(Mo.makeRock(R), -(CURB + 2 + R() * 3), z);
-      for (let k = 0; k < 5; k++) place(Mo.makePine(R), -(8 + R() * 20), -R() * CHUNK);
+      for (let k = 0; k < 5; k++) place(Mo.makePine(R), -(8 + OUT + R() * 20), -R() * CHUNK);
       for (let k = 0; k < 3; k++) place(Mo.makeRock(R, '#6f695e'), oceanEdge + 3 + R() * 26, -R() * CHUNK);
       if (R() < 0.3) place(Mo.makeLighthouse(), oceanEdge + 16 + R() * 10, -CHUNK / 2);
-      else if (R() < 0.4) place(Mo.makeMuseum(), -15, -CHUNK / 2, true);
+      else if (R() < 0.4) place(Mo.makeMuseum(), -15 - OUT, -CHUNK / 2, true);
     } else if (zoneId === 'airport') {
       for (let z = -1; z > -CHUNK; z -= 3) for (const side of [-1, 1]) { const l = Mo.makeRunwayLight(side < 0 ? '#5aa0ff' : '#ffd23a'); l.position.set(side * (CURB + extra(side,z) + 0.8), 0, z); ch.props.add(l); }
       const side=cut ? -cut.side : (section%2?1:-1);
-      box(steel,side*6,4.5,-6,.17,9,.17);
-      box(steel,side*6,9,-6,2.2,1.05,.22);
+      box(steel,side*(6+OUT),4.5,-6,.17,9,.17);
+      box(steel,side*(6+OUT),9,-6,2.2,1.05,.22);
       for(const dx of [-.75,-.25,.25,.75])
-        box(Mo.glow('#fff0c4',2.6),side*6+dx,9,-5.86,.39,.87,.1,false);
+        box(Mo.glow('#fff0c4',2.6),side*(6+OUT)+dx,9,-5.86,.39,.87,.1,false);
       const r = R();
-      if (r < 0.35) place(Mo.makeHangar(), -16, -CHUNK / 2, true);
-      else if (r < 0.55) place(Mo.makeTower(), 14, -CHUNK / 2);
-      else if (r < 0.8) place(Mo.makePlane(R), (R() < 0.5 ? -1 : 1) * 11, -CHUNK / 2);
+      if (r < 0.35) place(Mo.makeHangar(), -16 - OUT, -CHUNK / 2, true);
+      else if (r < 0.55) place(Mo.makeTower(), 14 + OUT, -CHUNK / 2);
+      else if (r < 0.8) place(Mo.makePlane(R), (R() < 0.5 ? -1 : 1) * (11 + OUT), -CHUNK / 2);
       if (R() < 0.5) place(Mo.makeWindsock(), (R() < 0.5 ? -1 : 1) * (CURB + 3), -R() * CHUNK);
     }
     bakeProps(ch.props, ch.baked);

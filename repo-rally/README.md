@@ -20,6 +20,12 @@ to run wide, and straighten up to catch it. Slides scrub a little speed, refill 
 bounty in a pursuit if they last a second and don't end in a wall. Chevron boards mark the outside
 of every tight bend.
 
+**The road.** Four 2.8 m lanes and shoulders, 12.5 m in all, and nothing scattered on it: you
+dodge traffic and the crew, not litter. Every few hundred metres a **pursuit breaker** (a water tower
+or a billboard, a yellow triangle on the radar) stands on the shoulder. Clip its leg and it comes
+down across the road half a second later on whoever is chasing you, in slow motion, with the mirror
+enlarged so you can watch. Hedge hideouts grow over the shoulder too.
+
 **Road features.** The car follows the main road through banked curves and hills.
 Steer onto a green chevron lane and pass under its gate to recharge up to 40% of the
 nitro tank and gain speed. The first bypass opens on the right in Docklands, the next
@@ -42,6 +48,8 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `route.js` | Centre line, banking, tunnel spans and bypass widths for the 1,200 m loop. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
 | `core.js` | Game state and rules. No DOM. |
+| `squad.js` | The repo crew's brain: tactics, slots around the kart, attacks, and each unit's line through traffic. |
+| `vehicles.js` | Sizes, weights and speeds of every vehicle, and the lane centres. |
 | `game.js` | Loop, input, DOM HUD. |
 | `render.js` | Scene, sky, lights, post-processing chain, camera, syncing game objects to models. |
 | `sound.js` | Engine, sirens, rotor, wind and tyres (synthesized live), one-shots, tunnel reverb, the on/off switch. |
@@ -55,7 +63,7 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `tools/build_cars.py` | Blender script that models every vehicle (kart, repo van, tow truck, bruiser, two traffic cars, copter) plus the roadblock barrier and spike strip, and exports `assets/cars/*.glb`. |
 | `assets/cars/` | The exported vehicles (about 20-36k triangles each; props 1-8k). |
 | `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs and exports `assets/chars/*.glb`. |
-| `tools/build_district.py` | Blender source for the industrial blocks, streetlights and truss crossing in `assets/scenery/district.glb`. |
+| `tools/build_district.py` | Blender source for the industrial blocks, streetlights, truss crossing, water tower and billboard in `assets/scenery/district.glb`. |
 | `tools/build_scenery.py` | Blender script that builds the cottages, trees, pines, palms and clouds and exports `assets/scenery/scenery.glb`. |
 | `gfx/world.js` | Recycled road chunks dressed per zone, instanced grass/flowers, ocean, hills, clouds. |
 | `gfx/textures.js` | Canvas-generated textures (asphalt, surface relief, lane markings, signs, grass, sand, wood, stripes, water normals). |
@@ -70,7 +78,8 @@ then open http://127.0.0.1:8080/.
 Quality: `?q=high` turns on screen-space ambient occlusion, 4x MSAA, soft shadows and 1.5x
 resolution (for a real GPU). By default the first frame runs a short benchmark behind the loading
 screen. Slow GPUs (integrated laptop chips, most phones) then drop real-time shadows and
-multisampling, update the mirror every other frame and thin the grass, flowers and pebbles. These
+multisampling, update the mirror every other frame, draw the crew's cars without clearcoat and thin
+the grass, flowers and pebbles. These
 choices are made once: switching shadows mid-game recompiles every shader and freezes the game.
 After that the render scale moves between 0.6 and 1 (0.5 on phones) to hold about 30 fps.
 `?q=low` forces the cheapest path. The rearview mirror skips ground cover and the backdrop
@@ -139,7 +148,7 @@ procedural vehicles if a GLB is missing.
 
 Rebuild Docklands with `blender -b --factory-startup -P tools/build_district.py`.
 The game batches its vertex-painted meshes per 24 m section. Each road tile spans
-7 by 24 m at 64 pixels per metre. The red and green channels of a shared texture
+12.5 by 24 m at 64 pixels per metre (42 on phones). The red and green channels of a shared texture
 drive asphalt bump and roughness. Lane dividers sit halfway between traffic lanes.
 The roadside cottages, leafy and blossom trees, orchard fruit trees, pines, palms and clouds are
 also built in Blender by script ([tools/build_scenery.py](tools/build_scenery.py)). Cottages have a
@@ -156,7 +165,6 @@ blender -b --python tools/build_scenery.py -- --preview <dir>
 The simulation measures lateral position and distance along the road. The renderer
 uses the tangent at the car as its reference frame and bends the visible geometry
 in the vertex shader. The cameras, radar and shader share coefficients in `route.js`.
-The chase uses automatic cornering. The player steers between lanes.
 
 ## Rendering
 - Physically based materials, clearcoat car paint, ACES tone mapping
@@ -169,7 +177,7 @@ The chase uses automatic cornering. The player steers between lanes.
 - Post: bloom on lights and emissives, speed zoom-blur with slight chromatic fringe,
   late-2000s warm/green color grade, vignette, film grain
 - Particles: tire dust, windblown leaves (Docklands) / autumn leaves (orchard), coin sparkles,
-  smashed-breaker debris with bounce physics
+  breaker and wreck debris with bounce physics
 
 ## What's implemented
 - Five zones, each with its own road surface, verge and props: Docklands (workshops, cargo yards,
@@ -180,22 +188,30 @@ The chase uses automatic cornering. The player steers between lanes.
   smashes, takedowns and drifts), blown tires that cap your speed, bends that push you wide,
   handbrake drifts, and barrier hits that cost speed
 - Heat (1-5) rises with chase time and takedowns and sets what the crew sends:
-  - Heat 1: one repo van that rams your tail
-  - Heat 2: a second van that pulls alongside and swings into you, plus barrier roadblocks
-  - Heat 3: a tow truck, a blocker that gets ahead and brake-checks you, and roadblocks of
-    parked vans with spike strips in the gap
-  - Heat 4: Bruisers charging head-on down your lane
+  - Heat 1: two repo vans
+  - Heat 2: three vans, PIT manoeuvres, ambushes from the shoulder, and roadblocks
+  - Heat 3: a tow truck makes four, plus rolling roadblocks and more parked vans
+  - Heat 4: spike strips beside the gap, and Bruisers charging head-on down your lane
   - Heat 4.5+: the Repo Copter, which tracks you outside tunnels until it runs low on fuel
+- The crew works as a squad (`squad.js`). It picks a tactic every 9-14 s and gives each unit a slot:
+  - **Hunt:** one on your bumper, one on your rear quarter, the rest alongside, attacking in turn
+  - **Box:** front, both sides and rear, then they brake together. Swing hard into one to break out
+  - **Wall:** two abreast in front as a rolling roadblock, with another on your bumper
+  - A **PIT** spins you; steer into the slide to catch it early
+  - Each unit plans its own line around traffic, wrecks and roadblocks, and keeps clear of its mates
+  - A roadblock always leaves one clean lane, never the one you're in
+  - In cooldown a van cruises ahead and, from Heat 2, another sweeps up from behind; each only spots
+    you close by in or near its own lane
 - Collisions with momentum: rear-end or side-swipe a cop to damage it, wreck it for its bounty
   (with a slow-motion beat); cops also wreck themselves on traffic, wrecks, roadblocks and spikes
-- Backup is radioed in when a cop goes down, and arrives from out of sight behind you
-- Civilian traffic in three lanes, near-miss bonuses
-- Pursuit breakers (crates, fruit stalls, beehives, picket fences) that burst apart and damage
-  cops right behind you
+- Backup is radioed in when a cop goes down. Take out the last one in sight and nobody is left to
+  call it in, which is your window to disappear
+- Civilian traffic in four lanes (never more than two cars in one stretch), near-miss bonuses
+- Pursuit breakers that topple across the road onto the crew
 - Busted / Evade / Cooldown meters, bounty banked on escape, impound fee and lost bounty on bust,
   patrol vans during cooldown that restart the chase if you pass close
 - Hedge-arch hideouts that end a pursuit instantly when the crew is far enough back
-- Coin pickups and passive income also pay down the debt; win state when it reaches 0
+- Coins line the nitro bypasses, and passive income also pays down the debt; win state when it reaches 0
 - Music that follows the chase, a geared engine note, sirens that rise and bend as cops close in,
   tunnel reverb, crew radio chatter
 - HUD: leaf-shaped Heat meter, debt and bounty, Busted/Evade bar, nitro ring on the speedometer,

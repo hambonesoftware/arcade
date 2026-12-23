@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {newRun,advance,row,TOP,NITRO_TOP,BLOWN_TOP,WALL_HIT} from '../repo-rally/core.js';
-import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,curvature,LAP} from '../repo-rally/route.js';
+import {newRun,advance,row,spawnBreaker,spawnRoadblock,spawnPursuer,TOP,NITRO_TOP,BLOWN_TOP,WALL_HIT} from '../repo-rally/core.js';
+import {planLine} from '../repo-rally/squad.js';
+import {LANES,KART} from '../repo-rally/vehicles.js';
+import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,curvature,LAP,LIMIT} from '../repo-rally/route.js';
 // Bends now carry the kart wide, so a test that doesn't steer gets a driver who holds the
 // middle of the road: steer against the offset and damp the sideways speed.
 const keep=s=>Math.max(-1,Math.min(1,-s.x*.9-s.vx*.12));
@@ -106,15 +108,100 @@ test('parked roadblock vans stop you dead; barriers just slow you',()=>{
  assert.ok(b.speed>TOP*.75);
 });
 
-test('a pursuit breaker smashed with a cop on your tail damages it',()=>{
- const s=quiet();
- const van=cop(s,{z:-4,x:0,speed:34});
- s.speed=34;
- s.objects.push({type:'breaker',kind:'stall',x:0,z:1,broken:false});
- const ev=run(s,30);
+test('clipping a pursuit breaker brings it down on the crew behind, not on you',()=>{
+ const s=quiet();s.speed=TOP;s.x=LIMIT-.3;
+ const near=cop(s,{z:-14,x:2,speed:TOP}),ahead=spawnPursuer(s,'nephew',9,{x:-3,speed:TOP});
+ const tower=spawnBreaker(s,1,1,'tower');
+ const ev=[];for(let i=0;i<70;i++){near.stun=1;near.speed=TOP;ev.push(...advance(s,1/60,{steer:.3}));}
  const brk=ev.find(e=>e.kind==='break');
- assert.ok(brk&&brk.hits===1);
- assert.ok(van.hp<van.maxHp);
+ assert.ok(brk&&brk.chased&&tower.broken);
+ assert.ok(near.wrecked&&tower.caught===1,'the van behind was under it');
+ assert.ok(!ahead.wrecked,'a van ahead was clear');
+ assert.ok(s.speed>TOP*.8,'you barely slow down');
+});
+
+test('the road is clear: nothing to dodge but traffic and the crew',()=>{
+ const s=quiet();s.objects=[];
+ for(let d=0;d<LAP*3;d+=10){s.distance=d;row(s,60);}
+ for(const o of s.objects){
+  assert.ok(['breaker','coin'].includes(o.type));
+  assert.ok(Math.abs(o.x)>LANES[3]+KART.w,'off the lanes: '+o.type+' at '+o.x);
+ }
+ const breakers=s.objects.filter(o=>o.type==='breaker').length;
+ assert.ok(breakers>=3&&breakers<=7,'a few big ones, '+breakers+' in three laps');
+});
+
+test('a roadblock always leaves one clean lane, and never the one you are in',()=>{
+ for(const lvl of [2,3,4,5])for(let i=0;i<60;i++){
+  const s=quiet();s.objects=[];s.x=LANES[i%4];spawnRoadblock(s,lvl);
+  const shut=s.objects.filter(o=>o.type!=='roadblock').map(o=>o.x);
+  const open=LANES.filter(x=>!shut.includes(x));
+  assert.equal(open.length,1);assert.notEqual(open[0],s.x);
+  assert.equal(s.objects.some(o=>o.type==='spikes'),lvl>=4);
+  assert.equal(s.objects.filter(o=>o.type==='blockvan').length,lvl>=3?2:1);
+ }
+});
+
+// Three units already around the kart, told to box it in.
+function boxed(){
+ const s=quiet();s.objects=[];s.speed=TOP;s.heat=3;s.tactic='box';s.tacticT=60;
+ const at=(x,z)=>spawnPursuer(s,'nephew',z,{x,speed:TOP});
+ return {s,units:[at(0,8),at(-2.2,0),at(2.2,0),at(0,-5)]};
+}
+test('the crew boxes you in: front, both sides and behind, then slows you down',()=>{
+ const {s,units}=boxed();
+ const ev=run(s,60*5);
+ assert.deepEqual(units.map(u=>u.slot).sort(),['front','left','right','tail']);
+ assert.ok(kinds(ev).includes('boxin'));
+ assert.ok(s.speed<TOP-8,'slowed to '+s.speed.toFixed(1));
+ assert.ok(units.every(u=>!u.wrecked),'without wrecking each other');
+});
+
+test('a unit on your rear quarter goes for the PIT; steering into the slide catches it',()=>{
+ const hit=steer=>{
+  const s=quiet();s.heat=2.5;s.speed=TOP;s.objects=[];
+  spawnPursuer(s,'nephew',-2,{x:1.8,side:1,slot:'quarter',act:'pit',actT:1.3,windup:.1,speed:TOP});
+  s.slotT=s.tacticT=s.attackT=60;
+  const ev=[];let spun=0,n=0;
+  while(n++<240){ev.push(...advance(s,1/60,{steer:s.spinDir?steer*s.spinDir:keep(s)}));if(s.spinDir)spun++;}
+  return {ev:kinds(ev),spun};
+ };
+ const frozen=hit(0),caught=hit(1);
+ assert.ok(frozen.ev.includes('pit')&&!frozen.ev.includes('pitSaved'));
+ assert.ok(caught.ev.includes('pit')&&caught.ev.includes('pitSaved'));
+ assert.ok(caught.spun<frozen.spun*.7,`${caught.spun} vs ${frozen.spun} frames`);
+});
+
+test('units drive round a parked van instead of into it, and shrug off a nudge from a mate',()=>{
+ const s=quiet();s.objects=[];s.speed=TOP;
+ const c=spawnPursuer(s,'nephew',-20,{x:0,speed:TOP});
+ s.objects.push({type:'blockvan',x:0,z:20,speed:0,vx:0,w:1.05,l:1.35,mass:9,yaw:0,rb:1});
+ const line=planLine(s,c,0,1.75);
+ assert.ok(Math.abs(line.x)>1.05+c.w&&!line.into,'found a way past at '+line.x.toFixed(1));
+ const a=quiet();a.objects=[];a.speed=TOP;a.tactic='hunt';
+ const p=spawnPursuer(a,'nephew',-9,{x:-.7,speed:TOP}),q=spawnPursuer(a,'nephew',-9.2,{x:.7,speed:TOP});
+ run(a,90);
+ assert.ok(p.hp>p.maxHp*.8&&q.hp>q.maxHp*.8);
+});
+
+test('an ambush waits on the shoulder, then pulls out in front of you',()=>{
+ const s=quiet();s.objects=[];s.speed=TOP;s.heat=2;
+ const c=spawnPursuer(s,'nephew',95,{role:'ambush',x:5.4,speed:0,side:-1});
+ run(s,30);assert.equal(c.speed,0,'parked');
+ run(s,60*5);
+ assert.equal(c.role,null);assert.ok(Math.abs(c.speed-s.speed)<6,'up to speed at '+c.speed.toFixed(0));
+ assert.ok(c.z>1,'and in front, at '+c.z.toFixed(1));
+});
+
+test('while you cool down, a sweeping van only spots you in its own lane',()=>{
+ const sweep=x=>{
+  const s=quiet();s.objects=[];s.mode='cooldown';s.heat=2;s.speed=TOP;s.x=x;
+  spawnPursuer(s,'nephew',-30,{role:'search',x:LANES[3],lane:LANES[3],speed:TOP+8});
+  const ev=[];for(let i=0;i<60*8;i++)ev.push(...advance(s,1/60,{steer:Math.max(-1,Math.min(1,(x-s.x)*.9-s.vx*.12-s.corner*.1))}));
+  return kinds(ev).includes('spotted');
+ };
+ assert.ok(sweep(LANES[3]));
+ assert.ok(!sweep(LANES[1]));
 });
 
 test('a bruiser charging head-on can be dodged for bounty',()=>{
@@ -133,7 +220,7 @@ test('a long hot pursuit stays bounded and sane',()=>{
  for(let i=0;i<60*90&&!s.busted;i++){
   advance(s,1/60,{steer:Math.sin(i/40),nitro:i%300<60});
   const chasers=s.objects.filter(o=>o.type==='pursuer'&&!o.flies&&!o.oncoming&&!o.wrecked);
-  assert.ok(chasers.length<=3,'at most three ground chasers');
+  assert.ok(chasers.length<=5,'a crew of four, plus one sweeping: '+chasers.length);
   for(const o of s.objects){
    for(const k of ['x','z','speed'])if(o[k]!==undefined)assert.ok(Number.isFinite(o[k]),o.type+'.'+k);
    if(o.type==='pursuer')seen.add(o.kind);
@@ -160,16 +247,16 @@ test('the track loops continuously and follows the tangent under the player',()=
 
 test('bypasses let the player pass a blocked lane, recharge once and rejoin',()=>{
  for(const [start,side] of [[48,1],[552,-1],[1032,1],[1248,1]]){
-  const s=quiet();s.objects=[];s.distance=start;s.speed=30;s.nitro=0;
-  s.objects.push({type:'barrier',x:2.05*side,z:36,broken:false});
+  const s=quiet();s.objects=[];s.distance=start;s.x=side*LANES[3];s.speed=30;s.nitro=0;
+  s.objects.push({type:'barrier',x:LANES[3]*side,z:36,broken:false});
   const events=[];
   for(let i=0;i<250 && s.distance<start+73;i++){
-   events.push(...advance(s,1/60,{steer:s.x*side<4.8?side:0}));
+   events.push(...advance(s,1/60,{steer:s.x*side<LIMIT+1.7?side:0}));
    assert.ok(Math.abs(s.x)<=laneLimit(s.distance,side)+1e-5);
   }
   assert.equal(events.filter(e=>e.kind==='bypass').length,1);
   assert.ok(!kinds(events).includes('barrier'));
-  assert.ok(s.nitro>=.4 && Math.abs(s.x)<=3.1);
+  assert.ok(s.nitro>=.4 && Math.abs(s.x)<=LIMIT);
  }
  const main=quiet();main.distance=80;main.objects=[];
  assert.ok(!kinds(run(main,24)).includes('bypass'));
@@ -192,7 +279,7 @@ test('bends carry a hands-off kart into the barrier; steering holds the line',()
  const d=apex()-60;
  const loose=quiet();loose.objects=[];loose.distance=d;loose.speed=TOP;
  const ev=[];for(let i=0;i<60*4;i++)ev.push(...advance(loose,1/60,{steer:0}));
- assert.ok(loose.x<-2.9,'pushed to the outside of the bend');
+ assert.ok(loose.x<-LIMIT+.2,'pushed to the outside of the bend');
  const held=quiet();held.objects=[];held.distance=d;held.speed=TOP;
  for(let i=0;i<60*4;i++){advance(held,1/60,{steer:keep(held)});assert.ok(Math.abs(held.x)<1.2,'steering holds the middle');}
  assert.ok(held.speed>loose.speed+3,'the wall cost the hands-off kart speed');
@@ -227,13 +314,13 @@ test('a clean drift refills nitro and pays bounty when you straighten out',()=>{
 });
 
 test('slamming a barrier costs speed and kills the drift without paying it',()=>{
- const s=quiet();s.objects=[];s.distance=apex();s.speed=TOP;s.x=2.4;s.vx=WALL_HIT+4;
+ const s=quiet();s.objects=[];s.distance=apex();s.speed=TOP;s.x=LIMIT-.7;s.vx=WALL_HIT+4;
  s.drift=1;s.driftT=2;s.slide=1;
  const ev=run(s,20,{steer:1});
  const wall=ev.find(e=>e.kind==='wall');
  assert.ok(wall&&wall.impact>WALL_HIT);
  assert.ok(s.speed<TOP-8,'lost speed');
  assert.ok(s.drift===0&&!ev.some(e=>e.kind==='drift'),'no drift bonus');
- const graze=quiet();graze.objects=[];graze.distance=300;graze.speed=TOP;graze.x=3;graze.vx=1;
+ const graze=quiet();graze.objects=[];graze.distance=300;graze.speed=TOP;graze.x=LIMIT-.1;graze.vx=1;
  assert.ok(!run(graze,10,{steer:.2}).some(e=>e.kind==='wall'),'a light touch just grinds');
 });

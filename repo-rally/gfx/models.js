@@ -648,48 +648,19 @@ export function makeCopter() {
 }
 
 // ---------- pursuit breakers ----------
-export function makeCrate() {
-  const g = new THREE.Group();
-  add(g, mk(rbox(0.86, 0.86, 0.86, 0.05), M('#ffffff', { map: tx().wood, roughness: 0.75 }), 0, 0.43, 0, { r: [0, 0.3, 0] }),
-    mk(rbox(0.5, 0.5, 0.5, 0.04), M('#ffffff', { map: tx().wood, roughness: 0.75 }), 0.1, 1.11, 0.05, { r: [0, -0.4, 0] }));
-  bakeStatic(g);
-  g.userData.debris = ['#c9975a', '#a5743d', '#8a5d2d'];
-  return g;
-}
-export function makeStall() {
-  const g = new THREE.Group(); const wood = M('#ffffff', { map: tx().plank, roughness: 0.75 });
-  for (const [x, z] of [[-0.62, -0.32], [0.62, -0.32], [-0.62, 0.32], [0.62, 0.32]]) g.add(mk(cyl(0.04, 0.04, 0.8, 8), wood, x, 0.4, z));
-  add(g, mk(rbox(1.42, 0.08, 0.76, 0.03), wood, 0, 0.82, 0), mk(rbox(1.42, 0.46, 0.05, 0.02), wood, 0, 0.6, -0.37),
-    mk(cyl(0.035, 0.035, 1.75, 8), wood, -0.68, 0.88, 0.34), mk(cyl(0.035, 0.035, 1.75, 8), wood, 0.68, 0.88, 0.34),
-    mk(rbox(1.62, 0.05, 1.0, 0.02), M('#ffffff', { map: tx().awningR, roughness: 0.7 }), 0, 1.68, -0.05, { r: [0.32, 0, 0] }));
-  const fruit = [['#ff8a1c', 0.1], ['#e8322c', 0.095], ['#ffb38a', 0.1], ['#ff8a1c', 0.1], ['#e8322c', 0.095], ['#ffd04a', 0.09], ['#ff8a1c', 0.1], ['#ffb38a', 0.1], ['#e8322c', 0.095]];
-  fruit.forEach(([c, r], i) => g.add(mk(sph(r, 14, 10), M(c, { roughness: 0.45 }), -0.5 + (i % 5) * 0.25, 0.96 + Math.floor(i / 5) * 0.12, -0.12 + Math.floor(i / 5) * 0.12, { cast: false })));
-  bakeStatic(g);
-  g.userData.debris = ['#e2483e', '#fff6e6', '#c9a06a', '#ff8a1c', '#e8322c'];
-  return g;
-}
-export function makeBeehive() {
-  const g = new THREE.Group(); const wood = M('#ffffff', { map: tx().plank, roughness: 0.75 });
-  for (const [x, z] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) g.add(mk(cyl(0.035, 0.035, 0.5, 6), wood, x, 0.25, z));
-  g.add(mk(rbox(0.74, 0.08, 0.74, 0.03), wood, 0, 0.52, 0));
-  const skep = geo('skep', () => {
-    const pts = [new THREE.Vector2(0.001, 0.78)];
-    for (let i = 24; i >= 0; i--) { const t = i / 24; pts.push(new THREE.Vector2(0.4 * Math.sqrt(Math.max(0, 1 - t * t * 0.92)) + 0.028 * Math.abs(Math.sin(t * Math.PI * 6)), t * 0.78)); }
-    return new THREE.LatheGeometry(pts, 32);
-  });
-  add(g, mk(skep, M('#e3b652', { roughness: 0.9 }), 0, 0.56, 0), mk(rbox(0.16, 0.1, 0.05, 0.02), M('#2a1d10'), 0, 0.64, -0.38));
-  const bees = new THREE.Group(); bees.position.y = 0.95; g.add(bees);
-  for (let i = 0; i < 5; i++) { const b = mk(sph(0.04, 8, 6), M(i % 2 ? '#ffd23a' : '#2a2216', { roughness: 0.4 }), Math.cos(i * 1.3) * 0.55, Math.sin(i * 2.1) * 0.2, Math.sin(i * 1.3) * 0.55, { cast: false }); bees.add(b); }
-  bakeStatic(g, [bees]);
-  g.userData = { bees, debris: ['#e3b652', '#c99a3a', '#ffd23a', '#c9a06a'] };
-  return g;
-}
-export function makeFence() {
-  const g = new THREE.Group(); const p = paint('#f6f1e6', { clearcoat: 0.3, roughness: 0.6 });
-  for (let i = 0; i < 6; i++) { const x = -0.7 + i * 0.28; g.add(mk(rbox(0.11, 0.62, 0.05, 0.02), p, x, 0.38, 0), mk(cone(0.078, 0.12, 4), p, x, 0.75, 0, { r: [0, Math.PI / 4, 0], s: [1, 1, 0.45] })); }
-  add(g, mk(rbox(1.62, 0.08, 0.05, 0.02), p, 0, 0.26, 0.05), mk(rbox(1.62, 0.08, 0.05, 0.02), p, 0, 0.55, 0.05));
-  bakeStatic(g);
-  g.userData.debris = ['#f6f1e6', '#e8e0cf', '#ffffff'];
+// Modelled in Blender (tools/build_district.py). The origin is the leg nearest the road, which
+// is also what it topples around; `lean` is the group the renderer tips over.
+export function makeBreaker(kind, side) {
+  const g = new THREE.Group(), lean = new THREE.Group(); g.add(lean);
+  const body = district(kind === 'tower' ? 'WaterTower' : 'Billboard') ||
+    mk(geo('breakerBox', () => new THREE.BoxGeometry(2.6, 8, 2.4)), M('#8a5236'), 0, 4, 0);
+  body.position.x += side * 1.5; lean.add(body);
+  if (kind === 'billboard') {
+    const map = T.labelTex('OVERDUE?', '#e6dcc2', '#b5371f', 1024, 460);
+    lean.add(mk(geo('billboardFace', () => new THREE.PlaneGeometry(7.1, 3.15)),
+      M('#ffffff', { map, roughness: 0.7, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.25 }), side * 1.5, 6.75, 0.09, { cast: false }));
+  }
+  g.userData = { lean, debris: kind === 'tower' ? ['#8a5236', '#354045', '#869294', '#d9792b'] : ['#e6dcc2', '#354045', '#d9792b', '#6b5a45'] };
   return g;
 }
 

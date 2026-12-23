@@ -1,4 +1,4 @@
-import {roadProfile,centre,bypassAt,tunnelAt} from './route.js';
+import {roadProfile,centre,bypassAt,tunnelAt,LIMIT} from './route.js';
 import {newRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
 import {makeRadio} from './radio.js';
@@ -10,6 +10,7 @@ const sound=installSound($('sound'));
 const crew=makeRadio();
 let state=newRun(),last=0,mode='play',keys=new Set(),pointer=null,drag=0,curZone=zoneAt(0).id;
 let slow=0;            // real seconds of slow motion left (takedown cam)
+let watch=0;           // real seconds the mirror stays enlarged, to watch a breaker come down
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.resize(w,h);}
 window.addEventListener('resize',resize);resize();
 function seed(){for(let z=10;z<70;z+=9)row(state,z);state.next=72;}
@@ -92,8 +93,14 @@ $('bustedOverlay').addEventListener('click',continueRun);
 
 const SAY={
  bypass:()=>['BYPASS!  +NITRO','good',950],
- takedown:e=>[e.cause==='breaker'?'PURSUIT BREAKER!':'TAKEDOWN! +'+e.bounty,'good',1300],
- break:e=>e.byCop?null:e.hits?['SMASH! ×'+e.hits,'good']:['SMASH!','good'],
+ takedown:e=>[(e.cause==='breaker'?'CRUSHED! +':'TAKEDOWN! +')+e.bounty,'good',1300],
+ break:e=>[e.chased?'PURSUIT BREAKER!':'TIMBER!','good',1300],
+ pitTry:()=>['PIT INCOMING!','bad',900],
+ pit:()=>['SPUN! STEER INTO IT','bad',1100],
+ pitSaved:()=>['CAUGHT IT!','good'],
+ boxin:()=>['BOXED IN! SWING INTO THEM','bad',1700],
+ tactic:e=>e.name==='wall'?['ROLLING ROADBLOCK','bad',1300]:null,
+ ambush:()=>['UNIT WAITING AHEAD','bad',1200],
  barrier:()=>['Barrier smashed',''],
  roadblock:()=>['Roadblock cleared +150','good'],
  roadblockAhead:()=>['ROADBLOCK AHEAD','bad',1400],
@@ -115,7 +122,7 @@ const SAY={
 // --- radar: you at the centre, ahead is up
 const radarEl=$('radar'),radar=radarEl.getContext('2d');
 function drawRadar(s){
- const W=radarEl.width,H=radarEl.height,cx=W/2,cy=H*.6,R=W*.48,kz=R/70,kx=W*.07;
+ const W=radarEl.width,H=radarEl.height,cx=W/2,cy=H*.6,R=W*.48,kz=R/70,kx=W*.043;
  radar.clearRect(0,0,W,H);
  radar.save();radar.beginPath();radar.arc(cx,cy,R,0,7);radar.clip();
  radar.fillStyle='rgba(20,28,16,.62)';radar.fillRect(0,0,W,H);
@@ -125,10 +132,10 @@ function drawRadar(s){
  for(let z=-65;z<85;z+=2){
   const y=Math.round(cy-z*kz), height=Math.round(cy-(z-2)*kz)-y, cut=bypassAt(s.distance+z);
   radar.fillStyle=tunnelAt(s.distance+z)?'rgba(129,209,224,.28)':'rgba(255,248,220,.14)';
-  radar.fillRect(xAt(-3.1,z),y,6.2*kx*.78,height);
+  radar.fillRect(xAt(-LIMIT,z),y,2*LIMIT*kx*.78,height);
   if(cut){
    radar.fillStyle='rgba(69,255,178,.55)';
-   radar.fillRect(xAt(cut.side*3.1,z),y,cut.side*cut.width*kx*.78,height);
+   radar.fillRect(xAt(cut.side*LIMIT,z),y,cut.side*cut.width*kx*.78,height);
   }
  }
  radar.strokeStyle='rgba(255,248,220,.16)';radar.lineWidth=2;
@@ -137,10 +144,14 @@ function drawRadar(s){
  radar.fillStyle='rgba(160,255,120,.1)';radar.beginPath();radar.moveTo(cx,cy);radar.arc(cx,cy,R,sweep,sweep+.6);radar.fill();
  for(const o of s.objects){
   let col=null,r=W*.03;
-  if(o.type==='pursuer'){col=o.wrecked?'#7d6e64':o.role==='patrol'?'#ffb21f':o.flies?'#ff6ad0':'#ff4a3a';if(o.flies||o.kind!=='nephew')r*=1.35;}
+  if(o.type==='pursuer'){col=o.wrecked?'#7d6e64':o.role==='patrol'||o.role==='search'?'#ffb21f':o.flies?'#ff6ad0':'#ff4a3a';if(o.flies||o.kind!=='nephew')r*=1.35;}
   else if(o.type==='blockvan'||o.type==='spikes')col='#ff9a2a';
   else if(o.type==='traffic')col='rgba(255,255,255,.6)';
   else if(o.type==='cooldown'){col='#8cff6a';r*=1.3;}
+  if(o.type==='breaker'&&!o.broken){       // a pursuit breaker worth steering for
+   const bx=xAt(o.x,o.z),by=cy-o.z*kz,q=W*.045;
+   radar.fillStyle='#ffd23a';radar.beginPath();radar.moveTo(bx,by-q);radar.lineTo(bx+q,by+q*.8);radar.lineTo(bx-q,by+q*.8);radar.fill();
+  }
   if(!col)continue;
   radar.fillStyle=col;radar.beginPath();radar.arc(xAt(o.x,o.z),cy-o.z*kz,r,0,7);radar.fill();
  }
@@ -151,7 +162,7 @@ function drawRadar(s){
 let flashT=0;
 function loop(now){
  const real=last?clamp((now-last)/1000,0,.12):0;last=now;
- slow=Math.max(0,slow-real);
+ slow=Math.max(0,slow-real);watch=Math.max(0,watch-real);
  const dt=real*(slow>0?.35:1);
  if(mode==='play'&&!state.won){
   const events=[];
@@ -161,8 +172,9 @@ function loop(now){
   maybeSpawnCooldown(state);
   for(const e of events){
    sound.event(e);
-   radio(e.kind);
+   radio(e.kind==='tactic'?e.name:e.kind);
    if(e.kind==='takedown')slow=Math.max(slow,.55);
+   if(e.kind==='break'&&e.chased){slow=Math.max(slow,1.3);watch=2.3;}
    if(e.kind==='busted'){mode='busted';$('bustFine').textContent=fmt(e.fine);$('bustLost').textContent=fmt(e.lost);$('bustedOverlay').style.display='flex';flashT=1;}
    if(e.kind==='evaded')banner('LOST THEM','Cool down — stay out of sight','good');
    if(e.kind==='escaped')banner('ESCAPED!','+'+fmt(e.bounty)+' bounty paid off your debt','good');
@@ -206,7 +218,8 @@ function loop(now){
  drawRadar(state);
  const looking=mode==='play'&&keys.has('look');
  document.body.classList.toggle('looking',looking);
- renderer.render(state,dt,mode,looking);
+ if(document.body.classList.contains('watching')!==watch>0){document.body.classList.toggle('watching',watch>0);renderer.reframe();}
+ renderer.render(state,dt,mode,looking,watch>0);
  if(!loop.shown){loop.shown=true;window.__rrReady?.();}
  requestAnimationFrame(loop);
 }

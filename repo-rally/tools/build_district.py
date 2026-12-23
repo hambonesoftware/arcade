@@ -105,25 +105,83 @@ for index,(name,brick,floors) in enumerate([('Foundry','954d35',3),('Depot','726
         drum(-2.8,.4,h+6.7,2.05,.12,1.14,zinc)
     finish(name)
 
-# Steel crossing with a walkable-width deck, riveted girders and open truss.
+# Steel crossing over the four-lane road: riveted girders and an open truss.
 for side in (-1,1):
-    x=side*5.18
+    x=side*7.95
     box(x,0,2.48,.83,3.25,4.96,'8c8478')
     box(x,0,.55,1.15,3.55,1.1,'6f6b66')
     box(x,0,4.75,1.55,3.66,.58,stone)
 for y in (-1.68,1.68):
-    box(0,y,5.52,15,.16,.88,'47575a')
+    box(0,y,5.52,20.6,.16,.88,'47575a')
     for z in (5.07,5.98,7.59):
-        box(0,y,z,15,.32,.14,iron)
-    for i in range(-5,6):
+        box(0,y,z,20.6,.32,.14,iron)
+    for i in range(-7,8):
         box(i*1.46,y,5.52,.1,.29,.9,iron)
         box(i*1.46,y,6.78,.1,.13,1.58,iron)
-        if i<5:
+        if i<7:
             box((i+.5)*1.46,y,6.78,2.14,.12,.12,'677377',(-1)**i*.818)
-box(0,0,5.83,15,3.32,.25,iron)
-for i in range(-6,7):
+box(0,0,5.83,20.6,3.32,.25,iron)
+for i in range(-9,10):
     box(i,0,5.38,.16,3.36,.5,iron)
 finish('Crossing')
+
+# Pursuit breakers. Both stand on the shoulder with their road-side legs at x = -1.5 (mirrored
+# in the game for the other side) and topple across the road when a leg is clipped.
+rust, cream, orange = '8a5236', 'e6dcc2', 'd9792b'
+for y in (-1.25,1.25):
+    for side in (-1,1):
+        box(side*1.22,y,3.1,.2,.2,6.25,iron,-side*.09)
+        box(side*1.5,y,.12,.62,.62,.24,'8c8478')
+    for z,w in ((1.1,2.72),(3.2,2.4),(5.2,2.05)):
+        box(0,y,z,w,.1,.12,zinc)
+    for z,a in ((2.15,.72),(2.15,-.72),(4.2,.76),(4.2,-.76)):
+        box(0,y,z,2.95,.05,.06,'5d686c',a)
+for side in (-1,1):
+    for z in (1.1,3.2,5.2):
+        box(side*(1.36-.1*(z-1.1)),0,z,.1,2.5,.1,zinc)
+drum(0,0,6.16,2.2,2.2,.16,iron,20)
+drum(0,0,6.32,1.92,1.92,2.75,rust,24)
+for z,c in ((6.7,'6d3f2a'),(7.35,cream),(7.62,orange),(7.89,cream),(8.75,'6d3f2a')):
+    drum(0,0,z,1.955,1.955,.13 if c in (cream,orange) else .07,c,24)
+drum(0,0,7.35,1.97,1.97,.67,cream,24)
+drum(0,0,7.53,1.99,1.99,.3,orange,24)
+drum(0,0,9.07,2.12,.22,.95,'6b7478',24)
+drum(0,0,9.98,.22,.03,.5,iron,8)
+for i in range(16):
+    a=2*math.pi*i/16
+    box(2.1*math.cos(a),2.1*math.sin(a),6.75,.05,.05,.86,zinc)
+drum(0,0,.2,.13,.13,6.1,zinc,8)
+for i in range(18):
+    box(1.98,-.02,.8+i*.45,.05,.5,.05,zinc)
+for y in (-.26,.24):
+    box(1.98,y,4.7,.06,.05,8.6,zinc)
+finish('WaterTower')
+
+for side in (-1,1):
+    for y in (-.75,.75):
+        box(side*1.5,y,2.3,.16,.16,4.6,iron)
+        box(side*1.5,y,.1,.5,.5,.2,'8c8478')
+    box(side*1.5,0,1.5,.1,1.5,.1,zinc)
+    box(side*1.5,0,3.2,.1,1.5,.1,zinc)
+for y in (-.75,.75):
+    for a in (.72,-.72):
+        box(0,y,2.2,4.0,.06,.07,'5d686c',a)
+box(0,0,4.5,7.4,1.9,.14,'6b5a45')
+for i in range(-7,8):
+    box(i*.5,-.98,4.95,.05,.05,.9,zinc)
+box(0,-.98,5.4,7.4,.06,.06,zinc)
+box(0,.1,6.75,7.5,.2,3.5,'30383c')
+box(0,-.02,6.75,7.2,.1,3.2,cream)
+for x in (-3.72,3.72):
+    box(x,.1,6.75,.14,.34,3.74,orange)
+for z in (4.98,8.52):
+    box(0,.1,z,7.58,.34,.14,orange)
+for x in (-2.6,0,2.6):
+    box(x,-.85,8.75,.09,1.5,.09,iron)
+    box(x,-1.5,8.68,.55,.24,.2,iron)
+for x in (-2.4,0,2.4):
+    box(x,.55,6.4,.12,.12,3.9,iron)
+finish('Billboard')
 
 drum(0,0,0,.19,.14,.82,iron,8)
 drum(0,0,.8,.092,.052,5.3,'59636a',8)
