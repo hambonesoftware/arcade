@@ -34,8 +34,8 @@ for green lanes and blue tunnel sections. Tunnels interrupt helicopter tracking.
 Ground crews can still follow you inside.
 
 **Starting a chase.** You begin with nobody after you. Gas alone tops out under the 130 km/h limit;
-nitro doesn't. Pass a parked repo van over the limit, get flashed by a speed camera (it pays bounty
-for the photo, then sends a van), ram a van, or crash in front of one, and it's on. From Heat 2 the
+nitro doesn't. Pass a parked repo cruiser over the limit, get flashed by a speed camera (it pays bounty
+for the photo, then sends a car), ram a cruiser, or crash in front of one, and it's on. From Heat 2 the
 crew recognise the kart and need no excuse. After an escape you cruise again until the next offence.
 
 **Side streets.** Each zone has one: Cannery Alley, the Boardwalk, Barn Track, Quarry Cut and Hangar
@@ -46,7 +46,7 @@ followed. Dither at the split and you hit the crash barrels. Amber on the radar.
 
 **The chase loop.** A pursuit builds a **bounty** (chase time, takedowns, roadblocks cleared,
 near misses). Get out of every cop's sight for a few seconds and the **Evade** meter fills; then
-**cool down** (a hedge-arch hideout finishes it instantly, a patrol van that spots you restarts
+**cool down** (a hedge-arch hideout finishes it instantly, a patrol car that spots you restarts
 the chase) and the bounty is paid off your debt. Get boxed in or stopped with a cop on you and
 the **Busted** meter fills: you lose the bounty and pay an impound fee. Pay the debt to zero to win.
 
@@ -73,8 +73,9 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `assets/audio/` | Music stems, the one-shot sheet `effects.mp3` and `audio.json` (loop points and slices). |
 | `gfx/shaders.js` | Curved-world vertex patch, fresnel rim light, final color-grade pass. |
 | `gfx/models.js` | Loads the Blender-built vehicles, characters and scenery (crumple morphs, anchors, per-instance paint); procedural fallbacks and props; static-mesh batching. |
-| `tools/build_cars.py` | Blender script that models every vehicle (kart, repo van, tow truck, bruiser, two traffic cars, copter) plus the roadblock barrier and spike strip, and exports `assets/cars/*.glb`. |
-| `assets/cars/` | The exported vehicles (about 20-36k triangles each; props 1-8k). |
+| `tools/build_fleet.py`, `tools/autobody.py` | Blender scripts that model the road cars and export `assets/cars/*.glb`. |
+| `tools/build_cars.py` | Shared Blender helpers, the copter, barrier and spike strip. |
+| `assets/cars/` | The exported vehicles (about 34-55k triangles each; props 1-8k). |
 | `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs and exports `assets/chars/*.glb`. |
 | `tools/build_district.py` | Blender source for the industrial blocks, streetlights, truss crossing, water tower and billboard in `assets/scenery/district.glb`. |
 | `tools/build_scenery.py` | Blender script that builds the cottages, trees, pines, palms and clouds and exports `assets/scenery/scenery.glb`. |
@@ -130,32 +131,39 @@ The crew's radio always shows as a caption. On computers it is also spoken when 
 offline English voice; phones get the squelch and caption only.
 
 ## Vehicles
-The player's roadster, the Collection Crew van and the Repo Co. tow truck are modeled in
-Blender by script, not hand-placed boxes: each body is a lofted shell with rounded cross-sections,
-fender pods merged on, wheel arches, cockpits and windows cut out, and every hard seam beveled.
-The FOX 07 roadster has integrated wheel arches, grooved tires, five-spoke wheels, blade lamps,
-a woven rear wing and a diffuser. Its steering rim follows the fox's paw positions in
-`build_chars.py`. The Blender build checks for at least 4 cm of longitudinal clearance
-between the rim and the windshield. Keep the wheel origins at hub height for wheel rotation,
-and update the collision half extents in `core.js` if the body dimensions change.
+The road cars are modelled in Blender by [tools/build_fleet.py](tools/build_fleet.py), from real
+proportions at 0.82 scale (a 1.9 m wide car is 1.5 m, on 2.8 m lanes):
+
+| Car | File | In the game |
+|---|---|---|
+| FOX 07, an open mid-engined two-seater | `kart.glb` | You |
+| Repo cruiser, a muscle saloon | `cruiser.glb` | The crew, and parked across roadblocks |
+| Bruiser, a full-size 4x4 with a ram bar | `bruiser.glb` | Charges head-on from Heat 4 |
+| Repo Co. wrecker | `truck.glb` | Joins at Heat 3 |
+| Hatchback, saloon, farm pickup | `hatch.glb`, `sedan.glb`, `pickup.glb` | Traffic, repainted per car |
+
+[tools/autobody.py](tools/autobody.py) draws the bodies. Each is a cage of cross-sections whose rows
+are the lines you'd draw along a real car (rocker, door tuck, crease, shoulder, belt, roof rail),
+given as curves over its length and smoothed by subdivision, creased only where a line should be
+crisp. An open cockpit is sunk into the cage so the body stays watertight and later cuts are
+reliable. Arch lips, shut lines, lamp units, vents and lettering are laid on by casting rays at the
+skin; liveries are cut into it, so they can't flicker and they dent with the panel. Wheels have
+tapered, dished spokes, discs, calipers and bolts.
 
 Every car body is a separate `Shell` with a **Crumple** shape key: dents pressed into the nose,
 corners, flanks and roof, exported as a glTF morph target. The game blends it in as a cop loses
-health (and as your kart takes hits), and wrecked cars sit fully crumpled. Named anchors mark the
-bonnet (smoke), the kart's exhausts (nitro flames) and the copter's searchlight; taillights are
-their own material so the kart's brake lights flare when you brake.
+health (and as your car takes hits), and wrecked cars sit fully crumpled. Named anchors mark the
+bonnet (smoke), the driver's seat, the exhausts (nitro flames) and the copter's searchlight;
+taillights are their own material so the brake lights flare when you brake. Drivers sit at half the
+size they were modelled at, so they fit the seats.
 
-The rest of the fleet: the **Bruiser** (a heavy armoured 4x4 with a push bar and roof light bar
-that charges head-on at Heat 4+), two civilian **traffic** cars (a bubble hatchback and a farm
-pickup with fruit crates, repainted per car), the **Repo Copter** (spinning rotor and tail rotor),
-and the roadblock pieces: an orange-and-white **barrier** with a blinking lamp and a **spike strip**.
-
-Rebuild them (about ten minutes with previews) with the Blender install in this workspace:
+`tools/build_cars.py` holds the shared Blender helpers, the **Repo Copter** (spinning rotor and tail
+rotor), the roadblock **barrier** and the **spike strip**.
 ```
-blender -b --python tools/build_cars.py -- [--only kart van ...] --preview <dir>
+blender -b --python tools/build_fleet.py -- [--only fox07 cruiser ...] --preview <dir> [--dry]
 ```
-`--preview` also renders three Cycles shots of each vehicle. The game falls back to its old
-procedural vehicles if a GLB is missing.
+`--preview` renders four studio views of each car and `--dry` leaves the assets alone. If the body
+dimensions change, update the half extents in `vehicles.js`.
 
 ## Scenery
 
@@ -207,9 +215,9 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
   smashes, takedowns and drifts), blown tires that cap your speed, bends that push you wide,
   handbrake drifts, and barrier hits that cost speed
 - Heat (1-5) rises with chase time and takedowns and sets what the crew sends:
-  - Heat 1: two repo vans
-  - Heat 2: three vans, PIT manoeuvres, ambushes from the shoulder, and roadblocks
-  - Heat 3: a tow truck makes four, plus rolling roadblocks and more parked vans
+  - Heat 1: two repo cruisers
+  - Heat 2: three cruisers, PIT manoeuvres, ambushes from the shoulder, and roadblocks
+  - Heat 3: a tow truck makes four, plus rolling roadblocks and more parked cruisers
   - Heat 4: spike strips beside the gap, and Bruisers charging head-on down your lane
   - Heat 4.5+: the Repo Copter, which tracks you outside tunnels until it runs low on fuel
 - The crew works as a squad (`squad.js`). It picks a tactic every 9-14 s and gives each unit a slot:
@@ -219,7 +227,7 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
   - A **PIT** spins you; steer into the slide to catch it early
   - Each unit plans its own line around traffic, wrecks and roadblocks, and keeps clear of its mates
   - A roadblock always leaves one clean lane, never the one you're in
-  - In cooldown a van cruises ahead and, from Heat 2, another sweeps up from behind; each only spots
+  - In cooldown a cruiser runs ahead and, from Heat 2, another sweeps up from behind; each only spots
     you close by in or near its own lane
 - Collisions with momentum: rear-end or side-swipe a cop to damage it, wreck it for its bounty
   (with a slow-motion beat); cops also wreck themselves on traffic, wrecks, roadblocks and spikes
@@ -228,7 +236,7 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
 - Civilian traffic in four lanes (never more than two cars in one stretch), near-miss bonuses
 - Pursuit breakers that topple across the road onto the crew
 - Busted / Evade / Cooldown meters, bounty banked on escape, impound fee and lost bounty on bust,
-  patrol vans during cooldown that restart the chase if you pass close
+  patrol cars during cooldown that restart the chase if you pass close
 - Hedge-arch hideouts that end a pursuit instantly when the crew is far enough back
 - Coins line the nitro bypasses, and passive income also pays down the debt; win state when it reaches 0
 - Music that follows the chase, a geared engine note, sirens that rise and bend as cops close in,

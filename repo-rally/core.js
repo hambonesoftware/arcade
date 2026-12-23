@@ -55,7 +55,7 @@ export function newRun(carry={}){
  };
  return state;
 }
-// Something gave you away. Whoever saw it comes after you; if it was a camera, a van is sent.
+// Something gave you away. Whoever saw it comes after you; if it was a camera, a cruiser is sent.
 export function startChase(s,cause,events=[],unit=null){
  if(s.mode==='pursuit')return unit;
  const again=s.mode==='cooldown';
@@ -63,7 +63,7 @@ export function startChase(s,cause,events=[],unit=null){
  s.tactic='hunt';s.tacticT=8;s.slotT=0;s.attackT=Math.max(s.attackT,2);
  const o=unit||spawnPursuer(s,'nephew',-34);
  o.role=null;o.rush=3;
- // any other van parked up ahead hears the call and lies in wait
+ // any other cruiser parked up ahead hears the call and lies in wait
  for(const c of s.objects)if(c.role==='parked'&&c!==o&&c.z>20)c.role='ambush';
  events.push({kind:'spotted',o,cause});
  return o;
@@ -83,12 +83,12 @@ function spawnTraffic(s){
  // never fill the road: at most two cars in any stretch
  if(near.length>1)return;
  const lanes=LANES.filter(x=>!near.some(o=>Math.abs(o.x-x)<1.2));
- const kind=Math.random()<.65?'hatch':'pickup';
+ const kind=pick(['hatch','hatch','sedan','sedan','pickup']);
  s.objects.push({type:'traffic',kind,...TRAFFIC[kind],x:pick(lanes)+rnd(-.2,.2),z:rnd(88,105),
   speed:rnd(12,20),cruise:0,vx:0,stun:0,wrecked:false,spin:0,yaw:0,color:pick(PAINT),passed:false});
 }
 // Three of the four lanes are shut and one is always clean, but never the lane you're in.
-// What shuts them gets nastier with heat: barriers, then parked vans, then spikes by the gap.
+// What shuts them gets nastier with heat: barriers, then parked cruisers, then spikes by the gap.
 export function spawnRoadblock(s,lvl){
  const z=95,id=s.time;
  const mine=LANES.reduce((a,b)=>Math.abs(b-s.x)<Math.abs(a-s.x)?b:a);
@@ -98,7 +98,7 @@ export function spawnRoadblock(s,lvl){
  const vans=shut.filter(x=>x!==spikes).sort(()=>Math.random()-.5).slice(0,lvl>=3?2:1);
  for(const x of shut){
   if(x===spikes)s.objects.push({type:'spikes',x,z,w:1.35,l:.4,hit:false,rb:id});
-  else if(vans.includes(x))s.objects.push({type:'blockvan',x,z:z+rnd(-.6,.6),speed:0,vx:0,w:1.05,l:1.35,mass:9,yaw:(x<gap?1:-1)*rnd(.45,.7),rb:id});
+  else if(vans.includes(x))s.objects.push({type:'blockvan',x,z:z+rnd(-.9,.9),speed:0,vx:0,w:1.5,l:1.6,mass:9,yaw:(x<gap?1:-1)*rnd(.5,.7),rb:id});
   else s.objects.push({type:'barrier',x,z,w:.95,broken:false,rb:id});
  }
  s.objects.push({type:'roadblock',x:0,z,id,crashed:false,done:false});
@@ -139,7 +139,7 @@ export function row(s,z){
  const here=streetAt(d);
  if(here&&here.t<=here.street.length/2&&here.t+10>here.street.length/2)
   s.objects.push({type:'cooldown',x:routeLine(here.street.id,d)+here.street.side*1.75,z,r:1.25,route:here.street.id});
- // Speed cameras and parked vans take turns, a few hundred metres apart.
+ // Speed cameras and parked cruisers take turns, a few hundred metres apart.
  if(d>=s.nextPost&&!tunnelAt(d)&&!tunnelAt(d-20)&&!(streetAt(d,10)&&!streetAt(d,10).split)){
   s.nextPost=d+190+Math.random()*110;
   const side=freeSide(d);
@@ -448,7 +448,7 @@ export function advance(s,dt,input){
   }
  }
 
- // Ram a van that was minding its own business, or cause a crash in front of one, and it's on.
+ // Ram a cruiser that was minding its own business, or cause a crash in front of one, and it's on.
  if(s.mode==='patrol'||s.mode==='cooldown'){
   const hit=bodies.find(b=>b.type==='pursuer'&&b.role&&b.struck===kart&&b.struckBy>3);
   const saw=s.mode==='patrol'&&kartHit>6&&bodies.find(b=>b.type==='pursuer'&&b.role&&!b.wrecked&&!b.apart&&Math.abs(b.z)<35);
@@ -538,7 +538,7 @@ export function advance(s,dt,input){
  return events;
 }
 
-// Does a van that is only looking around notice you? One parked or cruising sees what passes close
+// Does a cruiser that is only looking around notice you? One parked or cruising sees what passes close
 // by; one sweeping up from behind sees its own lane, in its headlights.
 function spots(s,c){
  const side=Math.abs(c.x-s.x);
@@ -556,7 +556,7 @@ function chase(s,dt,lvl,events){
  }
  if(s.mode==='patrol'){
   // Nobody is after you until you give them a reason. Heat cools slowly while you behave, but
-  // above Heat 2 they know the kart and send a van sweeping past now and then.
+  // above Heat 2 they know the kart and send a car sweeping past now and then.
   s.heat=Math.max(1,s.heat-dt*.008);
   if(s.callT>0){s.callT-=dt;if(s.callT<=0){startChase(s,'camera',events);return;}}
   for(const c of cops){
@@ -574,7 +574,7 @@ function chase(s,dt,lvl,events){
  }
  if(s.mode==='cooldown'){
   s.cool+=dt/14;
-  // They're still looking: one van cruises ahead, and from Heat 2 another sweeps up from behind
+  // They're still looking: one car cruises ahead, and from Heat 2 another sweeps up from behind
   // in its own lane. Pass or be passed close by and it has you, so keep a lane between you.
   for(const c of cops)if(!c.apart&&(c.role==='patrol'||c.role==='search'||c.role==='parked')&&spots(s,c)){
    startChase(s,'found',events,c);
@@ -635,7 +635,7 @@ function chase(s,dt,lvl,events){
   if(s.heat>=4.5&&!copter&&s.copterT<=0){spawnPursuer(s,'copter',-20,{fuel:28});s.copterT=50;events.push({kind:'copter'});}
  }
  // Busted: cops right on you while you're nearly stopped
- const near=cops.filter(c=>!c.role&&!c.apart&&Math.abs(c.z)<c.l+KART.l+2.6&&Math.abs(c.x-s.x)<c.w+KART.w+1.5);
+ const near=cops.filter(c=>!c.role&&!c.apart&&Math.abs(c.z)<c.l+KART.l+1.8&&Math.abs(c.x-s.x)<c.w+KART.w+1.5);
  if(near.length&&s.speed<9)s.bust=Math.min(1,s.bust+dt*(.15+.07*near.length)*(s.speed<3?1.3:1));
  else s.bust=Math.max(0,s.bust-dt*.45);
  if(s.bust>=1){

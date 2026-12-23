@@ -195,11 +195,17 @@ export function makeWheel(side, scale = 1, petal = '#ffffff', rimColor = '#dcdce
 // ---------- Blender-built vehicles (tools/build_cars.py -> assets/cars/*.glb) ----------
 // Loaded once at startup; each falls back to the procedural model below if its file is missing.
 const CARS = {};
-const CAR_NAMES = ['kart', 'van', 'truck', 'bruiser', 'hatch', 'pickup', 'copter', 'barrier', 'spikes'];
-async function loadCars() {
+const CAR_NAMES = ['kart', 'cruiser', 'truck', 'bruiser', 'hatch', 'sedan', 'pickup', 'copter', 'barrier', 'spikes'];
+// Who sits in what, by the colour of their cap.
+const CREW = { cruiser: '#22407e', truck: '#c4581f', bruiser: '#27335e' };
+async function loadCars(chars) {
   const loader = new GLTFLoader();
   await Promise.all(CAR_NAMES.map(async (name) => {
-    try { CARS[name] = prepCar((await loader.loadAsync(new URL(`../assets/cars/${name}.glb`, import.meta.url).href)).scene); }
+    try {
+      const file = await loader.loadAsync(new URL(`../assets/cars/${name}.glb`, import.meta.url).href);
+      await chars;                         // the crew are merged into their cars
+      CARS[name] = prepCar(file.scene, CREW[name]);
+    }
     catch (e) { console.warn(`[cars] ${name}.glb unavailable, using the procedural model`, e); }
   }));
 }
@@ -208,9 +214,15 @@ const LIVE = /^(Siren|Anchor|Shell|Rotor|TailRotor|Blink)/;
 // One-time template work: shadows, shared glass, wheels wrapped for steer + spin, and every
 // static part merged per material so a whole vehicle costs a handful of draw calls. The painted
 // Shell stays separate because it carries the 'Crumple' morph target.
-function prepCar(src) {
+function prepCar(src, cap) {
   const root = new THREE.Group();
   for (const c of [...src.children]) root.add(c);
+  const seat = root.getObjectByName('Anchor_Driver');
+  if (cap && seat && CHARS.raccoon_lite) {
+    const d = tintCap(CHARS.raccoon_lite.clone(true), cap);
+    d.position.copy(seat.position); d.scale.setScalar(0.47); d.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    root.remove(seat); root.add(d);
+  }
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.receiveShadow = true;
@@ -263,7 +275,7 @@ const CHARS = {};
 async function loadChars() {
   const loader = new GLTFLoader();
   const rim = { fox: ['#ffd9a8', 0.4], raccoon: ['#e6e8ee', 0.3] };
-  await Promise.all(['fox', 'raccoon'].map(async (name) => {
+  await Promise.all(['fox', 'raccoon', 'raccoon_lite'].map(async (name) => {
     try {
       const root = (await loader.loadAsync(new URL(`../assets/chars/${name}.glb`, import.meta.url).href)).scene;
       const furs = new Map();
@@ -312,7 +324,9 @@ async function loadDistrict() {
   } catch (e) { console.warn('[district] using roadside fallbacks', e); }
 }
 export function district(name) { return SCN[name]?.clone(true); }
-await Promise.all([loadCars(), loadChars(), loadScenery(), loadDistrict()]);
+const capMats = new Map();
+const chars = loadChars();
+await Promise.all([loadCars(chars), chars, loadScenery(), loadDistrict()]);
 
 const RECOL = new Map();
 function recolor(root, colors) {
@@ -344,22 +358,22 @@ function flame() {
 }
 export function makeKart(opt = {}) {
   if (!CARS.kart) return procKart(opt);
-  const { g, wheels, front, body, crumple, anchors, tails } = carInstance(CARS.kart, { tail: true });
+  const { g, wheels, front, body, crumple, anchors, anchor, tails } = carInstance(CARS.kart, { tail: true });
   const flames = [];
   for (const k of ['ExhaustL', 'ExhaustR']) if (anchors[k]) { const f = flame(); anchors[k].add(f); flames.push(f); }
-  g.userData = { wheels, front, body, crumple, flames, tails, smoke: anchors.Smoke };
+  g.userData = { wheels, front, body, crumple, flames, tails, smoke: anchors.Smoke, seat: anchor?.position };
   return g;
 }
 function pursuerFromGlb(tpl, capColor, shadow) {
   const { g, wheels, sirens, sirenY, anchor, crumple, anchors } = carInstance(tpl);
-  if (anchor) { const d = makeRaccoonHead(capColor); d.position.copy(anchor.position); d.position.y -= 0.04; d.scale.setScalar(0.85); g.add(d); }
+  if (anchor) { const d = makeRaccoonHead(capColor); d.position.copy(anchor.position); d.scale.setScalar(0.47); g.add(d); }
   const s = blobShadow(...shadow.size); s.position.z = shadow.z; g.add(s);
   g.userData = { sirens, wheels, sirenY, crumple, smoke: anchors.Smoke };
   return g;
 }
 export function makeBruiser() {
   if (!CARS.bruiser) { const v = procVan(); v.scale.set(1.25, 1.2, 1.25); return v; }
-  return pursuerFromGlb(CARS.bruiser, '#27335e', { size: [2.2, 4.2], z: 0 });
+  return pursuerFromGlb(CARS.bruiser, '#27335e', { size: [2.1, 5.0], z: 0 });
 }
 // Civilian traffic: same rig as the cops, repainted per car.
 export function makeTraffic(kind, color) {
@@ -371,15 +385,15 @@ export function makeTraffic(kind, color) {
     return g;
   }
   const { g, wheels, crumple } = carInstance(tpl, { paint: color });
-  g.add(blobShadow(1.8, kind === 'pickup' ? 4.0 : 2.8));
+  g.add(blobShadow(1.85, { hatch: 3.9, sedan: 4.6, pickup: 5.0 }[kind]));
   g.userData = { wheels, crumple };
   return g;
 }
-// Roadblock: a parked repo van with its lights going, no driver.
+// Roadblock: a parked repo cruiser with its lights going.
 export function makeBlockVan() {
-  if (!CARS.van) return procVan();
-  const { g, sirens, sirenY, crumple } = carInstance(CARS.van);
-  g.add(blobShadow(1.9, 3.3));
+  if (!CARS.cruiser) return procVan();
+  const { g, sirens, sirenY, crumple } = carInstance(CARS.cruiser);
+  g.add(blobShadow(1.9, 4.6));
   g.userData = { sirens, sirenY, crumple, wheels: [] };
   return g;
 }
@@ -486,17 +500,18 @@ function procFox() {
   return g;
 }
 
-const capMats = new Map();
-export function makeRaccoonHead(capColor = '#2f55b8') {
-  if (!CHARS.raccoon) return procRaccoonHead(capColor);
-  const g = CHARS.raccoon.clone(true);
+function tintCap(g, capColor) {
   g.traverse((o) => {
     if (!o.isMesh || o.material.name !== 'Cap') return;
-    let m = capMats.get(capColor);
-    if (!m) { m = o.material.clone(); m.color.set(capColor); capMats.set(capColor, m); }
+    const key = o.material.uuid + capColor;
+    let m = capMats.get(key);
+    if (!m) { m = o.material.clone(); m.color.set(capColor); capMats.set(key, m); }
     o.material = m;
   });
   return g;
+}
+export function makeRaccoonHead(capColor = '#2f55b8') {
+  return CHARS.raccoon ? tintCap(CHARS.raccoon.clone(true), capColor) : procRaccoonHead(capColor);
 }
 function procRaccoonHead(capColor = '#2f55b8') {
   const g = new THREE.Group();
@@ -535,7 +550,7 @@ function sirenPair(g, y, z, w, colorA = '#ff3b2f', colorB = '#3a6bff') {
 
 // Pursuers are built facing -z like the kart; render.js turns them to face the player.
 export function makeVan() {
-  return CARS.van ? pursuerFromGlb(CARS.van, '#2f55b8', { size: [1.9, 3.3], z: 0 }) : procVan();
+  return CARS.cruiser ? pursuerFromGlb(CARS.cruiser, '#22407e', { size: [1.9, 4.6], z: 0 }) : procVan();
 }
 function procVan() {
   const g = new THREE.Group();
@@ -562,7 +577,7 @@ function procVan() {
 }
 
 export function makeTruck() {
-  return CARS.truck ? pursuerFromGlb(CARS.truck, '#c4581f', { size: [2.1, 4.8], z: 0.25 }) : procTruck();
+  return CARS.truck ? pursuerFromGlb(CARS.truck, '#c4581f', { size: [2.2, 6.3], z: 0.1 }) : procTruck();
 }
 function procTruck() {
   const g = new THREE.Group();

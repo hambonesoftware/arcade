@@ -122,10 +122,12 @@ export function makeRenderer(canvas) {
   const player = new THREE.Group(); scene.add(player);
   const kart = Mo.makeKart({ body: '#e8553f', trim: '#fff1d6', petal: '#ffffff' });
   const fox = Mo.makeFox();
-  const rig = new THREE.Group(); rig.add(kart, fox); player.add(rig, Mo.blobShadow(1.82, 3.5));
+  // The driver is half the size it was modelled at, sat in the left-hand seat of a full-size car.
+  if (kart.userData.seat) { fox.position.copy(kart.userData.seat); fox.scale.setScalar(0.5); }
+  const rig = new THREE.Group(); rig.add(kart, fox); player.add(rig, Mo.blobShadow(1.9, 4.1));
   const playerPaint = kart.userData.body;
   // Deep metallic candy: most of what you see in it is the sky going by.
-  if (playerPaint) { playerPaint.color.setRGB(0.78, 0.012, 0.016); playerPaint.metalness = 0.38; playerPaint.roughness = 0.3; playerPaint.clearcoatRoughness = 0.03; playerPaint.envMapIntensity = 1.5; }
+  if (playerPaint) { playerPaint.color.setRGB(0.62, 0.008, 0.012); playerPaint.metalness = 0.38; playerPaint.roughness = 0.3; playerPaint.clearcoatRoughness = 0.03; playerPaint.envMapIntensity = 1.1; }
   // The Blender wheel origins sit one rolling radius above the road.
   for (const wheel of kart.userData.wheels) wheel.userData.radius = wheel.position.y || .3;
 
@@ -259,7 +261,7 @@ export function makeRenderer(canvas) {
   {
     const g = world.warmupGroup();
     for (const o of [{ type: 'pursuer', kind: 'nephew' }, { type: 'pursuer', kind: 'truck' }, { type: 'pursuer', kind: 'copter' }, { type: 'pursuer', kind: 'bruiser' },
-      { type: 'traffic', kind: 'hatch', color: '#7fc8a9' }, { type: 'traffic', kind: 'pickup', color: '#f2c94c' }, { type: 'blockvan' }, { type: 'barrier' }, { type: 'spikes' },
+      { type: 'traffic', kind: 'hatch', color: '#7fc8a9' }, { type: 'traffic', kind: 'sedan', color: '#9ab8f2' }, { type: 'traffic', kind: 'pickup', color: '#f2c94c' }, { type: 'blockvan' }, { type: 'barrier' }, { type: 'spikes' },
       { type: 'breaker', kind: 'tower', side: 1 }, { type: 'breaker', kind: 'billboard', side: -1 },
       { type: 'coin' }, { type: 'cooldown' }, { type: 'camera', side: 1 }]) g.add(buildFor(o));
     scene.add(g);
@@ -468,7 +470,7 @@ export function makeRenderer(canvas) {
       const k = state.boost * (0.75 + Math.random() * 0.5);
       f.scale.set(0.8 + k * 0.5, 0.8 + k * 0.5, k * 1.6);
     }
-    if (state.scrape) fx.scrape(state.x + state.scrape * 0.62, 0.25, 0.3, state.scrape, state.wallHit ? 24 : 3);
+    if (state.scrape) fx.scrape(state.x + state.scrape * 0.72, 0.25, 0.3, state.scrape, state.wallHit ? 24 : 3);
     if (state.tires > 0 && Math.random() < dt * 30) fx.scrape(state.x + (Math.random() < 0.5 ? -0.6 : 0.6), 0.1, 0.62, 0, 2);
     if ((state.damage || 0) > 0.45 && Math.random() < dt * 14 * state.damage) fx.smoke(state.x, 0.75, -0.8, state.damage - 0.3);
     const F = fox.userData;
@@ -505,7 +507,7 @@ export function makeRenderer(canvas) {
       cameraX=THREE.MathUtils.damp(cameraX,state.u,portrait?11:6,dt);
       const trail=reduce?0:Math.max(-.85,Math.min(.85,cameraX-state.u));
       const swing=reduce?0:-driftDir*slide*.7;          // out to the side to show the slide
-      const back=(portrait?5.45:4.55)+speedT*.52+state.boost*.3;
+      const back=(portrait?5.9:5.0)+speedT*.52+state.boost*.3;
       const place=(x,y,z)=>[state.x+x*Math.cos(headCam)+z*Math.sin(headCam),y,z*Math.cos(headCam)-x*Math.sin(headCam)];
       camera.position.set(...place(trail+swing+sx,2.04-speedT*.38-state.boost*.1+sy,back));
       const lead=centre(profile,18);
@@ -545,7 +547,7 @@ export function makeRenderer(canvas) {
     if(!looking&&(watching||frameNo%mirrorEvery===0))renderMirror(state,watching);
     // Keep the chase in the mirror: nothing behind the kart is drawn by the follow camera,
     // so no vehicle ever crosses the lens. Cars that pull alongside or ahead stay in view.
-    for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=looking?o.z<4:o.z>-1.6;
+    for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=looking?o.z<4:o.z>-2.7;
     if(looking){
       const fog=scene.fog;
       scene.fog=rearFog;

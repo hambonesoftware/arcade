@@ -156,13 +156,13 @@ export function makeWeather(scene) {
       const eye = camera.position, k = 0.35 + 0.65 * damp;
       glare.begin();
       const lamp = (x, y, z, col, a, w) => glare.add(x, y, z, eye, col, a * k, w);
-      for (const s of [-1, 1]) lamp(state.x + s * 0.42, 0.55, 1.5, '#ff2a12', state.braking ? 1.1 : 0.5, 0.55);
-      if (state.boost > 0.05) for (const s of [-1, 1]) lamp(state.x + s * 0.4, 0.35, 1.7, '#5ab4ff', state.boost * 1.6, 0.8);
+      for (const s of [-1, 1]) lamp(state.x + s * 0.46, 0.51, 1.75, '#ff2a12', state.braking ? 1.1 : 0.5, 0.55);
+      if (state.boost > 0.05) for (const s of [-1, 1]) lamp(state.x + s * 0.24, 0.31, 1.85, '#5ab4ff', state.boost * 1.6, 0.8);
       const blink = Math.sin(clock * 14) > 0;
       for (const o of state.objects) {
         if (o.type === 'pursuer' && !o.flies && !o.wrecked && o.z > -1 && !o.apart) {
           const lit = !o.role;
-          if (o.oncoming) for (const s of [-1, 1]) lamp(o.x + s * 0.6, 0.7, -o.z + 1.8, '#fff0cf', 1.2, 0.8);
+          if (o.oncoming) for (const s of [-1, 1]) lamp(o.x + s * 0.6, 0.8, -o.z + 2.2, '#fff0cf', 1.2, 0.8);
           else for (const s of [-1, 1]) lamp(o.x + s * 0.55, 0.6, -o.z + o.l, '#ff3a1c', 0.45, 0.5);
           if (lit) { lamp(o.x - 0.3, 1.9, -o.z, blink ? '#ff2a1c' : '#200402', 1.5, 1.3); lamp(o.x + 0.3, 1.9, -o.z, blink ? '#040a20' : '#2a62ff', 1.7, 1.3); }
         } else if (o.type === 'traffic' && !o.wrecked && o.z > 0 && !o.apart) for (const s of [-1, 1]) lamp(o.x + s * 0.5, 0.6, -o.z + o.l, '#ff3a1c', 0.5, 0.45);

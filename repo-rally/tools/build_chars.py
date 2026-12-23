@@ -400,10 +400,76 @@ def preview(name, info, outdir, samples):
     car_preview(name, info, outdir, samples)
 
 
+def build_lite():
+    """The crew's driver as seen through a cruiser's glass: the same head at a tenth of the
+    triangles, every colour baked into the vertices so it draws in one go."""
+    import bmesh
+    out = os.path.join(OUT, 'raccoon.glb')
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=out)
+    for ob in [o for o in bpy.data.objects if o.type == 'MESH']:
+        activate(ob)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.separate(type='MATERIAL')
+        bpy.ops.object.mode_set(mode='OBJECT')
+    parts = [o for o in bpy.data.objects if o.type == 'MESH' and o.data.polygons]
+    for ob in parts:
+        activate(ob)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+        if n > 60:
+            md = ob.modifiers.new('d', 'DECIMATE')
+            md.ratio = max(.1, min(1, 40 / n)) if n < 700 else .16
+            apply_mods(ob)
+        me = ob.data
+        used = me.materials[me.polygons[0].material_index]
+        cap = bool(used) and used.name.split('.')[0] == 'Cap'
+        tint = [m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3] if m and m.use_nodes else (1, 1, 1) for m in me.materials]
+        old = me.color_attributes[0] if me.color_attributes else None
+        read = (lambda li, vi: old.data[li if old.domain == 'CORNER' else vi].color[:3]) if old else (lambda li, vi: (1, 1, 1))
+        cols = [(1, 1, 1)] * len(me.loops)
+        for p in me.polygons:
+            t = tint[p.material_index] if tint else (1, 1, 1)
+            for li in p.loop_indices:
+                c = read(li, me.loops[li].vertex_index)
+                cols[li] = tuple(a * b for a, b in zip(c, t)) if not old else c
+        for a in list(me.color_attributes):
+            me.color_attributes.remove(a)
+        layer = me.color_attributes.new(name='Col', type='FLOAT_COLOR', domain='CORNER')
+        for d, c in zip(layer.data, cols):
+            d.color = (1, 1, 1, 1) if cap else (*c, 1)
+        me.materials.clear()
+        ob['cap'] = cap
+    caps = [o for o in parts if o['cap']]
+    head = join([o for o in parts if not o['cap']], 'Head')
+    m = bpy.data.materials.new('Lite')
+    m.use_nodes = True
+    m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .9
+    c = m.copy()
+    c.name = 'Cap'
+    keep = [head] + ([join(caps, 'CapLite')] if caps else [])
+    for ob, mm in zip(keep, (m, c)):
+        ob.data.materials.append(mm)
+        for p in ob.data.polygons:
+            p.use_smooth = True
+    for o in list(bpy.data.objects):
+        if o not in keep:
+            bpy.data.objects.remove(o, do_unlink=True)
+    activate(head)
+    for o in keep:
+        o.select_set(True)
+    path = os.path.join(OUT, 'raccoon_lite.glb')
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_yup=True)
+    print('[chars] raccoon_lite -> %d tris' % sum(len(p.vertices) - 2 for o in keep for p in o.data.polygons))
+
+
 def main():
     args = parse_args()
     builders = dict(fox=build_fox, raccoon=build_raccoon)
     for name in args.only:
+        if name == 'lite':
+            build_lite()
+            continue
         reset()
         info = builders[name]()
         path = os.path.join(OUT, name + '.glb')
@@ -412,6 +478,8 @@ def main():
         print('[chars] %s -> %s (%d tris)' % (name, path, tris))
         if args.preview:
             preview(name, info, args.preview, args.samples)
+        if name == 'raccoon':
+            build_lite()
 
 
 if __name__ == '__main__':

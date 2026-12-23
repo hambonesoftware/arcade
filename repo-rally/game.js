@@ -72,7 +72,7 @@ function chatter(dt){
  clock+=dt;
  const chased=state.mode==='pursuit';
  // The first few seconds on the road: say how a chase starts.
- if(!greeted&&clock>1.2){greeted=true;if(!chased)banner('OUT FOR A DRIVE','Hit nitro past a parked van or a speed camera to start a chase','good',5200);}
+ if(!greeted&&clock>1.2){greeted=true;if(!chased)banner('OUT FOR A DRIVE','Hit nitro past a parked cruiser or a speed camera to start a chase','good',5200);}
  const tunnel=!!tunnelAt(state.distance);
  if(tunnel&&!inTunnel&&chased)radio('tunnel');
  inTunnel=tunnel;
@@ -114,7 +114,7 @@ const SAY={
  hide:()=>['Hidden!','good'],
  hideFail:()=>['Too close to hide!','bad'],
  copter:()=>['REPO COPTER INBOUND','bad',1500],
- patrol:e=>e.o?.role==='search'?['VAN SWEEPING UP BEHIND','bad',1500]:['Patrol ahead — pass wide','bad',1500],
+ patrol:e=>e.o?.role==='search'?['CRUISER SWEEPING UP BEHIND','bad',1500]:['Patrol ahead — pass wide','bad',1500],
  camera:e=>['SPEED TRAP '+e.kmh+' KM/H  +'+e.bounty,'good',1500],
  street:e=>[e.name.toUpperCase(),'',1200],
  barrels:()=>['CRASH BARRELS!','bad',1000],
@@ -189,8 +189,8 @@ function loop(now){
    if(e.kind==='busted'){mode='busted';$('bustFine').textContent=fmt(e.fine);$('bustLost').textContent=fmt(e.lost);$('bustedOverlay').style.display='flex';flashT=1;}
    if(e.kind==='evaded')banner('LOST THEM','Cool down — stay out of sight','good');
    if(e.kind==='escaped')banner('ESCAPED!','+'+fmt(e.bounty)+' bounty paid off your debt','good');
-   if(e.kind==='spotted')banner(e.cause==='speeding'?'CHASE ON!':'SPOTTED!',{speeding:'You flew past a parked repo van',camera:'The speed camera called it in',
-    rammed:'You hit a repo van',crash:'A repo van saw that crash',known:'They know that kart',found:'The repo crew is back on you'}[e.cause]||'The repo crew is on you','bad');
+   if(e.kind==='spotted')banner(e.cause==='speeding'?'CHASE ON!':'SPOTTED!',{speeding:'You flew past a parked repo cruiser',camera:'The speed camera called it in',
+    rammed:'You hit a repo cruiser',crash:'A repo cruiser saw that crash',known:'They know that kart',found:'The repo crew is back on you'}[e.cause]||'The repo crew is on you','bad');
    if(e.kind==='won'){mode='won';$('winOverlay').style.display='flex';}
    if(e.kind==='crash'||e.kind==='spiked')flashT=Math.max(flashT,.6);
    if(e.kind==='wall')flashT=Math.max(flashT,Math.min(.6,e.impact*.05));
@@ -205,7 +205,7 @@ function loop(now){
  $('flash').style.opacity=flashT*.35;
  const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&!o.apart&&o.role!=='parked'&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
  $('gear').textContent=sound.frame(state,mode,slow>0,real,renderer.rain);
- const label=tail?(tail.flies?'Copter':tail.kind==='truck'?'Truck':tail.kind==='bruiser'?'Bruiser':'Van')+' · '+Math.ceil(-tail.z)+' m':state.mode==='cooldown'?'Cooling down':state.mode==='patrol'?'Clear':'Out of sight';
+ const label=tail?(tail.flies?'Copter':tail.kind==='truck'?'Truck':tail.kind==='bruiser'?'Bruiser':'Cruiser')+' · '+Math.ceil(-tail.z)+' m':state.mode==='cooldown'?'Cooling down':state.mode==='patrol'?'Clear':'Out of sight';
  $('gap').textContent=label;
  $('gap').classList.toggle('close',!!tail&&-tail.z<tail.l+3);
  const heatPct=Math.min(1,state.heat/5),lvl=Math.min(5,Math.floor(state.heat));
