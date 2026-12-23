@@ -1,5 +1,7 @@
 // Procedural canvas textures. Everything is generated at startup, no image files.
 import * as THREE from 'three';
+import { HALF } from '../route.js';
+import { LANES } from '../vehicles.js';
 
 export const TEX = { aniso: 8 };
 
@@ -89,26 +91,33 @@ export function groundTex(kind, seed = 1) {
   return done(c);
 }
 
-// The three grooves of traffic are centred at -2.05, 0 and +2.05 metres.
+// Phones get road textures at two thirds of the resolution, to spare graphics memory.
+const small=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+function compact(c){
+  if(!small)return c;
+  const [d,x]=cv(Math.round(c.width*.66),Math.round(c.height*.66));
+  x.drawImage(c,0,0,d.width,d.height);return d;
+}
+// Each lane has two grooves of wear, one under each wheel.
 // One tile spans a full 24 m chunk. Shared surface data keeps wear and highlights aligned.
-const W = 448, H = 1536, ppm = 64;
+const ppm = 64, W = HALF * 2 * ppm, H = 24 * ppm;
 export function pavement() {
   const R = rng(799), [stone, x] = cv(W,H), [surface, data] = cv(W,H);
   x.fillStyle = '#57585b'; x.fillRect(0,0,W,H);
-  blobs(x,W,H,R,'#525558',190,15,165,.42,1.56,.65);
-  for (let i=0;i<7;i++) {
-    const px=R()*390, py=35+R()*1260, w=28+R()*91, h=30+R()*170;
+  blobs(x,W,H,R,'#525558',330,15,165,.42,1.56,.65);
+  for (let i=0;i<11;i++) {
+    const px=R()*(W-60), py=35+R()*1260, w=28+R()*91, h=30+R()*170;
     x.fillStyle='rgba(34,35,39,.34)'; x.strokeStyle='rgba(20,20,24,.52)';
     x.lineWidth=1.7; roundRect(x,px,py,w,h,4); x.fill(); x.stroke();
   }
-  for (let i=0;i<31;i++) {
+  for (let i=0;i<52;i++) {
     let u=R()*W, v=30+R()*(H-205);
     x.beginPath(); x.moveTo(u,v);
     for(let j=0;j<15;j++) { u+=18*R()-9; v+=R()*11; x.lineTo(u,v); }
     x.lineWidth=.7+R()*2; x.strokeStyle='rgba(18,20,24,.54)'; x.stroke();
   }
-  for(let lane=-1;lane<=1;lane++) for(const side of [-1,1]) {
-    const u=W/2+ppm*(lane*2.05+side*.6);
+  for(const lane of LANES) for(const side of [-1,1]) {
+    const u=W/2+ppm*(lane+side*.6);
     const g=x.createLinearGradient(u-23,0,u+23,0);
     g.addColorStop(0,'#11141a00'); g.addColorStop(.5,'#11141a52'); g.addColorStop(1,'#11141a00');
     x.fillStyle=g; x.fillRect(u-23,0,46,H);
@@ -128,7 +137,7 @@ export function pavement() {
     for(let c=0;c<3;c++)pixels.data[k+c]+=grit-edge*43;
   }
   x.putImageData(pixels,0,0); data.putImageData(packed,0,0);
-  return {stone, surface:done(surface,{srgb:false})};
+  return {stone, surface:done(compact(surface),{srgb:false})};
 }
 
 export function roadTex(kind, stone, seed) {
@@ -144,10 +153,10 @@ export function roadTex(kind, stone, seed) {
     for(let y=0;y<H;y+=period)x.fillRect(W/2+(pos-width/2)*ppm,y,width*ppm,dash);
   };
   for(const side of [-1,1]){
-    line(3.08*side, .105, runway?'#f6ede0':'#e4ae3d');
-    if(kind==='plaza'||kind==='cliff')line(3.23*side,.055,'#d39a37');
-    if(!runway)line(1.025*side,.098,'#ece8d9',rural?97:154,384);
-    if(runway)line(2.51*side,.34,'#e6dfca',235,768);
+    line((HALF-.42)*side, .105, runway?'#f6ede0':'#e4ae3d');
+    if(kind==='plaza'||kind==='cliff')line((HALF-.27)*side,.055,'#d39a37');
+    if(!runway)line(2.8*side,.11,'#ece8d9',rural?97:154,384);
+    if(runway){line((HALF-1.1)*side,.34,'#e6dfca',235,768);line(2.8*side,.09,'#e6dfca',110,384);}
     if(kind==='plaza') {
       const left=side<0?10:W-28;
       x.fillStyle='#292d32'; x.fillRect(left,484,18,45);
@@ -155,10 +164,10 @@ export function roadTex(kind, stone, seed) {
       for(let k=0;k<9;k++)x.fillRect(left+1,485+k*5,16,2);
     }
   }
-  if(runway)line(0,.23,'#f4f1df',290,512);
+  if(runway)line(0,.23,'#f4f1df',290,512);else line(0,.11,'#ece8d9',rural?97:154,384);
   // Broken rubber trails with feathered ends.
-  for(let i=0;i<(runway?8:2);i++){
-    const u=95+R()*230, v=60+R()*830, shift=R()*108-54;
+  for(let i=0;i<(runway?14:4);i++){
+    const u=95+R()*(W-218), v=60+R()*830, shift=R()*108-54;
     const g=x.createLinearGradient(0,v,0,v+555);
     g.addColorStop(0,'#11121300'); g.addColorStop(.6,'#11121370'); g.addColorStop(1,'#11121300');
     for(const a of [u-38,u+38]){
@@ -166,8 +175,8 @@ export function roadTex(kind, stone, seed) {
       x.strokeStyle=g; x.lineWidth=11; x.stroke();
     }
   }
-  specks(x,W,H,R,'#555459',12100,1.8,.55,1.4,.68);
-  return done(c);
+  specks(x,W,H,R,'#555459',21600,1.8,.55,1.4,.68);
+  return done(compact(c));
 }
 
 export function routeSign(title, number) {
@@ -273,7 +282,7 @@ export function bypassTex(stone) {
 export function pools(id){
   const [c,x]=cv(224,192);
   x.fillStyle='#000'; x.fillRect(0,0,224,192);
-  for(const u of [37,187]){
+  for(const u of [43,181]){
     for(const y of [-48,144,336]){
       const spot=x.createRadialGradient(u,y,0,u,y,87);
       spot.addColorStop(0,id==='plaza'?'#805021':'#246174');
@@ -283,3 +292,123 @@ export function pools(id){
   }
   const t=done(c); t.repeat.y=4; return t;
 }
+
+// ---- side streets ----
+const ONCE = new Map();
+export function once(key, make) { if (!ONCE.has(key)) ONCE.set(key, make()); return ONCE.get(key); }
+// One 24 m length of side street, 6.8 m across: alley, pier, farm, quarry or apron.
+export function streetTex(kind) {
+  const sw = 326, sh = 1152, k = 48, [c, x] = cv(sw, sh), R = rng(kind.length * 97 + 5);
+  const base = { alley: '#4a4b4d', pier: '#8d6a47', farm: '#8a6a48', quarry: '#80766a', apron: '#85888a' }[kind];
+  x.fillStyle = base; x.fillRect(0, 0, sw, sh);
+  if (kind === 'pier') {
+    for (let y = 0; y < sh; y += 12) {
+      x.fillStyle = tone(base, 0.78 + R() * 0.42); x.fillRect(0, y, sw, 11);
+      x.fillStyle = 'rgba(30,18,8,.65)'; x.fillRect(0, y + 11, sw, 1.5);
+      for (const u of [14, sw / 2, sw - 14]) { x.fillStyle = 'rgba(40,30,22,.7)'; x.fillRect(u, y + 5, 2, 2); }
+    }
+    blobs(x, sw, sh, R, base, 40, 20, 90, 0.7, 1.2, 0.3);
+  } else {
+    blobs(x, sw, sh, R, base, 150, 12, 100, 0.55, 1.4, 0.5);
+    specks(x, sw, sh, R, base, 9000, kind === 'quarry' ? 3 : 1.8, 0.5, 1.45, 0.7);
+    if (kind === 'farm' || kind === 'quarry') for (const u of [sw * 0.3, sw * 0.7]) {
+      const g = x.createLinearGradient(u - 26, 0, u + 26, 0); g.addColorStop(0, 'rgba(50,34,20,0)'); g.addColorStop(0.5, 'rgba(50,34,20,.5)'); g.addColorStop(1, 'rgba(50,34,20,0)');
+      x.fillStyle = g; x.fillRect(u - 26, 0, 52, sh);
+    }
+    if (kind === 'farm') blades(x, 40, sh, R, '#6f8a3c', 700), x.save(), x.translate(sw / 2 - 20, 0), blades(x, 40, sh, R, '#6f8a3c', 900), x.restore(), x.save(), x.translate(sw - 40, 0), blades(x, 40, sh, R, '#6f8a3c', 700), x.restore();
+    if (kind === 'apron') {
+      x.strokeStyle = 'rgba(40,42,44,.6)'; x.lineWidth = 3;
+      for (let y = 0; y <= sh; y += sh / 4) { x.beginPath(); x.moveTo(0, y); x.lineTo(sw, y); x.stroke(); }
+      x.fillStyle = '#e8b52c'; x.fillRect(sw / 2 - 4, 0, 8, sh);
+    }
+    if (kind === 'alley') {
+      x.fillStyle = 'rgba(16,18,22,.55)'; x.fillRect(sw / 2 - 9, 0, 18, sh);
+      for (let y = 60; y < sh; y += 288) { x.fillStyle = '#2a2e31'; x.fillRect(sw / 2 - 16, y, 32, 32); x.fillStyle = '#6d7274'; for (let i = 0; i < 5; i++) x.fillRect(sw / 2 - 13, y + 4 + i * 6, 26, 2.5); }
+      for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(26,28,32,.4)'; x.fillRect(R() * sw * 0.8, R() * sh, 30 + R() * 70, 30 + R() * 120); }
+    }
+  }
+  return done(compact(c));
+}
+export function brickTex() {
+  const S = 256, [c, x] = cv(S, S), R = rng(41);
+  x.fillStyle = '#5a5048'; x.fillRect(0, 0, S, S);
+  for (let row = 0; row < 16; row++) for (let i = -1; i < 8; i++) {
+    x.fillStyle = tone('#a5604a', 0.75 + R() * 0.55); x.fillRect(i * 32 + (row % 2) * 16 + 1, row * 16 + 1, 30, 14);
+  }
+  blobs(x, S, S, R, '#4a3a32', 22, 20, 70, 0.6, 1.1, 0.4);
+  return done(c);
+}
+export function exitSign(name, side) {
+  const [c, x] = cv(736, 240);
+  x.fillStyle = '#17473a'; x.fillRect(0, 0, 736, 240);
+  x.lineWidth = 7; x.strokeStyle = '#ecead4'; x.strokeRect(9, 9, 718, 222);
+  x.fillStyle = '#fffce4'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = 'bold 74px Arial'; x.fillText(name, 368 - side * 52, 92, 560);
+  x.font = 'bold 44px Arial'; x.fillStyle = '#f4b639'; x.fillText('SIDE STREET', 368 - side * 52, 172, 520);
+  x.save(); x.translate(side > 0 ? 652 : 84, 122); x.rotate(side * 0.75); x.fillStyle = '#fffce4';
+  x.fillRect(-9, -10, 18, 74); x.beginPath(); x.moveTo(0, -62); x.lineTo(-40, -8); x.lineTo(40, -8); x.fill(); x.restore();
+  return done(c);
+}
+export function limitSign(text) {
+  const [c, x] = cv(256, 256);
+  x.fillStyle = '#c22a1e'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#f7f3ea'; x.beginPath(); x.arc(128, 128, 96, 0, 7); x.fill();
+  x.fillStyle = '#17191c'; x.font = '900 104px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 134);
+  return done(c);
+}
+
+// ---- weather ----
+// Tiling value noise in several octaves, as an array of 0..1 values.
+function fractal(S, seed, first, octaves) {
+  const out = new Float32Array(S * S), R = rng(seed);
+  let amp = 1, total = 0;
+  for (let o = 0, f = first; o < octaves; o++, f *= 2, amp *= 0.52) {
+    const grid = Array.from({ length: f * f }, () => R());
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = x / S * f, v = y / S * f, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b);
+      const g = (m, n) => grid[(n % f) * f + (m % f)];
+      out[y * S + x] += amp * ((g(i, j) * (1 - p) + g(i + 1, j) * p) * (1 - q) + (g(i, j + 1) * (1 - p) + g(i + 1, j + 1) * p) * q);
+    }
+    total += amp;
+  }
+  let lo = 9, hi = -9;
+  for (let i = 0; i < out.length; i++) { out[i] /= total; lo = Math.min(lo, out[i]); hi = Math.max(hi, out[i]); }
+  return out.map((v) => (v - lo) / (hi - lo));
+}
+function greyTex(values, S) {
+  const [c, x] = cv(S, S), img = x.createImageData(S, S);
+  for (let i = 0; i < values.length; i++) { const v = values[i] * 255; img.data.set([v, v, v, 255], i * 4); }
+  x.putImageData(img, 0, 0);
+  return done(c, { srgb: false });
+}
+export const cloudNoise = () => once('clouds', () => greyTex(fractal(256, 311, 4, 6), 256));
+// Where water collects: patches, plus a shallow film in the wheel ruts of every lane.
+export const puddleTex = () => once('puddles', () => {
+  const S = 256, n = fractal(S, 77, 5, 5);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const across = (x / S - 0.5) * HALF * 2, rut = Math.min(...LANES.flatMap((l) => [Math.abs(across - l - 0.6), Math.abs(across - l + 0.6)]));
+    n[y * S + x] = Math.min(1, n[y * S + x] + 0.16 * Math.max(0, 1 - rut / 0.42));
+  }
+  return greyTex(n, S);
+});
+export const streakTex = () => once('streak', () => {
+  const [c, x] = cv(64, 128), img = x.createImageData(64, 128), R = rng(5);
+  const ripple = Array.from({ length: 128 }, () => 0.78 + R() * 0.44);
+  for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) {
+    const u = Math.abs(i / 63 - 0.5) * 2, v = Math.abs(j / 127 - 0.5) * 2, a = Math.pow(Math.max(0, 1 - u), 2.2) * Math.pow(Math.max(0, 1 - v), 1.4) * ripple[j] * 255;
+    img.data.set([a, a, a, 255], (j * 64 + i) * 4);
+  }
+  x.putImageData(img, 0, 0);
+  const t = done(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+});
+// Office windows for the far skyline, about a third of them lit.
+export const windowsTex = () => once('windows', () => {
+  const [c, x] = cv(128, 256), R = rng(19);
+  x.fillStyle = '#000'; x.fillRect(0, 0, 128, 256);
+  for (let j = 0; j < 26; j++) for (let i = 0; i < 11; i++) if (R() < 0.36) {
+    x.fillStyle = ['#ffcf85', '#ffe3b0', '#ffb765', '#cfe0ff'][Math.floor(R() * R() * 4)]; x.globalAlpha = 0.45 + R() * 0.55;
+    x.fillRect(5 + i * 11, 6 + j * 9.6, 6.5, 5);
+  }
+  x.globalAlpha = 1;
+  return done(c);
+});

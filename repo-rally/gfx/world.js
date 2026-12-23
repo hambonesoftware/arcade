@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import * as Mo from './models.js';
-import { CHUNK, tunnelAt, bypassAt } from '../route.js';
+import { CHUNK, HALF, SPUR, tunnelAt, bypassAt, curvature } from '../route.js';
 import { tunnelBay } from './tunnel.js';
+import { makeStreets } from './streets.js';
+import { wetRoad } from './weather.js';
 import { zoneAt, ZONES } from '../core.js';
 
 // Collapse a chunk's freshly placed props into a few merged meshes (static once placed).
@@ -15,8 +17,29 @@ function bakeProps(props, out) {
 }
 
 export { CHUNK };
+// Layer 1 holds ground cover and the distant backdrop: the main camera draws it, the
+// rearview mirror (layer 0 only) skips it, which roughly halves the mirror's cost.
+export const SCENERY_LAYER = 1;
 const COUNT = 7, RING = CHUNK * COUNT, BEHIND = 24;
-const ROAD_W = 7, CURB = 3.5;
+// Bends tighter than this get chevron boards on the outside edge.
+const CHEVRON_CURVE = .0045;
+function chevronMaterial(dir) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#16171a'; g.fillRect(0, 0, 128, 96);
+  g.fillStyle = '#ffcf2e';
+  for (const off of [-26, 14]) {
+    g.beginPath();
+    const x = 64 + off * dir, w = 22 * dir;
+    g.moveTo(x - w, 14); g.lineTo(x + w * .2, 14); g.lineTo(x + w * 1.4, 48); g.lineTo(x + w * .2, 82); g.lineTo(x - w, 82); g.lineTo(x + w * .2, 48);
+    g.closePath(); g.fill();
+  }
+  g.strokeStyle = '#ffcf2e'; g.lineWidth = 5; g.strokeRect(3, 3, 122, 90);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .42, roughness: .5 });
+}
+// Roadside pieces were laid out against a 3.5 m half-width; OUT carries them to today's edge.
+const ROAD_W = HALF * 2, CURB = HALF, OUT = HALF - 3.5;
 
 const SPEC = {
   plaza: { ground: 'concrete', curb: ['#afa696','#9d9589'], grass:['#998648',0], flowers:0, pebbles:0, bushes:0 },
@@ -74,10 +97,13 @@ export function makeWorld(scene) {
   const shortcutMat=new THREE.MeshStandardMaterial({map:shortcutMap,roughness:.74,
     emissiveMap:shortcutMap,emissive:0xffffff,emissiveIntensity:.36});
   const signs = {};
+  const chevrons = { [-1]: chevronMaterial(-1), [1]: chevronMaterial(1) };
+  const chevronGeo = new THREE.PlaneGeometry(.92, .69);
   const shopSigns = [['TURBO','#ab3418'],['TIRES','#1b343c'],['OIL  07','#be6514']].map(([word,color])=>{
     const map=T.labelTex(word,color,'#fff3d2',456,144);
     return new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.88});
   });
+  const streets = makeStreets(chevrons, shopSigns);
   const destinations = {plaza:'Docklands', beach:'Coast Hwy', orchard:'Orchard', cliff:'Cliffside', airport:'Airfield'};
   for (const z of ZONES) {
     const s = SPEC[z.id];
@@ -87,15 +113,15 @@ export function makeWorld(scene) {
     signs[z.id] = new THREE.MeshStandardMaterial({map, emissiveMap:map, emissive:0xffffff, emissiveIntensity:.44});
     const gt = T.groundTex(s.ground, 1 + z.id.length); gt.repeat.set(60 / 6, CHUNK / 6);
     mats[z.id] = {
-      road: new THREE.MeshStandardMaterial({
+      road: wetRoad(new THREE.MeshStandardMaterial({
         name:'Pavement', map:rt, roughnessMap:surface, roughness:z.id==='orchard'?1:.8,
-        bumpMap:surface, bumpScale:.009, envMapIntensity:.55,
-      }),
+        bumpMap:surface, bumpScale:.009, envMapIntensity:.62,
+      })),
       ground: new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }),
     };
   }
   for(const id of ['plaza','cliff']){
-    const covered=mats[id].road.clone();
+    const covered=wetRoad(mats[id].road.clone(),.55);      // dry under the roof, bar what cars carry in
     covered.envMapIntensity=.09;
     covered.emissiveMap=T.pools(id);
     covered.emissive.set(0xffffff);
@@ -131,7 +157,7 @@ export function makeWorld(scene) {
   waterN.repeat.set(14, 14);
   const ocean = new THREE.Mesh(new THREE.PlaneGeometry(420, 320, 1, 120).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: '#1f8fae', roughness: 0.12, metalness: 0.1, normalMap: waterN, normalScale: new THREE.Vector2(0.18, 0.18), envMapIntensity: 1.1 }));
-  ocean.position.set(218, -0.55, -140); ocean.receiveShadow = true; scene.add(ocean);
+  ocean.position.set(218, -0.55, -140); ocean.receiveShadow = true; ocean.layers.set(SCENERY_LAYER); scene.add(ocean);
 
   const R = T.rng(77);
   const far = new THREE.Group(); scene.add(far);
@@ -145,20 +171,13 @@ export function makeWorld(scene) {
   const block = Mo.geo('city-box',()=>new THREE.BoxGeometry());
   for(let i=0;i<43;i++){
     const x=(i-21)*6.2, h=19+R()**2*46, z=-165-R()*52, w=6+R()*10;
-    const facade = Mo.M(['#52565b','#676060','#525956','#485257'][i%4]);
+    const facade = Mo.M(['#41454a','#4d4846','#40464a','#393f45'][i%4],{emissiveMap:T.windowsTex(),emissive:'#ffffff',emissiveIntensity:1.5});
     far.add(Mo.mk(block,facade,x,h/2-9,z,{s:[w,h,12],cast:false}));
     far.add(Mo.mk(block,facade,x,h-7,z,{s:[w*.6,4,7],cast:false}));
     if(i%3===0)far.add(Mo.mk(block,facade,x,h-3,z,{s:[.36,13,.36],cast:false}));
   }
   Mo.bakeStatic(far);
-  const clouds = new THREE.Group(); scene.add(clouds);
-  for (let i = 0; i < 12; i++) {
-    const c = Mo.makeCloud(R); c.position.set((R() - 0.5) * 320, 38 + R() * 26, -150 - R() * 140);
-    c.scale.set(3.3,.45,1.5); clouds.add(c);
-  }
-  Mo.bakeStatic(clouds);
-  for (const m of clouds.children) m.receiveShadow = false;
-  let cloudT = 0;
+  far.traverse(o => o.layers.set(SCENERY_LAYER));
 
   // --- chunks ---
   const chunks = [];
@@ -180,12 +199,16 @@ export function makeWorld(scene) {
     pebbles.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(60 * 3), 3);
     const bushes = new THREE.InstancedMesh(Mo.bushGeo(), bushMat, 20); bushes.receiveShadow = true; bushes.castShadow = true; bushes.frustumCulled = false;
     bushes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(20 * 3), 3);
+    for (const m of [grass, flowers, pebbles]) m.layers.set(SCENERY_LAYER);
     const props = new THREE.Group(), baked = new THREE.Group();
     group.add(road, gl, gr, shore, cliff, curbs, grass, flowers, pebbles, bushes, props, baked);
     chunks.push({ group, road, gl, gr, shore, cliff, curbs, grass, flowers, pebbles, bushes, props, baked, phase: i * CHUNK, last: null });
   }
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c3 = new THREE.Color();
+  // Ground-cover density: slow GPUs thin the grass, flowers and pebbles (see render.js).
+  let detail = 1;
+  function setDetail(f) { detail = f; for (const ch of chunks) ch.last = null; }
   function setInst(mesh, i, x, y, z, ry, s, sy = s, color, jitter = 0.15, Rr) {
     q.setFromEuler(e.set(0, ry, 0)); sc.set(s, sy, s); m4.compose(v.set(x, y, z), q, sc); mesh.setMatrixAt(i, m4);
     c3.set(color); const f = 1 - jitter + Rr() * jitter * 2; c3.multiplyScalar(f); mesh.setColorAt(i, c3);
@@ -193,7 +216,7 @@ export function makeWorld(scene) {
 
   function dress(ch, zoneId, section) {
     const s = SPEC[zoneId], m = mats[zoneId], R = T.rng(37 + section*101);
-    const cut=bypassAt((section+.5)*CHUNK);
+    const cut=bypassAt((section+.5)*CHUNK), lane=streets.near(section);
     const extra=(side,z)=>side===cut?.side ? (bypassAt(section*CHUNK-z)?.width||0) : 0;
     ch.zoneId = zoneId;
     ch.road.name = 'Road_'+zoneId;
@@ -208,7 +231,8 @@ export function makeWorld(scene) {
     if (s.curb) {
       ch.curbs.visible = true;
       for (let i = 0; i < CHUNK; i++) for (const side of [0, 1]) {
-        const k = i * 2 + side; setInst(ch.curbs, k, (side?1:-1)*(CURB+extra(side?1:-1,-i-.5)), 0.08, -(i + 0.5), 0, 1, 1, s.curb[i % 2], 0.04, R);
+        const k = i * 2 + side, gone = lane && lane.side === (side ? 1 : -1) && lane.open(-(i + .5));
+        setInst(ch.curbs, k, (side?1:-1)*(CURB+extra(side?1:-1,-i-.5)), gone ? -1 : 0.08, -(i + 0.5), 0, 1, 1, s.curb[i % 2], 0.04, R);
       }
       ch.curbs.instanceMatrix.needsUpdate = true; ch.curbs.instanceColor.needsUpdate = true;
     } else ch.curbs.visible = false;
@@ -219,13 +243,14 @@ export function makeWorld(scene) {
       for (let i = 0; i < n; i++) {
         const side = R() < 0.5 ? -1 : 1; const [a, b] = xRange(side);
         const t = Math.pow(R(), 1.6); const x = a + (b - a) * t; const z = -R() * CHUNK;
+        if (lane?.inside(x, z, .6)) continue;
         cb(k++, x+Math.sign(x)*extra(Math.sign(x),z), z);
       }
       mesh.count = k; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     };
-    scatter(ch.grass, s.grass[1], (i, x, z) => setInst(ch.grass, i, x, 0, z, R() * 6.3, 0.8 + R() * 0.9, 0.7 + R() * 1.0, s.grass[0], 0.2, R));
-    scatter(ch.flowers, s.flowers, (i, x, z) => setInst(ch.flowers, i, x, 0, z, R() * 6.3, 0.9 + R() * 0.6, 0.8 + R() * 0.6, s.pal[Math.floor(R() * s.pal.length)], 0.05, R));
-    scatter(ch.pebbles, s.pebbles, (i, x, z) => setInst(ch.pebbles, i, x, 0.02, z, R() * 6.3, 0.5 + R() * 1.4, 0.4 + R() * 0.6, zoneId === 'beach' ? '#d8cbb0' : '#8f897c', 0.15, R));
+    scatter(ch.grass, Math.round(s.grass[1] * detail), (i, x, z) => setInst(ch.grass, i, x, 0, z, R() * 6.3, 0.8 + R() * 0.9, 0.7 + R() * 1.0, s.grass[0], 0.2, R));
+    scatter(ch.flowers, Math.round(s.flowers * detail), (i, x, z) => setInst(ch.flowers, i, x, 0, z, R() * 6.3, 0.9 + R() * 0.6, 0.8 + R() * 0.6, s.pal[Math.floor(R() * s.pal.length)], 0.05, R));
+    scatter(ch.pebbles, Math.round(s.pebbles * detail), (i, x, z) => setInst(ch.pebbles, i, x, 0.02, z, R() * 6.3, 0.5 + R() * 1.4, 0.4 + R() * 0.6, zoneId === 'beach' ? '#d8cbb0' : '#8f897c', 0.15, R));
     scatter(ch.bushes, s.bushes, (i, x, z) => { const sz = 0.6 + R() * 0.9; setInst(ch.bushes, i, Math.sign(x) * Math.max(Math.abs(x), CURB + 1.4), 0.2 * sz, z, R() * 6.3, sz, sz * 0.8, zoneId === 'cliff' ? '#6f9a45' : '#4f9e44', 0.2, R); });
 
     // props
@@ -262,19 +287,19 @@ export function makeWorld(scene) {
           const width=extra(side,position.getZ(i));
           const outer=position.getX(i)*side>0;
           position.setX(i,side*(CURB+(outer?width:0)));
-          uv.setX(i,outer?1:1-width/3.25);
+          uv.setX(i,outer?1:1-width/SPUR);
         }
         return geo;
       });
       ch.props.add(Mo.mk(lane,shortcutMat,0,0,0,{cast:false}));
       const mint=Mo.glow('#35ffab',2.2);
       for(let z=-1.5;z>-CHUNK;z-=3){
-        const x=side*(3.96+extra(side,z));
+        const x=side*(3.96+OUT+extra(side,z));
         box(steel,x,.43,z,.145,.86,.145);
         box(mint,x,.79,z,.177,.2,.177,false);
       }
       if(cut.local===CHUNK*1.5){
-        const x=side*5.125;
+        const x=side*(5.125+OUT);
         // Cantilever the gate so a late change of lane never crosses a post.
         box(steel,x+side*1.8,2,-12,.12,4,.18);
         box(mint,x+side*1.8,2,-11.9,.074,3.64,.05,false);
@@ -282,14 +307,14 @@ export function makeWorld(scene) {
         box(mint,x,4.02,-11.84,3.68,.081,.04,false);
       }
     }
-    const crossing = !cut && section%4===1;
+    const crossing = !cut && !lane && section%4===1;
     if(crossing) {
       const bridge = (zoneId==='plaza'||zoneId==='cliff') && Mo.district('Crossing');
       if(bridge) put(bridge,0,-12);
       else {
-        for(const sx of [-1,1])box(steel,sx*4.16,2.59,-12,.16,5.18,.18);
-        box(steel,0,5.12,-12,8.66,.21,.24);
-        box(steel,0,4.54,-12,8.66,.14,.24);
+        for(const sx of [-1,1])box(steel,sx*(4.16+OUT),2.59,-12,.16,5.18,.18);
+        box(steel,0,5.12,-12,8.66+OUT*2,.21,.24);
+        box(steel,0,4.54,-12,8.66+OUT*2,.14,.24);
       }
       const panel=Mo.geo('route-panel',()=>new THREE.PlaneGeometry(5.2,1.08));
       ch.props.add(Mo.mk(panel,signs[zoneId],0,bridge?5.48:4.93,
@@ -301,27 +326,39 @@ export function makeWorld(scene) {
         const pole=Mo.district('LightPole');
         const z=side<0?-3:-19;
         if(pole) {
-          put(pole,side*4.01,z,side<0?0:Math.PI);
-          box(Mo.glow('#ffe19e',3),side*2.24,6.22,z,.72,.063,.29,false);
+          put(pole,side*(4.01+OUT),z,side<0?0:Math.PI);
+          box(Mo.glow('#ffe19e',3),side*(2.24+OUT),6.22,z,.72,.063,.29,false);
         }
       }
       if(zoneId!=='airport'){
         for(let z=-2;z>-CHUNK;z-=6){
-          box(steel,side*3.79,.385,z,.11,.77,.13,false);
-          box(yellow,side*3.79,.66,z+.01,.12,.165,.145,false);
+          box(steel,side*(3.79+OUT),.385,z,.11,.77,.13,false);
+          box(yellow,side*(3.79+OUT),.66,z+.01,.12,.165,.145,false);
+        }
+      }
+    }
+    // Chevron boards on the outside of tight bends point the way and whip past at speed.
+    const bend = curvature((section + .5) * CHUNK);
+    if (Math.abs(bend) > CHEVRON_CURVE) {
+      const side = -Math.sign(bend);
+      if (side !== cut?.side) {
+        const x = side * (4.72 + OUT);
+        for (let z = -5; z > -CHUNK; z -= 6) {
+          box(steel, x, .62, z, .08, 1.24, .08, false);
+          ch.props.add(Mo.mk(chevronGeo, chevrons[-side], x, 1.42, z + .05, { cast: false }));
         }
       }
     }
     if (zoneId === 'plaza') {
       for(const side of [-1,1]){
         // Set the near pavement above the ground but below the curb edge.
-        const offset=side===cut?.side?3.25:0;
+        const offset=OUT+(side===cut?.side?SPUR:0);
         box(cement,side*(5.5+offset),.044,-12,3.76,.09,23.99,false);
         for(let k=0;k<2;k++){
           const z=-6-12*k, bay=section*2+k, x=side*(11.7+offset+R()*1.7);
           // Alternate enclosed blocks with open goods yards to let the low sun through.
           if(!crossing && (bay+side+10)%5<2){
-            box(steel,side*16,1.04,z,.24,2.08,11.6);
+            box(steel,side*(16+OUT),1.04,z,.24,2.08,11.6);
             for(let n=0;n<2;n++){
               const tx=side*(9.5+offset+n*3), tz=z+(n?1.85:-1.5);
               const paint=Mo.M(['#894535','#39616b','#b57a34'][(bay+n+10)%3]);
@@ -360,44 +397,45 @@ export function makeWorld(scene) {
         }
       }
     } else if (zoneId === 'beach') {
-      put(Mo.makeGuardRail(CHUNK),4.38,0);
+      put(Mo.makeGuardRail(CHUNK),4.38+OUT,0);
       for (let z = -2; z > -CHUNK; z -= 5 + R() * 4) { const side = R() < 0.5 ? -1 : 1; const f = [Mo.makeUmbrella, Mo.makeBeachChair, Mo.makeSurfboard, Mo.makeRock][Math.floor(R() * 4)]; place(f(R), side < 0 ? near(-1) : CURB + 1.5 + R() * (s.ocean - 3), z, true); }
-      for (let k = 0; k < 4; k++) place(Mo.makePalm(R), -(7 + R() * 18), -R() * CHUNK);
+      for (let k = 0; k < 4; k++) place(Mo.makePalm(R), -(7 + OUT + R() * 18), -R() * CHUNK);
       for (let k = 0; k < 2; k++) place(Mo.makePalm(R), CURB + 3 + R() * (s.ocean - 4), -R() * CHUNK);
       for (let k = 0; k < 2; k++) place(Mo.makeRock(R, '#7d776c'), oceanEdge + 4 + R() * 30, -R() * CHUNK);
     } else if (zoneId === 'orchard') {
       for (const side of [-1, 1]) {
-        const offset=side===cut?.side?3.25:0;
+        const offset=side===cut?.side?SPUR:0;
         const f = Mo.makeFenceRun(CHUNK); f.position.set(side * (CURB + offset + 1.0), 0, 0); ch.props.add(f);
-        for (let z = -3; z > -CHUNK; z -= 7) for (let row = 0; row < 3; row++) place(Mo.makeFruitTree(R), side * (7.5 + offset + row * 5 + R()), z - R() * 2);
+        for (let z = -3; z > -CHUNK; z -= 7) for (let row = 0; row < 3; row++) place(Mo.makeFruitTree(R), side * (7.5 + OUT + offset + row * 5 + R()), z - R() * 2);
         if (R() < 0.5) place(Mo.makeHayBale(R), side * (CURB + offset + 2.2), -R() * CHUNK);
       }
-      if (R() < 0.35) place(Mo.makeBarn(), (R() < 0.5 ? -1 : 1) * 25, -CHUNK / 2, true);
+      if (R() < 0.35) place(Mo.makeBarn(), (R() < 0.5 ? -1 : 1) * (25 + OUT), -CHUNK / 2, true);
     } else if (zoneId === 'cliff') {
       for(let k=0;k<4;k++){
         const crag=Mo.makeRock(R,'#827462');
         crag.scale.set(3.3,6+R()*7,4.6);
-        place(crag,-14-R()*3,-3-k*6,true);
+        place(crag,-14-OUT-R()*3,-3-k*6,true);
       }
       const gr = Mo.makeGuardRail(CHUNK); gr.position.set(CURB + 0.9, 0, 0); ch.props.add(gr);
       for (let z = -1; z > -CHUNK; z -= 5 + R() * 4) place(Mo.makeRock(R), -(CURB + 2 + R() * 3), z);
-      for (let k = 0; k < 5; k++) place(Mo.makePine(R), -(8 + R() * 20), -R() * CHUNK);
+      for (let k = 0; k < 5; k++) place(Mo.makePine(R), -(8 + OUT + R() * 20), -R() * CHUNK);
       for (let k = 0; k < 3; k++) place(Mo.makeRock(R, '#6f695e'), oceanEdge + 3 + R() * 26, -R() * CHUNK);
       if (R() < 0.3) place(Mo.makeLighthouse(), oceanEdge + 16 + R() * 10, -CHUNK / 2);
-      else if (R() < 0.4) place(Mo.makeMuseum(), -15, -CHUNK / 2, true);
+      else if (R() < 0.4) place(Mo.makeMuseum(), -15 - OUT, -CHUNK / 2, true);
     } else if (zoneId === 'airport') {
       for (let z = -1; z > -CHUNK; z -= 3) for (const side of [-1, 1]) { const l = Mo.makeRunwayLight(side < 0 ? '#5aa0ff' : '#ffd23a'); l.position.set(side * (CURB + extra(side,z) + 0.8), 0, z); ch.props.add(l); }
       const side=cut ? -cut.side : (section%2?1:-1);
-      box(steel,side*6,4.5,-6,.17,9,.17);
-      box(steel,side*6,9,-6,2.2,1.05,.22);
+      box(steel,side*(6+OUT),4.5,-6,.17,9,.17);
+      box(steel,side*(6+OUT),9,-6,2.2,1.05,.22);
       for(const dx of [-.75,-.25,.25,.75])
-        box(Mo.glow('#fff0c4',2.6),side*6+dx,9,-5.86,.39,.87,.1,false);
+        box(Mo.glow('#fff0c4',2.6),side*(6+OUT)+dx,9,-5.86,.39,.87,.1,false);
       const r = R();
-      if (r < 0.35) place(Mo.makeHangar(), -16, -CHUNK / 2, true);
-      else if (r < 0.55) place(Mo.makeTower(), 14, -CHUNK / 2);
-      else if (r < 0.8) place(Mo.makePlane(R), (R() < 0.5 ? -1 : 1) * 11, -CHUNK / 2);
+      if (r < 0.35) place(Mo.makeHangar(), -16 - OUT, -CHUNK / 2, true);
+      else if (r < 0.55) place(Mo.makeTower(), 14 + OUT, -CHUNK / 2);
+      else if (r < 0.8) place(Mo.makePlane(R), (R() < 0.5 ? -1 : 1) * (11 + OUT), -CHUNK / 2);
       if (R() < 0.5) place(Mo.makeWindsock(), (R() < 0.5 ? -1 : 1) * (CURB + 3), -R() * CHUNK);
     }
+    if (lane) { lane.clear(ch.props); lane.dress(ch.props, R); }
     bakeProps(ch.props, ch.baked);
   }
 
@@ -414,23 +452,31 @@ export function makeWorld(scene) {
       }
     }
     waterN.offset.x += dt * 0.012; waterN.offset.y += dt * 0.02;
-    cloudT += dt; clouds.position.x = Math.sin(cloudT * 0.02) * 40;
   }
 
   // one dressed sample of every zone, for shader warm-up
   function warmupGroup() {
     const g = new THREE.Group(); const R = T.rng(5);
     g.add(new THREE.Mesh(roadGeo,mats.plaza.tunnel));
+    g.add(streets.warmup());
     g.add(Mo.mk(Mo.geo('route-panel',()=>new THREE.PlaneGeometry(5.2,1.08)),signs.plaza));
     for (const f of [Mo.makeLamp, Mo.makePlanter, Mo.makeCafe, Mo.makeBench, Mo.makeHouse, Mo.makeBlossomTree, Mo.makeRoundTree, Mo.makeFruitTree,
       Mo.makeUmbrella, Mo.makeBeachChair, Mo.makeSurfboard, Mo.makeRock, Mo.makePalm, Mo.makeHayBale, Mo.makePine, Mo.makeHangar, Mo.makeTower, Mo.makePlane,
       Mo.makeWindsock, Mo.makeLighthouse, Mo.makeMuseum, Mo.makeBarn]) g.add(f(R));
-    g.add(Mo.makeFenceRun(4), Mo.makeGuardRail(4), Mo.makeRunwayLight('#ffd23a'));
+    g.add(Mo.makeFenceRun(4), Mo.makeGuardRail(4), Mo.makeRunwayLight('#ffd23a'), Mo.mk(chevronGeo, chevrons[1], 0, 1, 0));
     for (const z of ZONES) { const a = new THREE.Mesh(roadGeo, mats[z.id].road), b = new THREE.Mesh(groundGeo, mats[z.id].ground); g.add(a, b); }
     g.traverse((o) => { o.frustumCulled = false; });
     g.position.z = -10;
     return g;
   }
 
-  return { update, warmupGroup, ocean };
+  // Hide everything lying flat on the ground, for drawing the reflection that shows through it.
+  function setGround(on) {
+    for (const ch of chunks) {
+      ch.road.visible = ch.gl.visible = ch.gr.visible = on;
+      for (const m of ch.baked.children) if (m.material.name === 'Pavement' || m.material === shortcutMat) m.visible = on;
+    }
+    ocean.visible = on;
+  }
+  return { update, warmupGroup, ocean, setDetail, setGround };
 }

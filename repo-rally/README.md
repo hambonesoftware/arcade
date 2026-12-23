@@ -6,8 +6,25 @@ chased down an island road by a raccoon tycoon's repo crew while trying to pay o
 ![Pursuit](screenshots/pursuit.png)
 
 **Controls.** Gas is always on. ← → / A·D steer (or drag on touch), ↓ / S brakes, ↑ / W / Shift
-fires nitro, and holding **Space** or the rearview mirror looks back. On phones, BRAKE and NITRO
-pedals sit at the bottom of the screen. Select **Sound off** to enable engine, wind and siren audio.
+fires nitro, **Space** is the handbrake for drifting, and holding **C** or the rearview mirror looks
+back. On phones, BRAKE and NITRO pedals sit at the bottom of the screen; brake while steering hard
+to drift. Sound starts with your first key press or tap; the **Sound** button or **M** turns it off,
+and the choice is remembered.
+
+**Handling.** You drive the bends yourself. A bend carries the kart toward the outside barrier in
+proportion to speed squared, so the tightest bend needs about 70% steering at top speed and more
+than full lock on nitro. Hit the barrier hard and you lose speed and take damage; lean on it and
+you grind. A drift (Space, or brake while steering hard above about 70 km/h) cancels most of the
+outward push: hold the wheel well into the slide to follow the bend, add lock to tighten, ease off
+to run wide, and straighten up to catch it. Slides scrub a little speed, refill nitro, and pay
+bounty in a pursuit if they last a second and don't end in a wall. Chevron boards mark the outside
+of every tight bend.
+
+**The road.** Four 2.8 m lanes and shoulders, 12.5 m in all, and nothing scattered on it: you
+dodge traffic and the crew, not litter. Every few hundred metres a **pursuit breaker** (a water tower
+or a billboard, a yellow triangle on the radar) stands on the shoulder. Clip its leg and it comes
+down across the road half a second later on whoever is chasing you, in slow motion, with the mirror
+enlarged so you can watch. Hedge hideouts grow over the shoulder too.
 
 **Road features.** The car follows the main road through banked curves and hills.
 Steer onto a green chevron lane and pass under its gate to recharge up to 40% of the
@@ -15,6 +32,17 @@ nitro tank and gain speed. The first bypass opens on the right in Docklands, the
 on the left in the orchard and the last on the right at the airfield. Watch the radar
 for green lanes and blue tunnel sections. Tunnels interrupt helicopter tracking.
 Ground crews can still follow you inside.
+
+**Starting a chase.** You begin with nobody after you. Gas alone tops out under the 130 km/h limit;
+nitro doesn't. Pass a parked repo van over the limit, get flashed by a speed camera (it pays bounty
+for the photo, then sends a van), ram a van, or crash in front of one, and it's on. From Heat 2 the
+crew recognise the kart and need no excuse. After an escape you cruise again until the next offence.
+
+**Side streets.** Each zone has one: Cannery Alley, the Boardwalk, Barn Track, Quarry Cut and Hangar
+Row. A slip lane opens 40 m before the turn; steer into it and the street peels away behind the
+buildings for 216 m. Units close behind follow nose to tail. The rest miss the turn, lose sight of
+you and race round to block the far end. A hideout off one side halfway along loses them if nobody
+followed. Dither at the split and you hit the crash barrels. Amber on the radar.
 
 **The chase loop.** A pursuit builds a **bounty** (chase time, takedowns, roadblocks cleared,
 near misses). Get out of every cop's sight for a few seconds and the **Evade** meter fills; then
@@ -28,17 +56,27 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 
 | File | Role |
 |---|---|
-| `route.js` | Centre line, banking, tunnel spans and bypass widths for the 1,200 m loop. |
+| `route.js` | Centre line, banking, tunnels, bypasses and side streets for the 2,400 m loop. |
+| `gfx/streets.js` | The five side streets: pavement, crash barrels, exit signs and scenery. |
+| `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
-| `core.js` | Game state and rules. No DOM. |
+| `core.js` | Game state and rules, including what starts a chase. No DOM. |
+| `squad.js` | The repo crew's brain: tactics, slots around the kart, attacks, and each unit's line through traffic. |
+| `vehicles.js` | Sizes, weights and speeds of every vehicle, and the lane centres. |
 | `game.js` | Loop, input, DOM HUD. |
 | `render.js` | Scene, sky, lights, post-processing chain, camera, syncing game objects to models. |
+| `sound.js` | Engine, sirens, rotor, wind and tyres (synthesized live), one-shots, tunnel reverb, the on/off switch. |
+| `music.js` | Picks the song and how much of it plays; loads and loops the stems. |
+| `drivetrain.js` | Six-speed gearbox behind the engine note and the gear readout. |
+| `radio.js` | What the repo crew says over the radio, and when. |
+| `tools/audio/` | The score and the scripts that turn it into REAPER sessions and MP3s. |
+| `assets/audio/` | Music stems, the one-shot sheet `effects.mp3` and `audio.json` (loop points and slices). |
 | `gfx/shaders.js` | Curved-world vertex patch, fresnel rim light, final color-grade pass. |
 | `gfx/models.js` | Loads the Blender-built vehicles, characters and scenery (crumple morphs, anchors, per-instance paint); procedural fallbacks and props; static-mesh batching. |
 | `tools/build_cars.py` | Blender script that models every vehicle (kart, repo van, tow truck, bruiser, two traffic cars, copter) plus the roadblock barrier and spike strip, and exports `assets/cars/*.glb`. |
 | `assets/cars/` | The exported vehicles (about 20-36k triangles each; props 1-8k). |
 | `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs and exports `assets/chars/*.glb`. |
-| `tools/build_district.py` | Blender source for the industrial blocks, streetlights and truss crossing in `assets/scenery/district.glb`. |
+| `tools/build_district.py` | Blender source for the industrial blocks, streetlights, truss crossing, water tower and billboard in `assets/scenery/district.glb`. |
 | `tools/build_scenery.py` | Blender script that builds the cottages, trees, pines, palms and clouds and exports `assets/scenery/scenery.glb`. |
 | `gfx/world.js` | Recycled road chunks dressed per zone, instanced grass/flowers, ocean, hills, clouds. |
 | `gfx/textures.js` | Canvas-generated textures (asphalt, surface relief, lane markings, signs, grass, sand, wood, stripes, water normals). |
@@ -51,8 +89,45 @@ python -m http.server 8080
 then open http://127.0.0.1:8080/.
 
 Quality: `?q=high` turns on screen-space ambient occlusion, 4x MSAA, soft shadows and 1.5x
-resolution (for a real GPU). Default is tuned for laptop integrated graphics and steps down
-resolution, then shadows, on its own if frames run slow. `?q=low` forces the cheapest path.
+resolution (for a real GPU). By default the first frame runs a short benchmark behind the loading
+screen. Slow GPUs (integrated laptop chips, most phones) then drop real-time shadows and
+multisampling, update the mirror every other frame, draw the crew's cars without clearcoat and thin
+the grass, flowers and pebbles. These
+choices are made once: switching shadows mid-game recompiles every shader and freezes the game.
+After that the render scale moves between 0.6 and 1 (0.5 on phones) to hold about 30 fps.
+`?q=low` forces the cheapest path. The rearview mirror skips ground cover and the backdrop
+(`SCENERY_LAYER` in `gfx/world.js`).
+
+Sense of speed: the field of view widens with speed and punches out when nitro fires, the camera
+rumbles harder with speed, nitro, slides and scrapes and jolts off barrier hits, it swings out to
+show the kart side-on in a drift, and radial speed lines and zoom blur grow toward the edges.
+
+## Sound
+The music is composed in [tools/audio/songs.py](tools/audio/songs.py) and played, amped, mixed and
+rendered by REAPER:
+
+| Track | When | Style |
+|---|---|---|
+| `easy-payments` | Nobody is after you | Laid-back boom bap, 88 BPM: electric piano, vibes, vinyl |
+| `past-due` | Pursuits (alternating) | Driving rock in E minor, 152 BPM: two amped rhythm guitars, a lead |
+| `repo-crew` | Pursuits (alternating) | Hard hip hop with a drop-D riff, 98 BPM: 808s, strings, brass, scratches |
+
+Each pursuit track is two stems in step. BASE always plays; HEAT (lead guitar and organ, or
+strings, brass and hat rolls) fades in between Heat 1.4 and 2.6. In cooldown the song drops behind a
+low-pass, a takedown slows it like a tape, and a bust cuts it off with a stinger. Songs are decoded
+at a reduced rate and only the ones needed next are kept, so phones hold about 25 MB of audio.
+
+To rebuild (needs REAPER, ffmpeg, numpy and scipy, and the free
+[GeneralUser GS](https://www.schristiancollins.com/generaluser) soundfont, whose license allows use
+in music and software):
+```
+python tools/audio/make.py --soundfont GeneralUser-GS.sf2 --out <session folder> --cfg <empty folder>/reaper.ini
+```
+It writes ordinary `.rpp` sessions with every sampler, amp and compressor in place, so a mix can be
+opened and changed by hand. `--cfg` gives REAPER its own settings folder and leaves yours alone.
+
+The crew's radio always shows as a caption. On computers it is also spoken when the system has an
+offline English voice; phones get the squelch and caption only.
 
 ## Vehicles
 The player's roadster, the Collection Crew van and the Repo Co. tow truck are modeled in
@@ -86,9 +161,9 @@ procedural vehicles if a GLB is missing.
 
 Rebuild Docklands with `blender -b --factory-startup -P tools/build_district.py`.
 The game batches its vertex-painted meshes per 24 m section. Each road tile spans
-7 by 24 m at 64 pixels per metre. The red and green channels of a shared texture
+12.5 by 24 m at 64 pixels per metre (42 on phones). The red and green channels of a shared texture
 drive asphalt bump and roughness. Lane dividers sit halfway between traffic lanes.
-The roadside cottages, leafy and blossom trees, orchard fruit trees, pines, palms and clouds are
+The roadside cottages, leafy and blossom trees, orchard fruit trees, pines and palms are
 also built in Blender by script ([tools/build_scenery.py](tools/build_scenery.py)). Cottages have a
 fieldstone plinth, timber framing, layered shingle rows, arched doors, shuttered windows with
 flower boxes, chimneys, porches, lanterns and stepping-stone paths. Canopies, bushes and clouds
@@ -103,7 +178,6 @@ blender -b --python tools/build_scenery.py -- --preview <dir>
 The simulation measures lateral position and distance along the road. The renderer
 uses the tangent at the car as its reference frame and bends the visible geometry
 in the vertex shader. The cameras, radar and shader share coefficients in `route.js`.
-The chase uses automatic cornering. The player steers between lanes.
 
 ## Rendering
 - Physically based materials, clearcoat car paint, ACES tone mapping
@@ -114,9 +188,15 @@ The chase uses automatic cornering. The player steers between lanes.
   view (one patched vertex chunk, so shadows and AO stay consistent)
 - Fresnel rim light on fur for a soft, felt-toy look
 - Post: bloom on lights and emissives, speed zoom-blur with slight chromatic fringe,
-  late-2000s warm/green color grade, vignette, film grain
+  golden-brown, high-contrast late-2000s grade, vignette, film grain
+- Wet asphalt: a puddle map darkens and polishes every road surface so the sky shines in it, and
+  tail lights, sirens, nitro and street lamps smear down it toward the camera
+- True road reflections on fast GPUs: the scene is drawn a second time upside down through the same
+  road-bending vertex shader, so it lines up on hills and bends. Slow GPUs and phones skip it
+- Torn overcast with sunlit edges, lit windows on the skyline, and showers that come and go every
+  minute or so and leave the road shining
 - Particles: tire dust, windblown leaves (Docklands) / autumn leaves (orchard), coin sparkles,
-  smashed-breaker debris with bounce physics
+  breaker and wreck debris with bounce physics
 
 ## What's implemented
 - Five zones, each with its own road surface, verge and props: Docklands (workshops, cargo yards,
@@ -124,35 +204,43 @@ The chase uses automatic cornering. The player steers between lanes.
   Roads (dusty asphalt, fences, fruit trees, hay, barns), Cliffside (guard rail, pines, rocks,
   lighthouse, museum), Airport Runway (runway lights, hangars, tower, parked planes)
 - Driving: automatic gas, brakes, a nitro tank that refills slowly (and on near misses,
-  smashes and takedowns), blown tires that cap your speed
+  smashes, takedowns and drifts), blown tires that cap your speed, bends that push you wide,
+  handbrake drifts, and barrier hits that cost speed
 - Heat (1-5) rises with chase time and takedowns and sets what the crew sends:
-  - Heat 1: one repo van that rams your tail
-  - Heat 2: a second van that pulls alongside and swings into you, plus barrier roadblocks
-  - Heat 3: a tow truck, a blocker that gets ahead and brake-checks you, and roadblocks of
-    parked vans with spike strips in the gap
-  - Heat 4: Bruisers charging head-on down your lane
+  - Heat 1: two repo vans
+  - Heat 2: three vans, PIT manoeuvres, ambushes from the shoulder, and roadblocks
+  - Heat 3: a tow truck makes four, plus rolling roadblocks and more parked vans
+  - Heat 4: spike strips beside the gap, and Bruisers charging head-on down your lane
   - Heat 4.5+: the Repo Copter, which tracks you outside tunnels until it runs low on fuel
+- The crew works as a squad (`squad.js`). It picks a tactic every 9-14 s and gives each unit a slot:
+  - **Hunt:** one on your bumper, one on your rear quarter, the rest alongside, attacking in turn
+  - **Box:** front, both sides and rear, then they brake together. Swing hard into one to break out
+  - **Wall:** two abreast in front as a rolling roadblock, with another on your bumper
+  - A **PIT** spins you; steer into the slide to catch it early
+  - Each unit plans its own line around traffic, wrecks and roadblocks, and keeps clear of its mates
+  - A roadblock always leaves one clean lane, never the one you're in
+  - In cooldown a van cruises ahead and, from Heat 2, another sweeps up from behind; each only spots
+    you close by in or near its own lane
 - Collisions with momentum: rear-end or side-swipe a cop to damage it, wreck it for its bounty
   (with a slow-motion beat); cops also wreck themselves on traffic, wrecks, roadblocks and spikes
-- Backup is radioed in when a cop goes down, and arrives from out of sight behind you
-- Civilian traffic in three lanes, near-miss bonuses
-- Pursuit breakers (crates, fruit stalls, beehives, picket fences) that burst apart and damage
-  cops right behind you
+- Backup is radioed in when a cop goes down. Take out the last one in sight and nobody is left to
+  call it in, which is your window to disappear
+- Civilian traffic in four lanes (never more than two cars in one stretch), near-miss bonuses
+- Pursuit breakers that topple across the road onto the crew
 - Busted / Evade / Cooldown meters, bounty banked on escape, impound fee and lost bounty on bust,
   patrol vans during cooldown that restart the chase if you pass close
 - Hedge-arch hideouts that end a pursuit instantly when the crew is far enough back
-- Coin pickups and passive income also pay down the debt; win state when it reaches 0
+- Coins line the nitro bypasses, and passive income also pays down the debt; win state when it reaches 0
+- Music that follows the chase, a geared engine note, sirens that rise and bend as cops close in,
+  tunnel reverb, crew radio chatter
 - HUD: leaf-shaped Heat meter, debt and bounty, Busted/Evade bar, nitro ring on the speedometer,
   radar, touch pedals, busted / escaped screens
 
 ## Deliberately not built yet
-- A true open island to roam freely (this is one endless road through the zones), so no side
-  streets or independent routes beyond the three merging bypasses
+- A true open island to roam freely: this is one loop with three bypasses and five side streets
 - The 15-rival Blacklist and boss races
 - Kart customization, garages, house upgrades
 - Pre-rendered villain-intro cutscenes
-- Background music
-- Weather (rain-slick roads)
 
 ## Naming note
 The design brief that inspired this referenced Animal Crossing characters/terms by name

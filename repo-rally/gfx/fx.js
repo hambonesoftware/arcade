@@ -130,12 +130,12 @@ export function makeFx(scene) {
   function updateTracks(state,wheels) {
     const d=state.distance;
     if(d<lastDistance || d-lastDistance>6) { strips.length=0; previous=null; }
-    const slipping=state.speed>13 && (state.braking || state.tires>0 || Math.abs(state.vx)>7);
+    const slipping=state.speed>13 && (state.braking || state.tires>0 || Math.abs(state.vx)>7 || state.slide>.35 || Math.abs(state.fish)>.3);
     if(slipping && previous && d>lastDistance){
       for(let i=0;i<2;i++){
         const [x,z]=wheels[i], [px,pz]=previous[i];
         const dx=px-x, dz=pz-z+d-lastDistance, center=(px+x)/2;
-        if(Math.abs(center)<6.65 && dz>0){
+        if(dz>0 && Math.abs(dx)<2){
           strips.push({x:center,at:(lastDistance+d-pz-z)/2,yaw:Math.atan2(dx,dz),len:Math.hypot(dx,dz)+.012});
         }
       }
