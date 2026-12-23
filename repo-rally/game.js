@@ -1,11 +1,13 @@
 import {roadProfile,centre,bypassAt,tunnelAt} from './route.js';
 import {newRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
+import {makeRadio} from './radio.js';
 import {makeRenderer} from './render.js';
 const $=id=>document.getElementById(id);
 const canvas=$('world');
 const renderer=makeRenderer(canvas);
 const sound=installSound($('sound'));
+const crew=makeRadio();
 let state=newRun(),last=0,mode='play',keys=new Set(),pointer=null,drag=0,curZone=zoneAt(0).id;
 let slow=0;            // real seconds of slow motion left (takedown cam)
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.resize(w,h);}
@@ -54,11 +56,37 @@ function banner(title,sub,cls){
  const el=$('banner');el.querySelector('b').textContent=title;el.querySelector('small').textContent=sub;
  el.className='show '+(cls||'');clearTimeout(banner.t);banner.t=setTimeout(()=>el.className='',2600);
 }
+// --- the repo crew's radio: a caption for everyone, a voice when sound is on
+let clock=0,statusT=11,inTunnel=false,heatSaid=1,boxed=false;
+function radio(kind){
+ const line=crew(kind,zoneAt(state.distance).id,clock);
+ if(!line)return;
+ const el=$('radio');el.querySelector('b').textContent=line.who;el.querySelector('span').textContent=line.text;
+ el.classList.toggle('boss',line.who==='THE BOSS');el.classList.add('show');
+ clearTimeout(radio.t);radio.t=setTimeout(()=>el.classList.remove('show'),(line.secs+1.4)*1000);
+ sound.speak(line);
+}
+// Chatter that follows the chase rather than a single event.
+function chatter(dt){
+ clock+=dt;
+ const chased=state.mode==='pursuit';
+ if(clock-dt===0&&chased)radio('start');
+ const tunnel=!!tunnelAt(state.distance);
+ if(tunnel&&!inTunnel&&chased)radio('tunnel');
+ inTunnel=tunnel;
+ const level=Math.floor(state.heat);
+ if(level>heatSaid&&chased)radio('heat');
+ heatSaid=level;
+ if(state.bust>.45&&!boxed)radio('boxed');
+ boxed=state.bust>(boxed?.1:.45);
+ statusT-=dt;
+ if(statusT<0){statusT=9+Math.random()*7;if(chased)radio('status');}
+}
 const fmt=n=>Math.max(0,Math.round(n)).toLocaleString();
 function continueRun(){
  if(mode!=='busted')return;
  state=newRun({debt:state.debt,banked:state.banked,takedowns:state.takedowns,busts:state.busts,escapes:state.escapes,distance:state.distance});
- seed();mode='play';$('bustedOverlay').style.display='none';
+ seed();mode='play';$('bustedOverlay').style.display='none';heatSaid=1;radio('spotted');
 }
 $('bustedOverlay').addEventListener('click',continueRun);
 
@@ -132,6 +160,8 @@ function loop(now){
   while(state.next-state.distance<60){row(state,state.next-state.distance);state.next+=10;}
   maybeSpawnCooldown(state);
   for(const e of events){
+   sound.event(e);
+   radio(e.kind);
    if(e.kind==='takedown')slow=Math.max(slow,.55);
    if(e.kind==='busted'){mode='busted';$('bustFine').textContent=fmt(e.fine);$('bustLost').textContent=fmt(e.lost);$('bustedOverlay').style.display='flex';flashT=1;}
    if(e.kind==='evaded')banner('LOST THEM','Cool down — stay out of sight','good');
@@ -144,12 +174,13 @@ function loop(now){
    if(say)toast(say[0],say[1],say[2]);
   }
   const zone=zoneAt(state.distance);
-  if(zone.id!==curZone){curZone=zone.id;toast(zone.name,'');}
+  if(zone.id!==curZone){curZone=zone.id;toast(zone.name,'');if(state.mode==='pursuit')radio('zone');}
+  chatter(dt);
  }
  flashT=Math.max(0,flashT-dt*2);
  $('flash').style.opacity=flashT*.35;
  const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
- sound(state,tail);
+ $('gear').textContent=sound.frame(state,mode,slow>0,real);
  const label=tail?(tail.flies?'Copter':tail.kind==='truck'?'Truck':tail.kind==='bruiser'?'Bruiser':'Van')+' · '+Math.ceil(-tail.z)+' m':state.mode==='cooldown'?'Cooling down':state.mode==='patrol'?'Clear':'Out of sight';
  $('gap').textContent=label;
  $('gap').classList.toggle('close',!!tail&&-tail.z<tail.l+3);
@@ -180,4 +211,4 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__repoRally={get state(){return state},get mode(){return mode},keys,continueRun};
+window.__repoRally={get state(){return state},get mode(){return mode},get audio(){return sound.debug},keys,continueRun,radio};

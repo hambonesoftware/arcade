@@ -8,7 +8,8 @@ chased down an island road by a raccoon tycoon's repo crew while trying to pay o
 **Controls.** Gas is always on. ← → / A·D steer (or drag on touch), ↓ / S brakes, ↑ / W / Shift
 fires nitro, **Space** is the handbrake for drifting, and holding **C** or the rearview mirror looks
 back. On phones, BRAKE and NITRO pedals sit at the bottom of the screen; brake while steering hard
-to drift. Select **Sound off** to enable engine, wind, siren and tyre audio.
+to drift. Sound starts with your first key press or tap; the **Sound** button or **M** turns it off,
+and the choice is remembered.
 
 **Handling.** You drive the bends yourself. A bend carries the kart toward the outside barrier in
 proportion to speed squared, so the tightest bend needs about 70% steering at top speed and more
@@ -43,6 +44,12 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `core.js` | Game state and rules. No DOM. |
 | `game.js` | Loop, input, DOM HUD. |
 | `render.js` | Scene, sky, lights, post-processing chain, camera, syncing game objects to models. |
+| `sound.js` | Engine, sirens, rotor, wind and tyres (synthesized live), one-shots, tunnel reverb, the on/off switch. |
+| `music.js` | Picks the song and how much of it plays; loads and loops the stems. |
+| `drivetrain.js` | Six-speed gearbox behind the engine note and the gear readout. |
+| `radio.js` | What the repo crew says over the radio, and when. |
+| `tools/audio/` | The score and the scripts that turn it into REAPER sessions and MP3s. |
+| `assets/audio/` | Music stems, the one-shot sheet `effects.mp3` and `audio.json` (loop points and slices). |
 | `gfx/shaders.js` | Curved-world vertex patch, fresnel rim light, final color-grade pass. |
 | `gfx/models.js` | Loads the Blender-built vehicles, characters and scenery (crumple morphs, anchors, per-instance paint); procedural fallbacks and props; static-mesh batching. |
 | `tools/build_cars.py` | Blender script that models every vehicle (kart, repo van, tow truck, bruiser, two traffic cars, copter) plus the roadblock barrier and spike strip, and exports `assets/cars/*.glb`. |
@@ -72,6 +79,33 @@ After that the render scale moves between 0.6 and 1 (0.5 on phones) to hold abou
 Sense of speed: the field of view widens with speed and punches out when nitro fires, the camera
 rumbles harder with speed, nitro, slides and scrapes and jolts off barrier hits, it swings out to
 show the kart side-on in a drift, and radial speed lines and zoom blur grow toward the edges.
+
+## Sound
+The music is composed in [tools/audio/songs.py](tools/audio/songs.py) and played, amped, mixed and
+rendered by REAPER:
+
+| Track | When | Style |
+|---|---|---|
+| `easy-payments` | Nobody is after you | Laid-back boom bap, 88 BPM: electric piano, vibes, vinyl |
+| `past-due` | Pursuits (alternating) | Driving rock in E minor, 152 BPM: two amped rhythm guitars, a lead |
+| `repo-crew` | Pursuits (alternating) | Hard hip hop with a drop-D riff, 98 BPM: 808s, strings, brass, scratches |
+
+Each pursuit track is two stems in step. BASE always plays; HEAT (lead guitar and organ, or
+strings, brass and hat rolls) fades in between Heat 1.4 and 2.6. In cooldown the song drops behind a
+low-pass, a takedown slows it like a tape, and a bust cuts it off with a stinger. Songs are decoded
+at a reduced rate and only the ones needed next are kept, so phones hold about 25 MB of audio.
+
+To rebuild (needs REAPER, ffmpeg, numpy and scipy, and the free
+[GeneralUser GS](https://www.schristiancollins.com/generaluser) soundfont, whose license allows use
+in music and software):
+```
+python tools/audio/make.py --soundfont GeneralUser-GS.sf2 --out <session folder> --cfg <empty folder>/reaper.ini
+```
+It writes ordinary `.rpp` sessions with every sampler, amp and compressor in place, so a mix can be
+opened and changed by hand. `--cfg` gives REAPER its own settings folder and leaves yours alone.
+
+The crew's radio always shows as a caption. On computers it is also spoken when the system has an
+offline English voice; phones get the squelch and caption only.
 
 ## Vehicles
 The player's roadster, the Collection Crew van and the Repo Co. tow truck are modeled in
@@ -162,6 +196,8 @@ The chase uses automatic cornering. The player steers between lanes.
   patrol vans during cooldown that restart the chase if you pass close
 - Hedge-arch hideouts that end a pursuit instantly when the crew is far enough back
 - Coin pickups and passive income also pay down the debt; win state when it reaches 0
+- Music that follows the chase, a geared engine note, sirens that rise and bend as cops close in,
+  tunnel reverb, crew radio chatter
 - HUD: leaf-shaped Heat meter, debt and bounty, Busted/Evade bar, nitro ring on the speedometer,
   radar, touch pedals, busted / escaped screens
 
@@ -171,7 +207,6 @@ The chase uses automatic cornering. The player steers between lanes.
 - The 15-rival Blacklist and boss races
 - Kart customization, garages, house upgrades
 - Pre-rendered villain-intro cutscenes
-- Background music
 - Weather (rain-slick roads)
 
 ## Naming note

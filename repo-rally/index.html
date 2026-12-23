@@ -93,6 +93,18 @@ body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{
 #bustedOverlay p{margin:0;font-size:17px}
 #bustedOverlay button{margin-top:10px;font:inherit;font-size:17px;font-weight:900;padding:12px 26px;border:0;border-radius:14px;background:#ffcf4a;color:#2a2410;cursor:pointer}
 
+#gear{position:absolute;right:calc(22px + 170px);bottom:26px;min-width:34px;padding:3px 0 4px;text-align:center;border-radius:10px;background:rgba(20,28,16,.7);border:2px solid rgba(255,248,220,.35);font-weight:900;font-size:22px;line-height:1;color:#ffcf4a}
+#radio{position:absolute;left:max(18px,env(safe-area-inset-left));top:112px;max-width:min(330px,34vw);padding:8px 13px 9px;border-radius:12px;background:rgba(16,22,26,.78);border-left:4px solid #6fd0ff;font-size:14px;line-height:1.3;font-weight:700;color:#eaf6ff;opacity:0;transform:translateX(-12px);transition:opacity .18s,transform .18s}
+#radio.show{opacity:1;transform:none}
+#radio b{display:block;font-size:10px;letter-spacing:.16em;color:#6fd0ff}
+#radio.boss{border-left-color:#ffb45a}#radio.boss b{color:#ffb45a}
+@media(max-width:800px),(max-height:500px){
+ #gear{right:calc(9px + 106px);bottom:max(12px,env(safe-area-inset-bottom));min-width:26px;font-size:16px}
+ #radio{top:calc(max(9px,env(safe-area-inset-top)) + 62px);left:max(7px,env(safe-area-inset-left));font-size:12px;padding:5px 10px 6px}
+}
+@media(pointer:coarse){#gear{right:calc(max(9px,env(safe-area-inset-right)) + 40px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 74px)}}
+@media(max-width:550px) and (orientation:portrait){#radio{top:calc(max(9px,env(safe-area-inset-top)) + 158px + 19vw);max-width:62vw}}
+
 body.looking #controls{display:none}
 </style>
 <script>
@@ -154,8 +166,10 @@ body.looking #controls{display:none}
   <g id="needle" transform="rotate(-120 85 85)"><path d="M85 85 L85 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="85" cy="85" r="7" fill="#ff6a3a" stroke="#fff" stroke-width="2"/></g>
  </svg>
  <div id="speedNum"><span id="speed">0</span> <span id="speedUnit">KM/H</span></div>
+ <div id="gear" aria-hidden="true">1</div>
+ <div id="radio" role="status"><b></b><span></span></div>
  <button type="button" class="chip" id="sound" aria-pressed="false">Sound off</button>
- <div id="controls">← → steer · ↓ brake · ↑ / Shift nitro · Space drift · C or mirror: look back</div>
+ <div id="controls">← → steer · ↓ brake · ↑ / Shift nitro · Space drift · C or mirror: look back · M sound</div>
  <div id="meter" data-mode="pursuit"><span class="bust">BUSTED</span><div class="bar bust"><div class="fill" id="bustFill"></div></div><div class="bar"><div class="fill" id="evadeFill"></div></div><span id="evadeLabel"></span></div>
  <canvas id="radar" width="160" height="160" aria-hidden="true"></canvas>
  <button type="button" class="pedal" id="brakeBtn" aria-label="Brake">BRAKE</button>

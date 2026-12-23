@@ -1,0 +1,45 @@
+// What the repo crew says over the radio. Pure: picks lines, never plays them.
+const PLACE={plaza:'the docklands',beach:'the beach highway',orchard:'the orchard',cliff:'the museum loop',airport:'the runway'};
+const BOSS='THE BOSS',DISPATCH='DISPATCH',UNIT='UNIT 7',AIR='COPTER';
+// kind: [priority, odds of being said, lines]. A line is [speaker, text]; {place} is the zone.
+const LINES={
+ start:[3,1,[[DISPATCH,'All units, account holder is on the move. Bring back the kart.'],[BOSS,'Your payment is overdue, hm? Do pull over.'],[DISPATCH,'We have a runner in {place}. Repossession is approved.']]],
+ spotted:[3,1,[[UNIT,'Got eyes on the fox in {place}! Lighting it up!'],[UNIT,'There! Same kart, same unpaid bill!'],[DISPATCH,'Pursuit is back on. {place}, all units.']]],
+ zone:[1,.8,[[UNIT,'Suspect heading into {place}!'],[DISPATCH,'Suspect now in {place}. Stay on that bumper.'],[UNIT,'We are entering {place}, still in pursuit.']]],
+ tunnel:[1,.7,[[UNIT,'Into the tunnel! Copter, you will lose them!'],[UNIT,'They are in the tunnel. Lights on.']]],
+ nitro:[0,.3,[[UNIT,'They hit the nitro! I am losing ground!'],[UNIT,'That kart is quick for a repossession!']]],
+ takedown:[3,1,[[UNIT,'Unit down! I repeat, unit down!'],[DISPATCH,'We lost a van. Send another one. Bill it to the fox.'],[BOSS,'That van was new. It goes on your account, hm?']]],
+ crash:[0,.35,[[UNIT,'Suspect just hit something! Close in!'],[UNIT,'Ooh. That will need a new bumper.']]],
+ roadblockAhead:[2,1,[[DISPATCH,'Roadblock is set up ahead of the suspect.'],[UNIT,'Barriers are down. Nobody gets through.']]],
+ roadblock:[2,.8,[[UNIT,'They threaded the roadblock!'],[DISPATCH,'Who parks a roadblock with a gap in it?']]],
+ bruiserAhead:[2,1,[[DISPATCH,'Bruiser is inbound, head on.'],[UNIT,'Heavy unit coming through. Clear the lane!']]],
+ copter:[3,1,[[AIR,'Repo copter is overhead. I see everything.'],[DISPATCH,'Copter is in the air. Smile, please.']]],
+ spiked:[2,1,[[UNIT,'Spikes got them! The tires are gone!'],[DISPATCH,'Tires are out. Box them in.']]],
+ boxed:[2,.9,[[UNIT,'We have got them boxed in!'],[DISPATCH,'Hold them there. Tow truck is coming.']]],
+ heat:[2,1,[[BOSS,'Such a fuss over one little loan.'],[DISPATCH,'Heat is going up. Send the bigger ones.'],[BOSS,'I am not angry. I am adding interest.']]],
+ status:[0,.75,[[UNIT,'Still on them in {place}.'],[UNIT,'Suspect is weaving all over {place}.'],[BOSS,'We can discuss a payment plan. At the impound lot.'],[DISPATCH,'All units, that kart is company property.']]],
+ evaded:[3,1,[[UNIT,'I lost them. Anyone have eyes?'],[DISPATCH,'Suspect lost near {place}. Spread out and look.']]],
+ hideFail:[1,.7,[[UNIT,'I can see your tail in that hedge.']]],
+ patrol:[1,.8,[[DISPATCH,'Patrol van is checking {place}.'],[UNIT,'Taking a slow look around {place}.']]],
+ escaped:[3,1,[[DISPATCH,'Call it off. They are gone.'],[BOSS,'Enjoy the evening. Interest never sleeps.']]],
+ busted:[3,1,[[UNIT,'Got them! Hook it up!'],[BOSS,'There we are. That was not so hard, hm?']]],
+};
+export const RADIO_KINDS=Object.keys(LINES);
+const GAP=3.6;                       // quiet time after a line, unless something more urgent happens
+export function makeRadio(random=Math.random){
+ let until=-1,held=0;const used={};
+ return function say(kind,place,time){
+  const set=LINES[kind];if(!set)return null;
+  const [priority,odds,lines]=set;
+  // while someone is talking only more urgent news cuts in; in the pause after, real news may
+  if(time<until-GAP?priority<=held:time<until&&priority<2&&priority<=held)return null;
+  if(random()>odds)return null;
+  // walk each list in a shuffled order so a line only repeats once the others are used up
+  if(!used[kind]?.length)used[kind]=lines.map((_,i)=>[random(),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const [who,text]=lines[used[kind].pop()];
+  const line=text.replace('{place}',PLACE[place]||'the island').replace(/(^|[.!?] )([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+  const secs=1.2+line.length*.055;
+  until=time+secs+GAP;held=priority;
+  return {who,text:line,secs,priority};
+ };
+}
