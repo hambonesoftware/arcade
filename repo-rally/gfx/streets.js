@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import { M, glow, geo, mk, cyl, rbox, district, makeRock, makeFruitTree, makeHayBale, makePlane, makeUmbrella, makeRunwayLight } from './models.js';
+import { wetRoad } from './weather.js';
 import { CHUNK, HALF, LAP, GORE, SLIP, SLIP_WIDTH, STREET_HALF, streetAt, slipAt, routeLine, routeSlope } from '../route.js';
 
 const STEPS = 12, KIND = { plaza: 'alley', beach: 'pier', orchard: 'farm', cliff: 'quarry', airport: 'apron' };
@@ -21,8 +22,9 @@ function extent(d) {
 
 export function makeStreets(chevrons, shopSigns) {
   const mats = {};
-  const surface = (kind) => mats[kind] ??= new THREE.MeshStandardMaterial({
-    name: 'Pavement', map: T.streetTex(kind), roughness: kind === 'farm' || kind === 'quarry' ? 1 : 0.72, envMapIntensity: 0.6 });
+  const surface = (kind) => mats[kind] ??= wetRoad(new THREE.MeshStandardMaterial({
+    name: 'Pavement', map: T.streetTex(kind), roughness: kind === 'farm' || kind === 'quarry' ? 1 : 0.72, envMapIntensity: 0.6 }),
+    { alley: 1, pier: 0.8, farm: 0.6, quarry: 0.6, apron: 0.95 }[kind]);
   const brick = () => M('#ffffff', { map: T.once('brick', () => T.brickTex()), roughness: 0.9 });
   const planks = () => M('#ffffff', { map: T.once('street-planks', () => T.woodTex('#8a4a38', 11, 6, false)), roughness: 0.85 });
   const tin = () => M('#ffffff', { map: T.once('tin', () => T.stripeTex('#8d979b', '#76828a', 32)), roughness: 0.55, metalness: 0.35 });

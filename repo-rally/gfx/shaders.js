@@ -132,16 +132,16 @@ export const GradeShader = {
       }
 
       float l = dot( col, vec3( 0.299, 0.587, 0.114 ) );
-      vec3 shadowTint = vec3( 0.93, 1.02, 0.97 );   // greenish-teal lows
-      vec3 highTint = vec3( 1.06, 1.0, 0.86 );      // sepia-gold highs
+      vec3 shadowTint = vec3( 0.90, 0.99, 0.94 );   // greenish lows
+      vec3 highTint = vec3( 1.09, 1.0, 0.80 );      // sepia-gold highs
       col *= mix( shadowTint, highTint, smoothstep( 0.15, 0.85, l ) );
-      col = mix( vec3( l ), col, .92 );               // mute the roadside palette
-      col = ( col - 0.5 ) * 1.05 + 0.5;               // a touch more contrast
+      col = mix( vec3( l ), col, .80 );               // drained of colour, bar the paint and the lights
+      col = mix( col, col * col * ( 3.0 - 2.0 * col ), .55 );   // deep contrast, no crushed ends
       col = mix( col, col * vec3( 1.12, 0.84, 0.74 ), uHeat * 0.32 );
       col = mix( col, vec3( 1.0, 0.35, 0.25 ), uHit * 0.22 );
 
       float v = 1.0 - smoothstep( 0.38, 0.95, length( ( vUv - 0.5 ) * vec2( 1.15, 1.0 ) ) );
-      col *= mix( 0.72 - uHeat * 0.08, 1.0, v );
+      col *= mix( 0.56 - uHeat * 0.08, 1.0, v );
 
       float n = fract( sin( dot( vUv * ( 1.0 + fract( uTime ) ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
       col += ( n - 0.5 ) * 0.022;

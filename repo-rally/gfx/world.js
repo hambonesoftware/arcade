@@ -6,6 +6,7 @@ import * as Mo from './models.js';
 import { CHUNK, HALF, SPUR, tunnelAt, bypassAt, curvature } from '../route.js';
 import { tunnelBay } from './tunnel.js';
 import { makeStreets } from './streets.js';
+import { wetRoad } from './weather.js';
 import { zoneAt, ZONES } from '../core.js';
 
 // Collapse a chunk's freshly placed props into a few merged meshes (static once placed).
@@ -112,15 +113,15 @@ export function makeWorld(scene) {
     signs[z.id] = new THREE.MeshStandardMaterial({map, emissiveMap:map, emissive:0xffffff, emissiveIntensity:.44});
     const gt = T.groundTex(s.ground, 1 + z.id.length); gt.repeat.set(60 / 6, CHUNK / 6);
     mats[z.id] = {
-      road: new THREE.MeshStandardMaterial({
+      road: wetRoad(new THREE.MeshStandardMaterial({
         name:'Pavement', map:rt, roughnessMap:surface, roughness:z.id==='orchard'?1:.8,
-        bumpMap:surface, bumpScale:.009, envMapIntensity:.55,
-      }),
+        bumpMap:surface, bumpScale:.009, envMapIntensity:.62,
+      })),
       ground: new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }),
     };
   }
   for(const id of ['plaza','cliff']){
-    const covered=mats[id].road.clone();
+    const covered=wetRoad(mats[id].road.clone(),.55);      // dry under the roof, bar what cars carry in
     covered.envMapIntensity=.09;
     covered.emissiveMap=T.pools(id);
     covered.emissive.set(0xffffff);
@@ -170,22 +171,13 @@ export function makeWorld(scene) {
   const block = Mo.geo('city-box',()=>new THREE.BoxGeometry());
   for(let i=0;i<43;i++){
     const x=(i-21)*6.2, h=19+R()**2*46, z=-165-R()*52, w=6+R()*10;
-    const facade = Mo.M(['#52565b','#676060','#525956','#485257'][i%4]);
+    const facade = Mo.M(['#41454a','#4d4846','#40464a','#393f45'][i%4],{emissiveMap:T.windowsTex(),emissive:'#ffffff',emissiveIntensity:1.5});
     far.add(Mo.mk(block,facade,x,h/2-9,z,{s:[w,h,12],cast:false}));
     far.add(Mo.mk(block,facade,x,h-7,z,{s:[w*.6,4,7],cast:false}));
     if(i%3===0)far.add(Mo.mk(block,facade,x,h-3,z,{s:[.36,13,.36],cast:false}));
   }
   Mo.bakeStatic(far);
-  const clouds = new THREE.Group(); scene.add(clouds);
-  for (let i = 0; i < 12; i++) {
-    const c = Mo.makeCloud(R); c.position.set((R() - 0.5) * 320, 38 + R() * 26, -150 - R() * 140);
-    c.scale.set(3.3,.45,1.5); clouds.add(c);
-  }
-  Mo.bakeStatic(clouds);
-  for (const m of clouds.children) m.receiveShadow = false;
   far.traverse(o => o.layers.set(SCENERY_LAYER));
-  clouds.traverse(o => o.layers.set(SCENERY_LAYER));
-  let cloudT = 0;
 
   // --- chunks ---
   const chunks = [];
@@ -460,7 +452,6 @@ export function makeWorld(scene) {
       }
     }
     waterN.offset.x += dt * 0.012; waterN.offset.y += dt * 0.02;
-    cloudT += dt; clouds.position.x = Math.sin(cloudT * 0.02) * 40;
   }
 
   // one dressed sample of every zone, for shader warm-up
@@ -479,5 +470,13 @@ export function makeWorld(scene) {
     return g;
   }
 
-  return { update, warmupGroup, ocean, setDetail };
+  // Hide everything lying flat on the ground, for drawing the reflection that shows through it.
+  function setGround(on) {
+    for (const ch of chunks) {
+      ch.road.visible = ch.gl.visible = ch.gr.visible = on;
+      for (const m of ch.baked.children) if (m.material.name === 'Pavement' || m.material === shortcutMat) m.visible = on;
+    }
+    ocean.visible = on;
+  }
+  return { update, warmupGroup, ocean, setDetail, setGround };
 }

@@ -33,6 +33,17 @@ on the left in the orchard and the last on the right at the airfield. Watch the 
 for green lanes and blue tunnel sections. Tunnels interrupt helicopter tracking.
 Ground crews can still follow you inside.
 
+**Starting a chase.** You begin with nobody after you. Gas alone tops out under the 130 km/h limit;
+nitro doesn't. Pass a parked repo van over the limit, get flashed by a speed camera (it pays bounty
+for the photo, then sends a van), ram a van, or crash in front of one, and it's on. From Heat 2 the
+crew recognise the kart and need no excuse. After an escape you cruise again until the next offence.
+
+**Side streets.** Each zone has one: Cannery Alley, the Boardwalk, Barn Track, Quarry Cut and Hangar
+Row. A slip lane opens 40 m before the turn; steer into it and the street peels away behind the
+buildings for 216 m. Units close behind follow nose to tail. The rest miss the turn, lose sight of
+you and race round to block the far end. A hideout off one side halfway along loses them if nobody
+followed. Dither at the split and you hit the crash barrels. Amber on the radar.
+
 **The chase loop.** A pursuit builds a **bounty** (chase time, takedowns, roadblocks cleared,
 near misses). Get out of every cop's sight for a few seconds and the **Evade** meter fills; then
 **cool down** (a hedge-arch hideout finishes it instantly, a patrol van that spots you restarts
@@ -45,9 +56,11 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 
 | File | Role |
 |---|---|
-| `route.js` | Centre line, banking, tunnel spans and bypass widths for the 1,200 m loop. |
+| `route.js` | Centre line, banking, tunnels, bypasses and side streets for the 2,400 m loop. |
+| `gfx/streets.js` | The five side streets: pavement, crash barrels, exit signs and scenery. |
+| `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
-| `core.js` | Game state and rules. No DOM. |
+| `core.js` | Game state and rules, including what starts a chase. No DOM. |
 | `squad.js` | The repo crew's brain: tactics, slots around the kart, attacks, and each unit's line through traffic. |
 | `vehicles.js` | Sizes, weights and speeds of every vehicle, and the lane centres. |
 | `game.js` | Loop, input, DOM HUD. |
@@ -150,7 +163,7 @@ Rebuild Docklands with `blender -b --factory-startup -P tools/build_district.py`
 The game batches its vertex-painted meshes per 24 m section. Each road tile spans
 12.5 by 24 m at 64 pixels per metre (42 on phones). The red and green channels of a shared texture
 drive asphalt bump and roughness. Lane dividers sit halfway between traffic lanes.
-The roadside cottages, leafy and blossom trees, orchard fruit trees, pines, palms and clouds are
+The roadside cottages, leafy and blossom trees, orchard fruit trees, pines and palms are
 also built in Blender by script ([tools/build_scenery.py](tools/build_scenery.py)). Cottages have a
 fieldstone plinth, timber framing, layered shingle rows, arched doors, shuttered windows with
 flower boxes, chimneys, porches, lanterns and stepping-stone paths. Canopies, bushes and clouds
@@ -175,7 +188,13 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
   view (one patched vertex chunk, so shadows and AO stay consistent)
 - Fresnel rim light on fur for a soft, felt-toy look
 - Post: bloom on lights and emissives, speed zoom-blur with slight chromatic fringe,
-  late-2000s warm/green color grade, vignette, film grain
+  golden-brown, high-contrast late-2000s grade, vignette, film grain
+- Wet asphalt: a puddle map darkens and polishes every road surface so the sky shines in it, and
+  tail lights, sirens, nitro and street lamps smear down it toward the camera
+- True road reflections on fast GPUs: the scene is drawn a second time upside down through the same
+  road-bending vertex shader, so it lines up on hills and bends. Slow GPUs and phones skip it
+- Torn overcast with sunlit edges, lit windows on the skyline, and showers that come and go every
+  minute or so and leave the road shining
 - Particles: tire dust, windblown leaves (Docklands) / autumn leaves (orchard), coin sparkles,
   breaker and wreck debris with bounce physics
 
@@ -218,12 +237,10 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
   radar, touch pedals, busted / escaped screens
 
 ## Deliberately not built yet
-- A true open island to roam freely (this is one endless road through the zones), so no side
-  streets or independent routes beyond the three merging bypasses
+- A true open island to roam freely: this is one loop with three bypasses and five side streets
 - The 15-rival Blacklist and boss races
 - Kart customization, garages, house upgrades
 - Pre-rendered villain-intro cutscenes
-- Weather (rain-slick roads)
 
 ## Naming note
 The design brief that inspired this referenced Animal Crossing characters/terms by name

@@ -968,14 +968,6 @@ export function makePlane(R) {
   return g;
 }
 
-export function makeCloud(R) {
-  if (SCN.Cloud_1) return scnInstance(pick(R, ['Cloud_1', 'Cloud_2', 'Cloud_3']), 1.2 + R() * 0.7);
-  const g = new THREE.Group(); const m = M('#ffffff', { roughness: 1, emissive: '#ffe9cc', emissiveIntensity: 0.35, fog: false });
-  const n = 5 + Math.floor(R() * 4);
-  for (let i = 0; i < n; i++) g.add(mk(noisyIco(1, 2, 0.12, i), m, (i - n / 2) * 2.2 + R(), R() * 1.4, R() * 2, { s: 2.2 + R() * 1.8, cast: false }));
-  g.traverse((o) => { if (o.isMesh) o.receiveShadow = false; });
-  return g;
-}
 // Distant hills: sunlit grassy crowns, darker woods in patches, and clumps of round trees on the woods.
 const HILL_TREE = ['#2f6b34', '#3a7a3a', '#2a5f30', '#4a8a3c'];
 export function makeHill(R, color) {

@@ -333,7 +333,7 @@ export function brickTex() {
   const S = 256, [c, x] = cv(S, S), R = rng(41);
   x.fillStyle = '#5a5048'; x.fillRect(0, 0, S, S);
   for (let row = 0; row < 16; row++) for (let i = -1; i < 8; i++) {
-    x.fillStyle = tone('#8a4c3a', 0.7 + R() * 0.55); x.fillRect(i * 32 + (row % 2) * 16 + 1, row * 16 + 1, 30, 14);
+    x.fillStyle = tone('#a5604a', 0.75 + R() * 0.55); x.fillRect(i * 32 + (row % 2) * 16 + 1, row * 16 + 1, 30, 14);
   }
   blobs(x, S, S, R, '#4a3a32', 22, 20, 70, 0.6, 1.1, 0.4);
   return done(c);
@@ -356,3 +356,59 @@ export function limitSign(text) {
   x.fillStyle = '#17191c'; x.font = '900 104px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 134);
   return done(c);
 }
+
+// ---- weather ----
+// Tiling value noise in several octaves, as an array of 0..1 values.
+function fractal(S, seed, first, octaves) {
+  const out = new Float32Array(S * S), R = rng(seed);
+  let amp = 1, total = 0;
+  for (let o = 0, f = first; o < octaves; o++, f *= 2, amp *= 0.52) {
+    const grid = Array.from({ length: f * f }, () => R());
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = x / S * f, v = y / S * f, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b);
+      const g = (m, n) => grid[(n % f) * f + (m % f)];
+      out[y * S + x] += amp * ((g(i, j) * (1 - p) + g(i + 1, j) * p) * (1 - q) + (g(i, j + 1) * (1 - p) + g(i + 1, j + 1) * p) * q);
+    }
+    total += amp;
+  }
+  let lo = 9, hi = -9;
+  for (let i = 0; i < out.length; i++) { out[i] /= total; lo = Math.min(lo, out[i]); hi = Math.max(hi, out[i]); }
+  return out.map((v) => (v - lo) / (hi - lo));
+}
+function greyTex(values, S) {
+  const [c, x] = cv(S, S), img = x.createImageData(S, S);
+  for (let i = 0; i < values.length; i++) { const v = values[i] * 255; img.data.set([v, v, v, 255], i * 4); }
+  x.putImageData(img, 0, 0);
+  return done(c, { srgb: false });
+}
+export const cloudNoise = () => once('clouds', () => greyTex(fractal(256, 311, 4, 6), 256));
+// Where water collects: patches, plus a shallow film in the wheel ruts of every lane.
+export const puddleTex = () => once('puddles', () => {
+  const S = 256, n = fractal(S, 77, 5, 5);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const across = (x / S - 0.5) * HALF * 2, rut = Math.min(...LANES.flatMap((l) => [Math.abs(across - l - 0.6), Math.abs(across - l + 0.6)]));
+    n[y * S + x] = Math.min(1, n[y * S + x] + 0.16 * Math.max(0, 1 - rut / 0.42));
+  }
+  return greyTex(n, S);
+});
+export const streakTex = () => once('streak', () => {
+  const [c, x] = cv(64, 128), img = x.createImageData(64, 128), R = rng(5);
+  const ripple = Array.from({ length: 128 }, () => 0.78 + R() * 0.44);
+  for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) {
+    const u = Math.abs(i / 63 - 0.5) * 2, v = Math.abs(j / 127 - 0.5) * 2, a = Math.pow(Math.max(0, 1 - u), 2.2) * Math.pow(Math.max(0, 1 - v), 1.4) * ripple[j] * 255;
+    img.data.set([a, a, a, 255], (j * 64 + i) * 4);
+  }
+  x.putImageData(img, 0, 0);
+  const t = done(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+});
+// Office windows for the far skyline, about a third of them lit.
+export const windowsTex = () => once('windows', () => {
+  const [c, x] = cv(128, 256), R = rng(19);
+  x.fillStyle = '#000'; x.fillRect(0, 0, 128, 256);
+  for (let j = 0; j < 26; j++) for (let i = 0; i < 11; i++) if (R() < 0.36) {
+    x.fillStyle = ['#ffcf85', '#ffe3b0', '#ffb765', '#cfe0ff'][Math.floor(R() * R() * 4)]; x.globalAlpha = 0.45 + R() * 0.55;
+    x.fillRect(5 + i * 11, 6 + j * 9.6, 6.5, 5);
+  }
+  x.globalAlpha = 1;
+  return done(c);
+});

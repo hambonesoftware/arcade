@@ -12,10 +12,11 @@ import * as T from './gfx/textures.js';
 import * as Mo from './gfx/models.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
 import { makeFx } from './gfx/fx.js';
+import { makeWeather, cloudDome, reflection, useReflection } from './gfx/weather.js';
 import { BANK, roadProfile, centre, tunnelDepth, tunnelAt, routeLine, routeSlope } from './route.js';
 import { zoneAt } from './core.js';
 
-const FOG = { plaza: '#e3c8a3', beach: '#e2e3cf', orchard: '#eed7a8', cliff: '#d8dad2', airport: '#e5e0d0' };
+const FOG = { plaza: '#b79a74', beach: '#b9ad8e', orchard: '#bd9f70', cliff: '#a9a696', airport: '#b3a98f' };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const clampX = (x) => Math.max(-8, Math.min(8, x));      // the road only banks this far out
 
@@ -47,11 +48,14 @@ export function makeRenderer(canvas) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 1500);
   camera.layers.enable(SCENERY_LAYER);
-  scene.fog = new THREE.Fog(FOG.plaza, 38, 264);
+  scene.fog = new THREE.Fog(FOG.plaza, 46, 300);
 
   // --- sky + image-based lighting ---
   const sky = new Sky(); sky.scale.setScalar(5000); sky.userData.noAO = true; scene.add(sky);
   const envScene = new THREE.Scene(); const envSky = new Sky(); envSky.scale.setScalar(5000); envScene.add(envSky);
+  // the overcast, in the sky and in what paint and puddles reflect
+  const clouds = cloudDome(), envClouds = cloudDome();
+  scene.add(clouds.mesh); envScene.add(envClouds.mesh);
   // Reflection-only ground and roadside silhouettes break up the continuous sky
   // on clearcoat and chrome. Captured with the existing sky, never in the chase pass.
   const box = new THREE.BoxGeometry();
@@ -76,8 +80,9 @@ export function makeRenderer(canvas) {
     for (const s of [sky, envSky]) {
       const u = s.material.uniforms;
       u.turbidity.value = 2.6 + heatT * 5; u.rayleigh.value = 0.9 + heatT * 1.8;
-      u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.85; u.sunPosition.value.copy(sunDir);
+      u.mieCoefficient.value = 0.0028; u.mieDirectionalG.value = 0.8; u.sunPosition.value.copy(sunDir);
     }
+    for (const c of [clouds, envClouds]) { c.uniforms.uSun.value.copy(sunDir); c.uniforms.uHeat.value = heatT; }
     if (Math.abs(elev - envEl) > 0.015) {
       envEl = elev;
       const old = envRT; envRT = pmrem.fromScene(envScene, 0, 0.1, 10000);
@@ -106,7 +111,11 @@ export function makeRenderer(canvas) {
   const sirens = [new THREE.PointLight('#ff3b2f', 0, 10, 2), new THREE.PointLight('#3a6bff', 0, 10, 2)];
   for (const l of sirens) scene.add(l);
 
-  const world = makeWorld(scene);
+  // True reflections need a second drawing of the scene, so only real GPUs get them. Whether an
+  // 'auto' machine is one is only known after the benchmark; until then it draws them too.
+  const canReflect = canFloat && quality !== 'low' && quality !== 'phone';
+  useReflection(canReflect);
+  const world = makeWorld(scene), weather = makeWeather(scene);
   const fx = makeFx(scene);
 
   // --- player ---
@@ -115,6 +124,8 @@ export function makeRenderer(canvas) {
   const fox = Mo.makeFox();
   const rig = new THREE.Group(); rig.add(kart, fox); player.add(rig, Mo.blobShadow(1.82, 3.5));
   const playerPaint = kart.userData.body;
+  // Deep metallic candy: most of what you see in it is the sky going by.
+  if (playerPaint) { playerPaint.color.setRGB(0.78, 0.012, 0.016); playerPaint.metalness = 0.38; playerPaint.roughness = 0.3; playerPaint.clearcoatRoughness = 0.03; playerPaint.envMapIntensity = 1.5; }
   // The Blender wheel origins sit one rolling radius above the road.
   for (const wheel of kart.userData.wheels) wheel.userData.radius = wheel.position.y || .3;
 
@@ -200,13 +211,14 @@ export function makeRenderer(canvas) {
     const fog=scene.fog, background=scene.background, shadows=renderer.shadowMap.autoUpdate;
     rearFog.color.copy(fog.color);
     scene.fog=rearFog;scene.background=rearFog.color;
-    player.visible=sky.visible=false;
+    player.visible=sky.visible=clouds.mesh.visible=false;
+    const reflecting=reflection.uMirrorOn.value;reflection.uMirrorOn.value=0;
     renderer.shadowMap.autoUpdate=false;
     renderer.setRenderTarget(mirror);
     renderer.render(scene,rear);
     renderer.setRenderTarget(null);
     renderer.shadowMap.autoUpdate=shadows;
-    player.visible=sky.visible=true;
+    player.visible=sky.visible=clouds.mesh.visible=true;reflection.uMirrorOn.value=reflecting;
     scene.fog=fog;scene.background=background;
   }
   // Tell the final pass where the mirror's frame is on screen.
@@ -214,9 +226,28 @@ export function makeRenderer(canvas) {
     const rect=mirrorFrame.getBoundingClientRect();
     grade.uniforms.mirrorBox.value.set(rect.left/W,1-rect.bottom/H,rect.width/W,rect.height/H);
   }
+  const upside = canReflect ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 }) : null;
+  reflection.tMirror.value = upside?.texture || null;
+  // Draw the scene standing on its head below the road. Turning the whole scene over also turns
+  // the sun over with it, so the light falls the right way.
+  function renderReflection() {
+    if (!upside || tier === 'lite') { reflection.uMirrorOn.value = 0; return; }
+    const hidden = [], shadows = renderer.shadowMap.autoUpdate;
+    for (const o of scene.children) if (o.visible && o.userData.noAO && !o.userData.sky && o !== sky) { o.visible = false; hidden.push(o); }
+    world.setGround(false); camera.layers.disable(SCENERY_LAYER);
+    reflection.uMirrorOn.value = 0; renderer.shadowMap.autoUpdate = false;
+    scene.scale.y = -1;
+    renderer.setRenderTarget(upside); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    scene.scale.y = 1; scene.updateMatrixWorld(true);
+    renderer.shadowMap.autoUpdate = shadows; reflection.uMirrorOn.value = 1;
+    camera.layers.enable(SCENERY_LAYER); world.setGround(true);
+    for (const o of hidden) o.visible = true;
+  }
   function resize(w, h) {
     W = w; H = h;
     reframe();
+    upside?.setSize(Math.max(1, Math.round(w * 0.5)), Math.max(1, Math.round(h * 0.5)));
+    reflection.uInvRes.value.set(1 / (w * pixelRatio), 1 / (h * pixelRatio));
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(pixelRatio);
@@ -250,7 +281,7 @@ export function makeRenderer(canvas) {
   function bench() {
     benched = true;
     const gl = renderer.getContext(), px = new Uint8Array(4);
-    const frame = () => { composer.render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    const frame = () => { renderReflection(); composer.render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
     frame(); frame();
     const t0 = performance.now();
     for (let i = 0; i < 4; i++) frame();
@@ -299,7 +330,7 @@ export function makeRenderer(canvas) {
   let t = 0, envHeat = -1, frameNo = 0;
   // camera feel: FOV punch on nitro, a jolt off barriers, a swing to the outside in a drift
   // which way the road under the kart points, and the camera easing round after it
-  let heading = 0, headCam = 0, lastU = 0, lastRoute = 0;
+  let street = 0, heading = 0, headCam = 0, lastU = 0, lastRoute = 0;
   let fovBase = 56, kick = 0, jolt = 0, prevNitro = false, driftDir = 0;
   function render(state, dt, mode, looking=false, watching=false) {
     adapt();
@@ -323,7 +354,9 @@ export function makeRenderer(canvas) {
     sun.position.copy(sun.target.position).addScaledVector(sunDir, 60);
     sun.color.set('#ffe4bf').lerp(tmpC.set('#ff9156'), heatT);
     sun.intensity = (3.1 - heatT * 0.7)*(1-.8*covered);
-    hemi.intensity=1.62+.45*covered;
+    // a little more fill between the walls of a side street
+    street += ((state.route ? Math.min(1, Math.abs(state.x) / 20) : 0) - street) * (1 - Math.exp(-4 * dt));
+    hemi.intensity=1.62+.45*covered+1.15*street;
     fogCol.lerp(tmpC.set(FOG[zone.id]).lerp(new THREE.Color('#e9946c'), heatT * 0.6), Math.min(1, dt * 1.2));
     scene.fog.color.copy(fogCol);
     hemi.color.set('#c3dcff').lerp(tmpC.set('#ffb58a'), heatT * 0.6);
@@ -498,6 +531,8 @@ export function makeRenderer(canvas) {
     if (skid > 0.35 && state.speed > 10 && Math.random() < dt * 40 * skid)
       for (const [cx, cz] of contacts) fx.smoke(cx, 0.22, cz + 0.2, 0.04, state.speed * 0.15);
 
+    weather.update(dt, state, camera, covered);
+    clouds.uniforms.uTime.value = t; clouds.uniforms.uStorm.value = weather.rain * 0.9;
     updateTrack(scene,profile);
     grade.uniforms.uBlur.value = reduce ? 0 : speedT * .085 + state.boost * .045 + kick * .03;
     grade.uniforms.uLines.value = reduce ? 0 : clamp01((state.speed - 28) / 18) * .55 + state.boost * .55;
@@ -514,15 +549,15 @@ export function makeRenderer(canvas) {
     if(looking){
       const fog=scene.fog;
       scene.fog=rearFog;
-      composer.render(dt);
+      renderReflection();composer.render(dt);
       scene.fog=fog;
     }else{
       if(!benched)bench();
-      composer.render(dt);
+      renderReflection();composer.render(dt);
     }
   }
 
   window.__rr = { renderer, scene, camera, gtao, composer, quality, canFloat,
-    get tier() { return tier; }, get benchMs() { return benchMs; }, get ratio() { return pixelRatio; } };
-  return { resize, reframe, render };
+    get tier() { return tier; }, get benchMs() { return benchMs; }, get ratio() { return pixelRatio; }, weather };
+  return { resize, reframe, render, get rain() { return weather.rain; } };
 }

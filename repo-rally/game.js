@@ -204,7 +204,7 @@ function loop(now){
  flashT=Math.max(0,flashT-dt*2);
  $('flash').style.opacity=flashT*.35;
  const tail=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&!o.apart&&o.role!=='parked'&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
- $('gear').textContent=sound.frame(state,mode,slow>0,real);
+ $('gear').textContent=sound.frame(state,mode,slow>0,real,renderer.rain);
  const label=tail?(tail.flies?'Copter':tail.kind==='truck'?'Truck':tail.kind==='bruiser'?'Bruiser':'Van')+' · '+Math.ceil(-tail.z)+' m':state.mode==='cooldown'?'Cooling down':state.mode==='patrol'?'Clear':'Out of sight';
  $('gap').textContent=label;
  $('gap').classList.toggle('close',!!tail&&-tail.z<tail.l+3);

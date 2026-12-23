@@ -63,6 +63,7 @@ export function installSound(button){
   const intake=gain(0,world),intakeTone=filter('bandpass',700,1.1,intake);hiss.connect(intakeTone);
   const turbo=gain(0,world),whistle=osc('sine',2400,turbo);
   const wind=gain(0,world),windTone=filter('lowpass',400,.5,wind);hiss.connect(windTone);
+  const shower=gain(0,world);hiss.connect(filter('highpass',2600,.4,shower));
   const screech=gain(0,world),screechTone=filter('bandpass',1700,7,screech);hiss.connect(screechTone);
 
   // Two sirens for the nearest cops. A slow sine sweeps the pitch, so it stays smooth at any frame rate.
@@ -75,7 +76,7 @@ export function installSound(button){
   hiss.connect(rotorTone);osc('sawtooth',11.5,gain(.5,chop.gain));
 
   v={master:master.gain,duck:duck.gain,echo:echo.gain,world,engine:engine.gain,tone:tone.frequency,crank:crank.frequency,crank2:crank2.frequency,
-   intake:intake.gain,intakeTone:intakeTone.frequency,turbo:turbo.gain,whistle:whistle.frequency,wind:wind.gain,windTone:windTone.frequency,
+   intake:intake.gain,intakeTone:intakeTone.frequency,turbo:turbo.gain,whistle:whistle.frequency,wind:wind.gain,windTone:windTone.frequency,shower:shower.gain,
    screech:screech.gain,screechTone:screechTone.frequency,sirens,rotor:rotor.gain,rotorPan:rotorSide.pan};
   loadFiles(tunes).catch(()=>{});            // no files (offline, blocked): the synth voices still play
  }
@@ -142,7 +143,7 @@ export function installSound(button){
  }
 
  let wasBoost=false;
- function frame(s,mode,slow,dt){
+ function frame(s,mode,slow,dt,rain=0){
   const change=shiftGears(box,s.speed,dt,s.nitroOn);
   if(!on||!ctx||document.hidden)return box.gear;
   const t=ctx.currentTime,set=(p,x,k=.05)=>p?.setTargetAtTime(x,t,k);
@@ -158,6 +159,7 @@ export function installSound(button){
   if(s.nitroOn&&!wasBoost&&s.boost<.3)hit('nitro',.75);
   wasBoost=s.nitroOn;
   set(v.windTone,300+s.speed*32);set(v.wind,live*(s.speed/45)**2*.2);
+  set(v.shower,rain*(tunnelAt(s.distance)?.012:.05),.4);
   const slip=s.speed>12?Math.max(s.slide,Math.abs(s.fish)):0;
   set(v.screech,live*(slip*.42+(s.scrape?.26:0)));set(v.screechTone,1500+slip*500+Math.sin(t*23)*120);
   set(v.echo,tunnelAt(s.distance)?.55:0,.15);
