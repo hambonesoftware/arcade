@@ -18,11 +18,49 @@ export function tone(h, f, a = 1) {
   return `rgba(${c(r)},${c(g)},${c(b)},${a})`;
 }
 function done(c, { srgb = true } = {}) {
+  // Keep the original canvas coordinates for lane markings, but upload the
+  // larger road maps at half resolution on memory-constrained devices.
+  if (TEX.compact && c.height > 1024) {
+    const [small,x]=cv(c.width/2,c.height/2);
+    x.drawImage(c,0,0,small.width,small.height);
+    c=small;
+  }
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = TEX.aniso;
   return t;
+}
+
+// Three's CubeUV atlas for a 64px cube. Approximate a blurred horizon
+// analytically so mobile can sample reflections without rendering six sky
+// views and filtering a floating-point environment on the first frame.
+export function mobileEnvironment() {
+  const width=3*16*7, height=4*64;
+  const data=new Uint8Array(width*height*4);
+  for(let mip=6;mip>=-2;mip--){
+    const size=2**Math.max(4,mip), blur=(6-mip)/8;
+    for(let face=0;face<6;face++){
+      const x0=(face%3)*size+Math.max(0,4-mip)*48;
+      const y0=height-4*size+(face>=3?size:0);
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        const u=(2*x+1-size)/(size-2),v=(2*y+1-size)/(size-2);
+        const up=(face===1?1:face===4?-1:v)/Math.sqrt(1+u*u+v*v);
+        const sky=.5+.5*Math.tanh((up-.06)/(.032+blur*.62));
+        const light=(1-blur)*Math.exp(-(((up-.2)/(.12+blur*.4))**2));
+        const i=4*((y0+y)*width+x0+x);
+        data[i]=25+89*sky+131*light;
+        data[i+1]=23+123*sky+90*light;
+        data[i+2]=21+165*sky+36*light;
+        data[i+3]=255;
+      }
+    }
+  }
+  const map=new THREE.DataTexture(data,width,height);
+  map.mapping=THREE.CubeUVReflectionMapping;
+  map.magFilter=map.minFilter=THREE.LinearFilter;
+  map.needsUpdate=true;
+  return map;
 }
 // Draw at wrapped offsets so a tile repeats without seams.
 function wrap(x, w, h, px, py, r, fn) {
@@ -266,9 +304,15 @@ export function leafShape(len = 1, wid = 0.45) {
   return s;
 }
 // UVs follow the outside line as the lane opens up and narrows again.
-export function bypassTex(stone) {
+export function bypassTex(stone,passing=false) {
   const [c,x]=cv(208,H);
   x.drawImage(stone,100,0,208,H,0,0,208,H);
+  if(passing){
+    x.fillStyle='#f4dd99'; x.fillRect(181,0,8,H);
+    x.fillStyle='#fffbe4';
+    for(let y=0;y<H;y+=H/4)x.fillRect(8,y,7,H/9);
+    return done(c);
+  }
   x.fillStyle='#12664e60'; x.fillRect(0,0,208,H);
   x.fillStyle='#55edb4'; x.fillRect(178,0,8,H);
   x.strokeStyle='#bcffdf'; x.lineWidth=13;

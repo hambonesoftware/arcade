@@ -5,13 +5,23 @@ chased down an island road by a raccoon tycoon's repo crew while trying to pay o
 
 ![Pursuit](screenshots/pursuit.png)
 
-**Controls.** Gas is always on. ← → / A·D steer (or drag on touch), ↓ / S brakes, ↑ / W / Shift
+**Controls.** Gas is automatic. Hold X to coast. ← → / A·D steer (or drag on touch), ↓ / S brakes, ↑ / W / Shift
 fires nitro, **Space** is the handbrake for drifting, and holding **C** or the rearview mirror looks
 back. On phones, BRAKE and NITRO pedals sit at the bottom of the screen; brake while steering hard
 to drift. Sound starts with your first key press or tap; the **Sound** button or **M** turns it off,
 and the choice is remembered.
 
-**Handling.** You drive the bends yourself. A bend carries the kart toward the outside barrier in
+**Handling.** Steering turns the nose first, then the tyres pull the car onto the new line.
+Countersteer to catch a slide. The Assist button reduces outward pull in corners and helps the
+car respond faster. It starts on for touch devices. Brake earlier during showers and while
+the pavement dries, especially after leaving a tunnel.
+
+**Passing lanes.** Watch the radar for wider pavement at the docks, coast, orchard and airfield.
+At the docks, take the left lane under Dock 07 to break helicopter sight or head right for
+the green nitro bypass. Ground crews can follow under the roof. Merge before the amber posts
+close in.
+
+**Cornering.** A bend carries the kart toward the outside barrier in
 proportion to speed squared, so the tightest bend needs about 70% steering at top speed and more
 than full lock on nitro. Hit the barrier hard and you lose speed and take damage; lean on it and
 you grind. A drift (Space, or brake while steering hard above about 70 km/h) cancels most of the
@@ -70,10 +80,11 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 
 | File | Role |
 |---|---|
-| `route.js` | Centre line, banking, tunnels, bypasses and side streets for the 2,400 m loop. |
+| `route.js` | Centre line, banking, cover, passing lanes, bypasses and side streets for the 2,400 m loop. |
 | `gfx/streets.js` | The five side streets: pavement, crash barrels, exit signs and scenery. |
 | `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
+| `handling.js` | Steering, slip, traction, pedal response and body motion. |
 | `core.js` | Game state and rules, including what starts a chase. No DOM. |
 | `pressure.js` | The payment clock, strikes, how fast you get Busted, and how frightening it should feel. |
 | `squad.js` | The repo crew's brain: tactics, slots around the kart, attacks, and each unit's line through traffic. |
