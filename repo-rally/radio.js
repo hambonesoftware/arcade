@@ -37,8 +37,22 @@ const LINES={
  hideFail:[1,.7,[[UNIT,'I can see your tail in that hedge.']]],
  patrol:[1,.8,[[DISPATCH,'A patrol car is checking {place}.'],[UNIT,'Taking a slow look around {place}.']]],
  escaped:[3,1,[[DISPATCH,'Call it off. They are gone.'],[BOSS,'Enjoy the evening. Interest never sleeps.']]],
- busted:[3,1,[[UNIT,'Got them! Hook it up!'],[BOSS,'There we are. That was not so hard, hm?']]],
+ busted:[8,1,[[UNIT,'Got them! Hook it up!'],[BOSS,'There we are. That was not so hard, hm?']]],
 };
+// The payment, and the last few seconds before they have you. Each step of the countdown outranks
+// the one before, so it always cuts in.
+Object.assign(LINES,{
+ overdue:[4,1,[[BOSS,'Dear me, you missed a payment. I have added a little interest.'],[BOSS,'Time is up, hm? Send everyone round to collect.']]],
+ due60:[3,1,[[BOSS,'One minute until your payment. No pressure, hm?'],[DISPATCH,'Account in {place} is due in one minute.']]],
+ due30:[3,1,[[BOSS,'Thirty seconds. I do hope you are not driving in circles.'],[BOSS,'Half a minute. I have the interest form ready.']]],
+ dueReady:[3,1,[[DISPATCH,'They are carrying enough to pay. Do not let them get away!'],[UNIT,'They have got the money on them. Stay close!']]],
+ paid:[4,1,[[BOSS,'Payment received. The next one is on its way, hm?'],[BOSS,'On time. How unusual. Here is another bill.']]],
+ count3:[4,1,[[UNIT,'Three! Hold them there!'],[UNIT,'Three! Keep it tight!']]],
+ count2:[5,1,[[UNIT,'Two! Do not let go!'],[UNIT,'Two! Nearly there!']]],
+ count1:[6,1,[[UNIT,'One! We have them!'],[UNIT,'One! Get the hook ready!']]],
+ closeCall:[7,1,[[UNIT,'They slipped out! How did they slip out?'],[UNIT,'I had them! I had them right there!']]],
+ impounded:[8,1,[[BOSS,'Third time. That kart belongs to me now, hm?'],[DISPATCH,'Three strikes. Tow it to the impound lot.']]],
+});
 export const RADIO_KINDS=Object.keys(LINES);
 const GAP=3.6;                       // quiet time after a line, unless something more urgent happens
 export function makeRadio(random=Math.random){

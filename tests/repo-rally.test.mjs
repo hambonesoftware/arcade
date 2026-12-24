@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {newRun,advance,row,spawnBreaker,spawnRoadblock,spawnPursuer,startChase,zoneAt,SPEED_LIMIT,TOP,NITRO_TOP,BLOWN_TOP,WALL_HIT} from '../repo-rally/core.js';
+import {nextRun,newRun,advance,row,spawnBreaker,spawnRoadblock,spawnPursuer,startChase,zoneAt,SPEED_LIMIT,TOP,NITRO_TOP,BLOWN_TOP,WALL_HIT} from '../repo-rally/core.js';
+import {DUE,STRIKES,interestOn,grip,squeeze,dread,makeHeart} from '../repo-rally/pressure.js';
 import {planLine} from '../repo-rally/squad.js';
 import {LANES,KART} from '../repo-rally/vehicles.js';
 import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,curvature,LAP,LIMIT,STREETS,STREET_LIMIT,GORE,streetAt,routeLine,roadBounds} from '../repo-rally/route.js';
@@ -426,4 +427,85 @@ test('slamming a barrier costs speed and kills the drift without paying it',()=>
  assert.ok(s.drift===0&&!ev.some(e=>e.kind==='drift'),'no drift bonus');
  const graze=quiet();graze.objects=[];graze.distance=300;graze.speed=TOP;graze.x=LIMIT-.1;graze.vx=1;
  assert.ok(!run(graze,10,{steer:.2}).some(e=>e.kind==='wall'),'a light touch just grinds');
+});
+
+// ---------------------------------------------------------------- urgency: the payment and the squeeze
+const crowd=(s,...spots)=>{s.objects=spots.map(([slot,x,z])=>({type:'pursuer',kind:'nephew',w:.77,l:2.03,mass:1.6,top:41,turn:6.6,hp:120,maxHp:120,bounty:300,role:null,slot,act:null,actT:0,windup:0,route:0,u:0,side:1,x,z,vx:0,stun:0,wrecked:false,spin:0,yaw:0,tires:0,speed:s.speed}));return s.objects;};
+
+test('the payment clock runs while you cruise, warns you, then costs interest, Heat and a chase',()=>{
+ const s=free();const debt=s.debt,first=s.due.amount;
+ let ev=run(s,60*10);
+ assert.ok(Math.abs(s.due.left-(DUE.time-10))<.1);
+ assert.equal(s.debt,debt,'cruising no longer pays anything off');
+ s.due.left=61;ev=run(s,60*62);
+ assert.deepEqual(ev.filter(e=>e.kind==='dueSoon').map(e=>e.left),[60,30,10]);
+ const late=ev.find(e=>e.kind==='overdue');
+ assert.equal(late.interest,interestOn(debt));
+ assert.ok(s.debt>debt&&s.missed===1&&s.heat>=2);
+ assert.equal(s.mode,'pursuit','they come to collect');
+ assert.equal(s.due.amount,first,'the same payment is due again');
+});
+
+test('bounty pays only once you escape; paying in time clears a strike and starts a bigger one',()=>{
+ const s=quiet();s.objects=[];s.bounty=1700;s.nitro=.1;s.strikes=1;s.due.left=100;
+ let ev=run(s,1);
+ assert.ok(kinds(ev).includes('dueReady')&&s.nitro>.9,'enough in hand: a full tank to get away with it');
+ assert.equal(s.due.paid,0);
+ ev=run(s,60*20);
+ const paid=ev.find(e=>e.kind==='paid');
+ assert.ok(paid&&paid.cleared&&paid.left>70);
+ assert.equal(s.strikes,0);assert.equal(s.payments,1);
+ assert.equal(s.due.amount,DUE.first+DUE.step);assert.equal(s.due.paid,0,'the extra came off the debt, not the next payment');
+ assert.ok(s.due.left>DUE.time-DUE.faster-20);
+});
+
+test('part of a payment counts towards it, even if you miss the deadline',()=>{
+ const s=quiet();s.objects=[];s.bounty=600;s.due.left=90;run(s,60*20);
+ assert.ok(s.due.paid>=600&&s.due.paid<s.due.amount);
+ const paid=s.due.paid;s.due.left=.01;run(s,2);
+ assert.equal(s.due.paid,paid);
+});
+
+test('a crowd drags you down at full speed, one car alone does not, and Heat makes it worse',()=>{
+ const rate=(heat,...spots)=>{const s=quiet();s.speed=30;s.heat=heat;return grip(s,crowd(s,...spots),Math.floor(heat)).rate;};
+ const left=['left',-1.7,0],right=['right',1.7,0],front=['front',0,4.6];
+ assert.equal(rate(5,left),0);
+ assert.ok(rate(1,left,right)<.05,'gentle to begin with');
+ assert.ok(rate(3,left,right)>rate(1,left,right)*2);
+ assert.ok(rate(3,left,right,front)>rate(3,left,right));
+ for(let h=1;h<=5;h++)assert.ok(1/rate(h,left,right,front)>4,'always time to react');
+});
+
+test('the crew counts down, and breaking out late pays',()=>{
+ const s=quiet();s.heat=4;s.speed=30;const ev=[];
+ const cops=crowd(s,['left',-1.7,0],['right',1.7,0],['front',0,4.6]);
+ while(s.bust<.85&&ev.length<50)squeeze(s,cops,1/60,4,ev);
+ assert.deepEqual(ev.map(e=>[e.kind,e.n]),[['count',3],['count',2],['count',1]]);
+ assert.ok(dread(s,'play')>.9);
+ const had=s.bounty;for(let i=0;i<120;i++)squeeze(s,[],1/60,4,ev);
+ assert.equal(ev.at(-1).kind,'closeCall');assert.equal(s.bounty,had+ev.at(-1).bounty);
+ assert.equal(dread(s,'play'),0);
+ for(let i=0;i<120;i++)squeeze(s,[],1/60,4,ev);
+ assert.equal(ev.filter(e=>e.kind==='closeCall').length,1,'only once');
+});
+
+test('busts are strikes: the clock, debt and most of the Heat carry over, and the third ends the run',()=>{
+ let s=newRun();
+ for(let n=1;n<=STRIKES;n++){
+  s.spawns=false;s.mode='pursuit';s.heat=4;s.due.left=100-n;s.bust=.99;s.speed=2;crowd(s,['left',-1.7,0]);
+  const e=run(s,30).find(e=>e.kind==='busted');
+  assert.equal(e.strikes,n);assert.equal(e.impounded,n===STRIKES);
+  if(n===STRIKES)break;
+  const next=nextRun(s);
+  assert.equal(next.debt,s.debt);assert.equal(next.due.left,s.due.left);assert.equal(next.strikes,n);
+  assert.ok(next.heat>1&&next.heat<s.heat);
+  s=next;
+ }
+ assert.ok(s.impounded);
+});
+
+test('the heart starts slow and hurries as they close in',()=>{
+ const beats=fear=>{const tick=makeHeart();let n=0;for(let i=0;i<60*30;i++)if(tick(1/60,fear).beat)n++;return n*2;};
+ assert.equal(beats(0),0);
+ assert.ok(beats(.2)>85&&beats(.2)<110);assert.ok(beats(1)>135&&beats(1)<160);
 });

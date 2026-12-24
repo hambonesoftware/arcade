@@ -95,6 +95,37 @@ body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{
 #bustedOverlay p{margin:0;font-size:17px}
 #bustedOverlay button{margin-top:10px;font:inherit;font-size:17px;font-weight:900;padding:12px 26px;border:0;border-radius:14px;background:#ffcf4a;color:#2a2410;cursor:pointer}
 
+/* --- the payment clock, strikes, and the crew closing in --- */
+#dueBox{position:absolute;right:18px;top:118px;width:178px;padding:7px 13px 9px;text-align:right}
+#dueLabel{float:left;margin-top:8px;font-weight:900;font-size:11px;letter-spacing:.1em;color:#ffe2a6;text-align:left;line-height:1.15}
+#dueClock{font-weight:900;font-size:26px;line-height:1;color:#fff3cf;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+#dueBar{clear:both;position:relative;height:9px;margin:6px 0 5px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden}
+#dueBar i{position:absolute;inset:0;transform:scaleX(0);transform-origin:left;transition:transform .15s linear}
+#dueHand{background:repeating-linear-gradient(115deg,#ffcf4a 0 5px,#c98a1c 5px 9px)}#duePaid{background:#8fe05a}
+#dueText{font-weight:800;font-size:12px;color:rgba(255,243,207,.85);font-variant-numeric:tabular-nums}
+#strikes{float:left;font-size:12px;letter-spacing:2px;color:rgba(255,255,255,.22)}
+#strikes b,#bustStrikes b{color:#ff5a3c}
+#dueBox.soon{border-color:rgba(255,150,110,.7)}#dueBox.soon #dueClock{color:#ff9a78}
+#dueBox.last{background:linear-gradient(180deg,rgba(140,30,16,.88),rgba(80,12,8,.88));border-color:#ff9a78;animation:pulse .5s ease-in-out infinite alternate}#dueBox.last #dueClock{color:#fff}
+#danger{position:absolute;inset:0;display:none;pointer-events:none;will-change:opacity;background:radial-gradient(ellipse at center,rgba(190,8,0,0) 42%,rgba(190,8,0,.55) 78%,rgba(120,0,0,.92))}
+#count{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 44px);transform:translateX(-50%);font-weight:900;font-size:clamp(54px,9vw,92px);line-height:1;color:#ff5a3c;-webkit-text-stroke:4px rgba(50,4,0,.9);paint-order:stroke fill;animation:slam .22s ease-out}
+@keyframes slam{from{transform:translateX(-50%) scale(1.9);opacity:.2}to{transform:translateX(-50%) scale(1)}}
+#meter.grabbed .bust{color:#ff8a6a}#meter.grabbed .bar.bust{border-color:#ff8a6a;box-shadow:0 0 14px rgba(255,60,30,.8)}
+#bustStrikes{font-size:34px;letter-spacing:8px;color:rgba(255,255,255,.2)}
+#bustNote{max-width:28em;padding:0 18px;color:#ffd9b8}
+#bustedOverlay.out{background:radial-gradient(ellipse at center,rgba(30,6,4,.7),rgba(8,2,2,.94))}
+@media(prefers-reduced-motion:reduce){#count,#dueBox.last{animation:none}}
+@media(max-width:800px),(max-height:500px){
+ #dueBox{right:max(7px,env(safe-area-inset-right));top:calc(max(9px,env(safe-area-inset-top)) + 65px);width:118px;padding:5px 9px 6px;border-radius:12px}
+ #dueLabel{font-size:8px;margin-top:5px}#dueClock{font-size:18px}#dueBar{height:7px;margin:4px 0}#dueText{font-size:10px}#strikes{font-size:9px;letter-spacing:1px}
+}
+@media(max-width:550px) and (orientation:portrait){
+ #dueBox{top:calc(max(9px,env(safe-area-inset-top)) + 66px);width:calc(20vw - 13px);padding:5px 5px 6px;text-align:center}
+ #dueLabel{float:none;display:block;margin:0 0 3px;text-align:center}#dueClock{display:block}#strikes{float:none;display:block;margin-bottom:2px}#dueText{font-size:9px;line-height:1.2}
+}
+@media(pointer:coarse){#count{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 134px)}}
+@media(pointer:coarse) and (orientation:landscape){#count{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 30px)}}
+
 #gear{position:absolute;right:calc(22px + 170px);bottom:26px;min-width:34px;padding:3px 0 4px;text-align:center;border-radius:10px;background:rgba(20,28,16,.7);border:2px solid rgba(255,248,220,.35);font-weight:900;font-size:22px;line-height:1;color:#ffcf4a}
 #radio{position:absolute;left:max(18px,env(safe-area-inset-left));top:112px;max-width:min(330px,34vw);padding:8px 13px 9px;border-radius:12px;background:rgba(16,22,26,.78);border-left:4px solid #6fd0ff;font-size:14px;line-height:1.3;font-weight:700;color:#eaf6ff;opacity:0;transform:translateX(-12px);transition:opacity .18s,transform .18s}
 #radio.show{opacity:1;transform:none}
@@ -145,6 +176,7 @@ body.looking #controls{display:none}
 </script></head>
 <body>
 <canvas id="world" aria-label="Repo Rally"></canvas>
+<div id="danger"></div>
 <div id="hud">
  <button type="button" id="mirror" aria-label="Hold to look back" title="Hold to look back"><span id="gap"></span></button>
  <div id="heatBox" class="chip">
@@ -160,6 +192,7 @@ body.looking #controls{display:none}
   <div><div id="heatLabel">DEBT HEAT</div><div id="heatName">Clear</div><div id="heatStars"></div></div>
  </div>
  <div id="debtBox" class="chip"><div id="coin">🍃</div><div><div id="debtLabel">DEBT OWED</div><div id="debtAmount">9,000</div><div id="bountyRow">BOUNTY <b id="bountyAmount">0</b></div></div></div>
+ <div id="dueBox" class="chip"><span id="dueLabel">PAYMENT DUE</span><span id="dueClock">3:00</span><div id="dueBar"><i id="dueHand"></i><i id="duePaid"></i></div><span id="strikes" aria-label="Strikes"></span><span id="dueText"></span></div>
  <svg id="gauge" viewBox="0 0 170 118" aria-hidden="true">
   <path d="M15 105 A70 70 0 1 1 155 105" fill="none" stroke="rgba(20,28,16,.6)" stroke-width="16" stroke-linecap="round"/>
   <path id="gaugeArc" d="M15 105 A70 70 0 1 1 155 105" fill="none" stroke="#ffcf4a" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
@@ -176,10 +209,11 @@ body.looking #controls{display:none}
  <canvas id="radar" width="160" height="160" aria-hidden="true"></canvas>
  <button type="button" class="pedal" id="brakeBtn" aria-label="Brake">BRAKE</button>
  <button type="button" class="pedal" id="nitroBtn" aria-label="Nitro">NITRO</button>
+ <div id="count" aria-hidden="true"></div>
  <div id="banner"><b></b><small></small></div>
  <div id="toast"></div>
  <div id="winOverlay">DEBT PAID OFF!<small>The island is yours. For now.</small></div>
- <div id="bustedOverlay" role="dialog" aria-label="Busted"><h2>BUSTED!</h2><p>Impound fee <b id="bustFine">0</b> added to your debt</p><p>Bounty lost: <b id="bustLost">0</b></p><button type="button">Back on the road</button></div>
+ <div id="bustedOverlay" role="dialog" aria-label="Busted"><h2>BUSTED!</h2><div id="bustStrikes" aria-label="Strikes"></div><p>Impound fee <b id="bustFine">0</b> added to your debt</p><p>Bounty lost: <b id="bustLost">0</b></p><p id="bustNote"></p><button type="button">Back on the road</button></div>
 </div>
 <div id="flash"></div>
 <div id="loading"><h1>Repo Rally</h1><div class="spin"></div><div id="loadMsg">Loading the island…</div><button type="button" onclick="location.reload()">Try again</button></div>

@@ -5,6 +5,7 @@ import {newGearbox,shiftGears,REDLINE} from './drivetrain.js';
 import {makeMusic} from './music.js';
 import {clamp} from './core.js';
 import {tunnelAt} from './route.js';
+import {dread} from './pressure.js';
 const FOLDER=new URL('./assets/audio/',import.meta.url), KEY='repo-rally-sound';
 const LEVEL=.76;                 // the limiter below adds about 4 dB of its own
 // Which one-shot goes with which game event: [name, volume].
@@ -19,6 +20,7 @@ export const HITS={
  spiked:()=>['pop',.8],
  coin:()=>['coin',.7],
  bypass:()=>['nitro',.7],
+ dueSoon:e=>['alert',e.left>30?.5:.75],overdue:()=>['alert',1],paid:()=>['coin',1],closeCall:()=>['whoosh',1],
  roadblockAhead:()=>['alert',.6],bruiserAhead:()=>['alert',.8],
  spotted:()=>['spotted',.9],busted:()=>['busted',1],escaped:()=>['escaped',1],
 };
@@ -75,7 +77,7 @@ export function installSound(button){
   const rotorSide=pan(world),rotor=gain(0,rotorSide.node),chop=gain(.5,rotor),rotorTone=filter('lowpass',420,.8,chop);
   hiss.connect(rotorTone);osc('sawtooth',11.5,gain(.5,chop.gain));
 
-  v={master:master.gain,duck:duck.gain,echo:echo.gain,world,engine:engine.gain,tone:tone.frequency,crank:crank.frequency,crank2:crank2.frequency,
+  v={out:master,tunes:tunes.gain,master:master.gain,duck:duck.gain,echo:echo.gain,world,engine:engine.gain,tone:tone.frequency,crank:crank.frequency,crank2:crank2.frequency,
    intake:intake.gain,intakeTone:intakeTone.frequency,turbo:turbo.gain,whistle:whistle.frequency,wind:wind.gain,windTone:windTone.frequency,shower:shower.gain,
    screech:screech.gain,screechTone:screechTone.frequency,sirens,rotor:rotor.gain,rotorPan:rotorSide.pan};
   loadFiles(tunes).catch(()=>{});            // no files (offline, blocked): the synth voices still play
@@ -92,6 +94,26 @@ export function installSound(button){
   src.buffer=sprite;g.gain.value=volume*1.5;
   if(!/^(radio|coin|alert)/.test(name))src.playbackRate.value=/^(spotted|busted|escaped)$/.test(name)?1:.92+Math.random()*.16;
   src.connect(g).connect(v.world);src.start(ctx.currentTime+delay,at,len+.05);
+ }
+
+ // A heartbeat: a low thud and a softer one behind it. The upper partial is there for phone and
+ // laptop speakers, which can't play the thud itself.
+ function thud(at,volume){
+  for(const [shape,hz,level] of [['sine',62,1],['triangle',124,.3]]){
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.type=shape;o.frequency.setValueAtTime(hz*1.5,at);o.frequency.exponentialRampToValueAtTime(hz*.7,at+.12);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume*level,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+.2);
+   o.connect(g).connect(v.out);o.start(at);o.stop(at+.22);
+  }
+ }
+ function heartbeat(fear){if(!on||!ctx||document.hidden)return;const t=ctx.currentTime+.01;thud(t,.35+fear*.5);thud(t+.17,.2+fear*.3);}
+ // The last seconds of the payment clock.
+ function tick(last){
+  if(!on||!ctx||document.hidden)return;
+  const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='square';o.frequency.value=last?1480:1110;
+  g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.0001,t+(last?.16:.06));
+  o.connect(g).connect(v.out);o.start(t);o.stop(t+.2);
  }
 
  // --- switching on and off
@@ -148,7 +170,8 @@ export function installSound(button){
   if(!on||!ctx||document.hidden)return box.gear;
   const t=ctx.currentTime,set=(p,x,k=.05)=>p?.setTargetAtTime(x,t,k);
   const live=mode==='play'?1:0,rev=box.rpm/REDLINE,tape=slow?.62:1;
-  music?.update(s,mode,slow);
+  const fear=dread(s,mode);
+  music?.update(s,mode,slow,fear);set(v.tunes,.85*(1-.72*fear),.15);
   const hz=box.rpm/120*tape;
   set(v.crank,hz,.02);set(v.crank2,hz,.02);
   set(v.engine,live*(.018+.075*box.load**1.5*(.5+.5*rev)+.05*s.boost),.04);
@@ -181,7 +204,7 @@ export function installSound(button){
   return box.gear;
  }
  return {
-  frame,speak,
+  frame,speak,heartbeat,tick,
   event(e){const h=on&&HITS[e.kind]?.(e);if(h)hit(h[0],h[1]);},
   get debug(){return {on,state:ctx?.state,song:music?.name||null,sprite:!!sprite,gear:box.gear,rpm:box.rpm,ctx,v};},
  };

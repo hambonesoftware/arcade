@@ -50,7 +50,7 @@ export function makeMusic(ctx,out,folder,songs,rate){
  }
  return {
   get name(){return playing?.name||null;},
-  update(state,mode,slow){
+  update(state,mode,slow,fear=0){
    const now=musicFor(state,mode),t=ctx.currentTime;
    if(now.song!==want){
     // leaving a chase for good queues up the other song for the next one
@@ -68,7 +68,7 @@ export function makeMusic(ctx,out,folder,songs,rate){
    }else if(playing)load(want==='chase'?CRUISE:CHASES[chase]);     // fetch the next one early
    if(!playing)return;
    if(playing.stems[1])playing.stems[1].level.setTargetAtTime(now.heat,t,.6);
-   playing.cutoff.setTargetAtTime(slow?650:now.muffled?520:20000,t,slow?.04:.25);
+   playing.cutoff.setTargetAtTime(slow?650:now.muffled?520:20000*Math.pow(.013,fear),t,slow?.04:.25);
    if(slow!==slowed){slowed=slow;for(const s of playing.stems)s.src.playbackRate.setTargetAtTime(slow?.72:1,t,.07);}
   },
  };

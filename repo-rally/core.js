@@ -2,6 +2,7 @@ import {bypassAt, tunnelAt, curvature, CHUNK, LIMIT, HALF, STREET_LIMIT, streetA
  routeCurve, roadBounds, chooseRoute, apart} from './route.js';
 import {KART, COPS, TRAFFIC, LANES} from './vehicles.js';
 import {runSquad, driveUnit} from './squad.js';
+import {STRIKES, newDue, runDue, payIn, squeeze, letGo} from './pressure.js';
 // Pure game state & rules. No DOM, no canvas.
 //
 // Track frame: the kart sits at z = 0 and x is its lateral position. Every other object has
@@ -44,22 +45,29 @@ export function newRun(carry={}){
   drift:0,driftT:0,driftLet:0,slide:0,corner:0,wallT:0,wallHit:0,
   nitro:1,nitroOn:false,boost:0,braking:false,stun:0,tires:0,damage:0,scrape:0,
   route:0,u:0,half:LIMIT,
-  heat:1,mode:'patrol',bust:0,evade:0,cool:0,bounty:0,
+  heat:carry.heat||1,mode:'patrol',bust:0,bustPeak:0,counted:0,how:null,evade:0,cool:0,bounty:0,
+  due:carry.due||newDue(),strikes:carry.strikes||0,payments:carry.payments||0,missed:carry.missed||0,
   banked:carry.banked||0,takedowns:carry.takedowns||0,busts:carry.busts||0,escapes:carry.escapes||0,
   debt:carry.debt??9000,coinsEarned:0,
   reinforce:5,roadblockT:14,bruiserT:22,copterT:0,trafficT:2,callT:0,sweepT:24,next:18,
   nextCool:(carry.distance||0)+70,nextBreaker:(carry.distance||0)+120,nextPost:(carry.distance||0)+130,post:0,
   tactic:'hunt',tacticT:10,slotT:0,attackT:2.5,pitT:6,boxed:false,fish:0,spinDir:0,spinT:0,
   objects:[],time:0,pursuitT:0,peakHeat:1,spawns:true,
-  won:false,busted:false,hit:false,caughtFlash:0,
+  won:false,busted:false,impounded:false,hit:false,caughtFlash:0,
  };
  return state;
+}
+// Back on the road after a bust. The debt, the payment clock and your strikes carry over, and so
+// does most of the Heat: they know the kart now.
+export function nextRun(s){
+ return newRun({debt:s.debt,banked:s.banked,takedowns:s.takedowns,busts:s.busts,escapes:s.escapes,distance:s.distance,
+  due:s.due,strikes:s.strikes,payments:s.payments,missed:s.missed,heat:Math.max(1,s.heat-1.5)});
 }
 // Something gave you away. Whoever saw it comes after you; if it was a camera, a cruiser is sent.
 export function startChase(s,cause,events=[],unit=null){
  if(s.mode==='pursuit')return unit;
  const again=s.mode==='cooldown';
- s.mode='pursuit';s.evade=0;s.bust=0;s.cool=0;s.lostT=0;s.callT=0;s.reinforce=again?4:6;
+ s.mode='pursuit';s.evade=0;letGo(s);s.cool=0;s.lostT=0;s.callT=0;s.reinforce=again?4:6;
  s.tactic='hunt';s.tacticT=8;s.slotT=0;s.attackT=Math.max(s.attackT,2);
  const o=unit||spawnPursuer(s,'nephew',-34);
  o.role=null;o.rush=3;
@@ -365,7 +373,8 @@ export function advance(s,dt,input){
  }
  if(s.tires>0){s.tires=Math.max(0,s.tires-dt);if(s.tires===0)events.push({kind:'tiresFixed'});}
  if(s.hit){s.caughtFlash=Math.max(0,s.caughtFlash-dt*2);if(s.caughtFlash<=0)s.hit=false;}
- const coinEarn=dt*(.5+lvl*.25);s.coinsEarned+=coinEarn;s.debt=Math.max(0,s.debt-coinEarn);
+ // a trickle for every second they're after you; cruising earns nothing
+ const coinEarn=s.mode==='pursuit'?dt*(.5+lvl*.25):0;s.coinsEarned+=coinEarn;s.debt=Math.max(0,s.debt-coinEarn);
 
  // --- world motion
  runSquad(s,groundCops(s),dt,lvl,events);
@@ -535,6 +544,8 @@ export function advance(s,dt,input){
   return o.z>-14&&!(o.type==='coin'&&o.taken)&&!(o.type==='barrier'&&o.broken&&o.z<-3);
  });
  if(s.debt<=0){s.won=true;events.push({kind:'won'});}
+ // Miss a payment while nobody is after you and they come to collect.
+ else if(!s.busted&&runDue(s,dt,events)&&s.mode==='patrol')startChase(s,'overdue',events);
  return events;
 }
 
@@ -591,7 +602,7 @@ function chase(s,dt,lvl,events){
    s.debt=Math.max(0,s.debt-bounty);s.banked+=bounty;s.bounty=0;s.escapes++;
    s.mode='patrol';s.sweepT=rnd(16,26);s.nextPost=s.distance+150;s.heat=Math.max(1,s.heat-.5);s.cool=0;s.tires=0;
    s.objects=s.objects.filter(o=>o.type!=='pursuer'||o.wrecked);
-   events.push({kind:'escaped',bounty});
+   events.push({kind:'escaped',bounty});payIn(s,bounty,events);
   }
   return;
  }
@@ -634,14 +645,12 @@ function chase(s,dt,lvl,events){
   s.copterT-=dt;
   if(s.heat>=4.5&&!copter&&s.copterT<=0){spawnPursuer(s,'copter',-20,{fuel:28});s.copterT=50;events.push({kind:'copter'});}
  }
- // Busted: cops right on you while you're nearly stopped
- const near=cops.filter(c=>!c.role&&!c.apart&&Math.abs(c.z)<c.l+KART.l+1.8&&Math.abs(c.x-s.x)<c.w+KART.w+1.5);
- if(near.length&&s.speed<9)s.bust=Math.min(1,s.bust+dt*(.15+.07*near.length)*(s.speed<3?1.3:1));
- else s.bust=Math.max(0,s.bust-dt*.45);
- if(s.bust>=1){
+ // Busted: stopped with a cop on you, or crowded by two or more at any speed
+ const how=squeeze(s,cops,dt,lvl,events);
+ if(how){
   const fine=250+lvl*150,lost=Math.round(s.bounty);
-  s.debt=Math.min(99999,s.debt+fine);s.bounty=0;s.busted=true;s.busts++;
-  events.push({kind:'busted',fine,lost});
+  s.debt=Math.min(99999,s.debt+fine);s.bounty=0;s.busted=true;s.busts++;s.strikes++;s.impounded=s.strikes>=STRIKES;
+  events.push({kind:'busted',fine,lost,how,strikes:s.strikes,impounded:s.impounded});
   return;
  }
  // Evade: nobody has sight of you
@@ -649,7 +658,7 @@ function chase(s,dt,lvl,events){
  else s.evade=Math.max(0,s.evade-dt*.8);
  if(s.evade>=1||s.hideNow){
   // they've lost you: every cop still running drops out of the chase
-  s.mode='cooldown';s.cool=0;s.bust=0;s.evade=0;s.hideNow=false;
+  s.mode='cooldown';s.cool=0;letGo(s);s.evade=0;s.hideNow=false;
   s.objects=s.objects.filter(o=>!(o.type==='pursuer'&&!o.wrecked));
   events.push({kind:'evaded'});
  }

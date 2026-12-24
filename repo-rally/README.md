@@ -50,6 +50,20 @@ near misses). Get out of every cop's sight for a few seconds and the **Evade** m
 the chase) and the bounty is paid off your debt. Get boxed in or stopped with a cop on you and
 the **Busted** meter fills: you lose the bounty and pay an impound fee. Pay the debt to zero to win.
 
+**The payment clock.** A payment is always due: 1,500 in three minutes to begin with, then a little
+more, a little sooner. Bounty counts towards it only once you escape, so the choice in every chase is
+to bank what you have or push for more. The striped part of the bar is bounty in hand; when it covers
+the payment you get a full tank of nitro to run for it. Pay on time and one strike is cleared. Miss it
+and 10% interest (300 to 1,500) lands on the debt, Heat goes up a level, and if nobody was after you,
+they are now. Anything over the payment comes off the debt but doesn't buy time.
+
+**Busted at speed.** Two or more cops tight on the kart fill the Busted meter however fast you're
+going: barely at Heat 1, in four to six seconds with three of them on you at Heat 3 and up. Stopping
+with anyone on you is still the quickest way to get caught. As it fills, red closes in from the edges
+on a heartbeat, the music sinks under it and the crew counts down over the radio. Break out after the
+meter passes 70% and the close call pays bounty and nitro. Every bust is a strike; debt, the clock and
+most of your Heat carry over, and the third strike impounds the car and ends the run.
+
 ![Checking behind](screenshots/look-back.png)
 
 Three.js and Blender-built assets are served locally with the game. No build step is required.
@@ -61,6 +75,7 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
 | `core.js` | Game state and rules, including what starts a chase. No DOM. |
+| `pressure.js` | The payment clock, strikes, how fast you get Busted, and how frightening it should feel. |
 | `squad.js` | The repo crew's brain: tactics, slots around the kart, attacks, and each unit's line through traffic. |
 | `vehicles.js` | Sizes, weights and speeds of every vehicle, and the lane centres. |
 | `game.js` | Loop, input, DOM HUD. |

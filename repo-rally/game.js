@@ -1,7 +1,8 @@
 import {roadProfile,centre,bypassAt,tunnelAt,LIMIT,streetAt,slipAt,routeLine,STREET_LIMIT} from './route.js';
-import {newRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
+import {newRun,nextRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
 import {makeRadio} from './radio.js';
+import {dread,makeHeart,clockText,STRIKES} from './pressure.js';
 import {makeRenderer} from './render.js';
 const $=id=>document.getElementById(id);
 const canvas=$('world');
@@ -23,7 +24,8 @@ const KEYMAP={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowdown:'
 document.addEventListener('keydown',e=>{
  const k=KEYMAP[e.key.toLowerCase()];
  if(k){keys.add(k);if(e.key.startsWith('Arrow'))e.preventDefault();}
- if((e.key==='Enter'||e.code==='Space')&&mode==='busted'){e.preventDefault();continueRun();return;}
+ // not on a key you were still holding when they got you
+ if((e.key==='Enter'||e.code==='Space')&&mode==='busted'){e.preventDefault();if(!e.repeat)continueRun();return;}
  if(e.code==='Space'&&e.target!==$('sound')){e.preventDefault();keys.add('drift');}
 });
 document.addEventListener('keyup',e=>{
@@ -72,7 +74,7 @@ function chatter(dt){
  clock+=dt;
  const chased=state.mode==='pursuit';
  // The first few seconds on the road: say how a chase starts.
- if(!greeted&&clock>1.2){greeted=true;if(!chased)banner('OUT FOR A DRIVE','Hit nitro past a parked cruiser or a speed camera to start a chase','good',5200);}
+ if(!greeted&&clock>1.2){greeted=true;if(!chased)banner(fmt(state.due.amount)+' DUE IN '+clockText(state.due.total),'Hit nitro past a parked cruiser or a speed camera to start a chase, then escape with the bounty','good',6000);}
  const tunnel=!!tunnelAt(state.distance);
  if(tunnel&&!inTunnel&&chased)radio('tunnel');
  inTunnel=tunnel;
@@ -84,11 +86,26 @@ function chatter(dt){
  statusT-=dt;
  if(statusT<0){statusT=9+Math.random()*7;if(chased)radio('status');}
 }
+let bustedAt=-1e9;
+const marks=n=>'<b>'+'✕'.repeat(n)+'</b>'+'✕'.repeat(STRIKES-n);
+function showBusted(e){
+ mode='busted';bustedAt=performance.now();flashT=1;
+ const box=$('bustedOverlay'),out=e.impounded;
+ box.classList.toggle('out',out);box.setAttribute('aria-label',out?'Impounded':'Busted');
+ box.querySelector('h2').textContent=out?'IMPOUNDED!':'BUSTED!';
+ $('bustStrikes').innerHTML=marks(e.strikes);
+ $('bustFine').textContent=fmt(e.fine);$('bustLost').textContent=fmt(e.lost);
+ $('bustNote').textContent=out?`Run over: ${state.payments} payment${state.payments===1?'':'s'} made, ${fmt(state.banked)} paid off, ${state.takedowns} cop${state.takedowns===1?'':'s'} wrecked`
+  :e.strikes===STRIKES-1?'One more and the car is impounded. Make a payment on time to clear a strike.':'Three strikes and the car is impounded.';
+ box.querySelector('button').textContent=out?'Start a new run':'Back on the road';
+ box.style.display='flex';
+}
 const fmt=n=>Math.max(0,Math.round(n)).toLocaleString();
 function continueRun(){
- if(mode!=='busted')return;
- state=newRun({debt:state.debt,banked:state.banked,takedowns:state.takedowns,busts:state.busts,escapes:state.escapes,distance:state.distance});
- seed();mode='play';$('bustedOverlay').style.display='none';heatSaid=1;
+ // a moment to read it, so a stray tap or key doesn't skip the screen
+ if(mode!=='busted'||performance.now()-bustedAt<700)return;
+ state=state.impounded?newRun():nextRun(state);
+ seed();mode='play';$('bustedOverlay').style.display='none';heatSaid=Math.floor(state.heat);
 }
 $('bustedOverlay').addEventListener('click',continueRun);
 
@@ -115,6 +132,9 @@ const SAY={
  hideFail:()=>['Too close to hide!','bad'],
  copter:()=>['REPO COPTER INBOUND','bad',1500],
  patrol:e=>e.o?.role==='search'?['CRUISER SWEEPING UP BEHIND','bad',1500]:['Patrol ahead — pass wide','bad',1500],
+ dueSoon:e=>[e.left+' SECONDS TO PAY',e.left>30?'':'bad',1300],
+ dueReady:()=>['ENOUGH TO PAY — LOSE THEM!','good',1900],
+ closeCall:e=>['CLOSE CALL! +'+e.bounty+'  +nitro','good',1500],
  camera:e=>['SPEED TRAP '+e.kmh+' KM/H  +'+e.bounty,'good',1500],
  street:e=>[e.name.toUpperCase(),'',1200],
  barrels:()=>['CRASH BARRELS!','bad',1000],
@@ -170,6 +190,30 @@ function drawRadar(s){
  radar.fillStyle='#fff6d9';radar.beginPath();radar.moveTo(cx,cy-7);radar.lineTo(cx+5,cy+6);radar.lineTo(cx-5,cy+6);radar.fill();
 }
 
+// --- the payment clock, and the fear of being caught
+const heart=makeHeart(),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ticked=0,wasSoon='';
+function drawPressure(real){
+ const d=state.due,soon=d.left<=10?'last':d.left<=30?'soon':'';
+ $('dueClock').textContent=clockText(d.left);
+ $('dueText').textContent=fmt(Math.min(d.amount,d.paid))+' / '+fmt(d.amount);
+ $('duePaid').style.transform=`scaleX(${clamp(d.paid/d.amount,0,1).toFixed(3)})`;
+ $('dueHand').style.transform=`scaleX(${clamp((d.paid+state.bounty)/d.amount,0,1).toFixed(3)})`;
+ if(soon!==wasSoon){wasSoon=soon;$('dueBox').className='chip '+soon;}
+ const sec=Math.ceil(d.left);
+ if(mode==='play'&&sec!==ticked&&sec<=10&&sec>0)sound.tick(sec<=3);
+ ticked=sec;
+ $('strikes').innerHTML=marks(state.strikes);
+ // red closing in from the edges, on the beat of the heart you can hear
+ const fear=dread(state,mode),{beat,pulse}=heart(real,fear),el=$('danger');
+ if(beat)sound.heartbeat(fear);
+ const red=fear*(calm?.7:.55+.45*pulse);
+ el.style.display=red>.01?'block':'none';el.style.opacity=red.toFixed(3);
+ const n=fear>0&&state.counted?4-state.counted:0,count=$('count');
+ if(count.textContent!==(n?String(n):'')){count.textContent=n||'';if(n&&!calm){count.style.animation='none';void count.offsetWidth;count.style.animation='';}}
+ $('meter').classList.toggle('grabbed',fear>0);
+}
+
 let flashT=0;
 function loop(now){
  const real=last?clamp((now-last)/1000,0,.12):0;last=now;
@@ -183,13 +227,15 @@ function loop(now){
   maybeSpawnCooldown(state);
   for(const e of events){
    sound.event(e);
-   radio(e.kind==='tactic'?e.name:e.kind==='spotted'?e.cause||'spotted':e.kind==='street'&&state.mode==='pursuit'?(e.followed?'followed':'missed'):e.kind);
+   radio(e.kind==='tactic'?e.name:e.kind==='spotted'?(e.cause==='overdue'?'':e.cause||'spotted'):e.kind==='street'&&state.mode==='pursuit'?(e.followed?'followed':'missed'):e.kind==='count'?'count'+e.n:e.kind==='dueSoon'?'due'+e.left:e.impounded?'impounded':e.kind);
    if(e.kind==='takedown')slow=Math.max(slow,.55);
    if(e.kind==='break'&&e.chased){slow=Math.max(slow,1.3);watch=2.3;}
-   if(e.kind==='busted'){mode='busted';$('bustFine').textContent=fmt(e.fine);$('bustLost').textContent=fmt(e.lost);$('bustedOverlay').style.display='flex';flashT=1;}
+   if(e.kind==='busted')showBusted(e);
    if(e.kind==='evaded')banner('LOST THEM','Cool down — stay out of sight','good');
    if(e.kind==='escaped')banner('ESCAPED!','+'+fmt(e.bounty)+' bounty paid off your debt','good');
-   if(e.kind==='spotted')banner(e.cause==='speeding'?'CHASE ON!':'SPOTTED!',{speeding:'You flew past a parked repo cruiser',camera:'The speed camera called it in',
+   if(e.kind==='paid')banner('PAYMENT MADE','With '+clockText(e.left)+' to spare'+(e.cleared?' — one strike cleared':'')+'. Next: '+fmt(state.due.amount)+' in '+clockText(state.due.left),'good',3600);
+   if(e.kind==='overdue'){flashT=Math.max(flashT,.7);banner('PAYMENT MISSED','+'+fmt(e.interest)+' interest, and Heat is up','bad',3200);}
+   if(e.kind==='spotted'&&e.cause!=='overdue')banner(e.cause==='speeding'?'CHASE ON!':'SPOTTED!',{speeding:'You flew past a parked repo cruiser',camera:'The speed camera called it in',
     rammed:'You hit a repo cruiser',crash:'A repo cruiser saw that crash',known:'They know that kart',found:'The repo crew is back on you'}[e.cause]||'The repo crew is on you','bad');
    if(e.kind==='won'){mode='won';$('winOverlay').style.display='flex';}
    if(e.kind==='crash'||e.kind==='spiked')flashT=Math.max(flashT,.6);
@@ -216,6 +262,7 @@ function loop(now){
  $('debtAmount').textContent=fmt(state.debt);
  $('bountyAmount').textContent=fmt(state.bounty);
  $('bountyRow').classList.toggle('live',state.bounty>0);
+ drawPressure(real);
  // Busted / Evade meter, or the cooldown meter once they've lost you
  $('meter').dataset.mode=state.mode;
  $('bustFill').style.transform=`scaleX(${state.bust.toFixed(3)})`;
