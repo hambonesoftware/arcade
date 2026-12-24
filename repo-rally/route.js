@@ -52,9 +52,24 @@ export function bypassAt(distance) {
   }
   return null;
 }
+// Passing lanes taper over one chunk at each end. A side of 0 opens both shoulders.
+const passing = [[24,144,-1],[864,960,-1],[1344,1416,0],[2040,2112,0]];
+export function passingWidth(distance,side){
+  const d=phase(distance);
+  for(const [start,end,edge] of passing){
+    if(d>start && d<end && (!edge || edge===side))
+      return SPUR*Math.min(1,(d-start)/CHUNK,(end-d)/CHUNK);
+  }
+  return 0;
+}
+// The dock loading deck shelters the left lane, leaving the through lanes exposed.
+export function underDeck(distance,x){
+  const d=phase(distance);
+  return d>=48 && d<120 && x < -HALF;
+}
 export function laneLimit(distance,side){
   const spur=bypassAt(distance);
-  return LIMIT+(spur && spur.side===side ? spur.width : 0);
+  return LIMIT+passingWidth(distance,side)+(spur && spur.side===side ? spur.width : 0);
 }
 
 // Side streets: a turn-off peels away from the outer lane, runs behind the buildings and joins

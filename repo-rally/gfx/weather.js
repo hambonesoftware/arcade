@@ -7,7 +7,7 @@
 // get the polish and the light streaks, which cost next to nothing.
 import * as THREE from 'three';
 import * as T from './textures.js';
-import { streetAt, bypassAt, tunnelAt, CHUNK, HALF } from '../route.js';
+import { streetAt, passingWidth, SPUR, bypassAt, tunnelAt, CHUNK, HALF } from '../route.js';
 import { zoneAt } from '../core.js';
 
 const wet = {
@@ -178,7 +178,7 @@ export function makeWeather(scene) {
         for (const side of [-1, 1]) {
           if (side === cut?.side || side === lane?.street.side) continue;
           const z = state.distance - (section * CHUNK + (side < 0 ? 3 : 19));
-          if (z < 2) lamp(side * (HALF - 1.26), 6.2, z, '#ffc37a', 0.55, 1.1);
+          if (z < 2) lamp(side * (HALF - 1.26 + (passingWidth(mid,side)?SPUR:0)), 6.2, z, '#ffc37a', 0.55, 1.1);
         }
       }
       glare.end();

@@ -13,7 +13,7 @@ import * as Mo from './gfx/models.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
 import { makeFx } from './gfx/fx.js';
 import { makeWeather, cloudDome, reflection, useReflection } from './gfx/weather.js';
-import { BANK, roadProfile, centre, tunnelDepth, tunnelAt, routeLine, routeSlope } from './route.js';
+import { BANK, underDeck, roadProfile, centre, tunnelDepth, tunnelAt, routeLine, routeSlope } from './route.js';
 import { zoneAt } from './core.js';
 
 const FOG = { plaza: '#b79a74', beach: '#b9ad8e', orchard: '#bd9f70', cliff: '#a9a696', airport: '#b3a98f' };
@@ -28,10 +28,29 @@ export function makeRenderer(canvas) {
   const phone = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (quality === 'auto' && phone) quality = 'phone';
+  const compact = quality === 'phone';
+  T.TEX.compact = compact;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: phone ? 'default' : 'high-performance' });
+  let lost=false, restoreTimer, recoveryPrompt=false;
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    window.__rrFail?.('The graphics chip stopped the game (WebGL context lost), usually from running out of memory.');
+    lost=true;
+    clearTimeout(restoreTimer);
+    restoreTimer=setTimeout(()=>{
+      recoveryPrompt=true;
+      window.__rrFail?.('Still waiting for WebGL to recover. You can retry now.');
+    },15000);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    // Three restores its GL state first. Render targets lose their contents.
+    clearTimeout(restoreTimer);
+    if (pmrem) envEl=-1;
+    if (recoveryPrompt) {
+      document.getElementById('loading')?.classList.remove('failed');
+      window.__rrReady?.();
+      recoveryPrompt=false;
+    }
+    lost=false;
   });
   // Half-float render targets need a colour-buffer extension; without it the frame stays blank.
   const canFloat = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
@@ -41,9 +60,9 @@ export function makeRenderer(canvas) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.5;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !compact;
   renderer.shadowMap.type = quality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-  T.TEX.aniso = renderer.capabilities.getMaxAnisotropy();
+  T.TEX.aniso = Math.min(compact ? 2 : Infinity, renderer.capabilities.getMaxAnisotropy());
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 1500);
@@ -72,8 +91,8 @@ export function makeRenderer(canvas) {
     reflector(verge, side*10,1,-5, 3,8,5);
     reflector(verge, side*9,1,6, 2,10,3);
   }
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  let envRT = null, envEl = -1;
+  const pmrem = compact ? null : new THREE.PMREMGenerator(renderer);
+  let envRT = compact ? {texture:T.mobileEnvironment()} : null, envEl = -1;
   const sunDir = new THREE.Vector3();
   function setSky(elev, heatT) {
     sunDir.setFromSphericalCoords(1, Math.PI / 2 - elev, 3.84);
@@ -83,7 +102,7 @@ export function makeRenderer(canvas) {
       u.mieCoefficient.value = 0.0028; u.mieDirectionalG.value = 0.8; u.sunPosition.value.copy(sunDir);
     }
     for (const c of [clouds, envClouds]) { c.uniforms.uSun.value.copy(sunDir); c.uniforms.uHeat.value = heatT; }
-    if (Math.abs(elev - envEl) > 0.015) {
+    if (pmrem && Math.abs(elev - envEl) > 0.015) {
       envEl = elev;
       const old = envRT; envRT = pmrem.fromScene(envScene, 0, 0.1, 10000);
       applyEnv(scene); if (old) old.dispose();
@@ -158,7 +177,7 @@ export function makeRenderer(canvas) {
 
   // --- post-processing ---
   const rt = new THREE.WebGLRenderTarget(1, 1, {
-    type: canFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+    type: canFloat && !compact ? THREE.HalfFloatType : THREE.UnsignedByteType,
     samples: quality === 'high' ? 4 : quality === 'auto' ? 2 : 0,
   });
   const composer = new EffectComposer(renderer, rt);
@@ -183,7 +202,7 @@ export function makeRenderer(canvas) {
     composer.addPass(gtao);
   }
   // Bloom renders into half-float buffers of its own, so it needs the same extension.
-  const bloom = canFloat ? new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 1.15) : null;
+  const bloom = canFloat && !compact ? new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 1.15) : null;
   if (bloom) composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(GradeShader);
@@ -258,15 +277,18 @@ export function makeRenderer(canvas) {
   }
 
   // --- shader warm-up so the first van / zone doesn't hitch ---
-  {
+  // On mobile, compile only the visible scene. Compiling every vehicle and
+  // district up front can exhaust the WebGL context before the first frame.
+  setSky(0.22, 0);
+  if (compact) applyEnv(scene);
+  updateTrack(scene,roadProfile(0));
+  if (quality !== 'phone') {
     const g = world.warmupGroup();
     for (const o of [{ type: 'pursuer', kind: 'nephew' }, { type: 'pursuer', kind: 'truck' }, { type: 'pursuer', kind: 'copter' }, { type: 'pursuer', kind: 'bruiser' },
       { type: 'traffic', kind: 'hatch', color: '#7fc8a9' }, { type: 'traffic', kind: 'sedan', color: '#9ab8f2' }, { type: 'traffic', kind: 'pickup', color: '#f2c94c' }, { type: 'blockvan' }, { type: 'barrier' }, { type: 'spikes' },
       { type: 'breaker', kind: 'tower', side: 1 }, { type: 'breaker', kind: 'billboard', side: -1 },
       { type: 'coin' }, { type: 'cooldown' }, { type: 'camera', side: 1 }]) g.add(buildFor(o));
     scene.add(g);
-    setSky(0.22, 0);
-    updateTrack(scene,roadProfile(0));
     renderer.compile(scene, camera);
     scene.remove(g);
   }
@@ -280,6 +302,16 @@ export function makeRenderer(canvas) {
   const scaled = quality === 'auto' || quality === 'phone';
   const maxRatio = pixelRatio, minRatio = quality === 'phone' ? 0.5 : 0.6;
   let benched = !scaled, mirrorEvery = 1;
+  // Avoid rendering six full-size benchmark frames and recompiling shadow
+  // shaders on phones. The normal frame-time controller can scale back up.
+  if (quality === 'phone') {
+    benched = true;
+    tier = 'lite';
+    sun.castShadow = false;
+    mirrorEvery = 2;
+    world.setDetail(.4);
+    pixelRatio = Math.min(pixelRatio,.8);
+  }
   function bench() {
     benched = true;
     const gl = renderer.getContext(), px = new Uint8Array(4);
@@ -339,12 +371,12 @@ export function makeRenderer(canvas) {
     t += dt;
     const zone = zoneAt(state.distance);
     const profile = roadProfile(state.distance);
-    const covered = tunnelDepth(state.distance);
+    const covered = underDeck(state.distance,state.x) ? 1 : tunnelDepth(state.distance);
     const heatT = clamp01(state.heat / 5);
     const speedT = clamp01((state.speed - 14) / 28);
 
     heading = -Math.atan(routeSlope(state.route, state.distance));
-    headCam = THREE.MathUtils.damp(headCam, heading, 6, dt);
+    headCam = THREE.MathUtils.damp(headCam, heading - (reduce ? 0 : .28*(state.heading-state.slip)), 6, dt);
     // changing road changes what "across" is measured from; the camera shouldn't notice
     if (state.route !== lastRoute) cameraX += state.u - lastU;
     lastRoute = state.route; lastU = state.u;
@@ -361,6 +393,8 @@ export function makeRenderer(canvas) {
     hemi.intensity=1.62+.45*covered+1.15*street;
     fogCol.lerp(tmpC.set(FOG[zone.id]).lerp(new THREE.Color('#e9946c'), heatT * 0.6), Math.min(1, dt * 1.2));
     scene.fog.color.copy(fogCol);
+    scene.fog.far = 264 - 86*weather.rain - (zone.id==='cliff'?35:0);
+    scene.fog.near = 38 - 12*weather.rain;
     hemi.color.set('#c3dcff').lerp(tmpC.set('#ffb58a'), heatT * 0.6);
 
     world.update(state.distance, dt);
@@ -450,18 +484,19 @@ export function makeRenderer(canvas) {
     const slide = state.slide || 0;
     // In a drift the nose points further into the bend than the kart is travelling.
     // A PIT swings the tail round; it settles as the kart is caught.
-    rig.rotation.y = heading - state.vx * 0.045 - driftDir * slide * 0.42 + state.fish * 1.05;
-    rig.rotation.z = state.vx * 0.012 + driftDir * slide * 0.025;
+    rig.rotation.y = heading - state.heading + state.fish * 1.05;
+    rig.rotation.z = state.roll;
+    rig.rotation.x = state.pitch;
     kart.position.y = Math.sin(t * 19) * 0.012 * (0.3 + speedT);
     const KU = kart.userData;
     for (const w of KU.wheels) {
       w.scale.y = state.tires > 0 ? 0.86 : 1;
       const radius = w.userData.radius * w.scale.y;
       w.userData.spin.rotation.x -= state.speed * dt / radius;
-      w.position.y = radius - kart.position.y - w.position.x * Math.tan(rig.rotation.z);
+      w.position.y = radius - kart.position.y - w.position.x * Math.tan(rig.rotation.z) + w.position.z * Math.tan(state.pitch);
     }
     // front wheels counter-steer against the slide
-    for (const w of KU.front) w.rotation.y = -state.vx * 0.06 + driftDir * slide * 0.38;
+    for (const w of KU.front) w.rotation.y = -state.wheel;
     playerPaint.emissive.setRGB(state.hit ? 0.5 * state.caughtFlash : 0, 0, 0);
     if (KU.crumple) Mo.setCrumple(KU.crumple, state.damage || 0);
     if (KU.tails) for (const m of KU.tails) m.emissiveIntensity = state.braking ? 11 : 3;
@@ -561,5 +596,6 @@ export function makeRenderer(canvas) {
 
   window.__rr = { renderer, scene, camera, gtao, composer, quality, canFloat,
     get tier() { return tier; }, get benchMs() { return benchMs; }, get ratio() { return pixelRatio; }, weather };
-  return { resize, reframe, render, get rain() { return weather.rain; } };
+  return { resize, reframe, render, get interrupted() { return lost || renderer.getContext().isContextLost(); },
+    get rain() { return weather.rain; }, get wetness() { return Math.max(0,2*weather.damp-1); } };
 }

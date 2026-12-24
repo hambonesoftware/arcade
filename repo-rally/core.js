@@ -1,4 +1,5 @@
-import {bypassAt, tunnelAt, curvature, CHUNK, LIMIT, HALF, STREET_LIMIT, streetAt, routeLine, routeSlope,
+import {steerCar,settleBody} from './handling.js';
+import {bypassAt, underDeck, passingWidth, tunnelAt, curvature, CHUNK, LIMIT, HALF, STREET_LIMIT, streetAt, routeLine, routeSlope,
  routeCurve, roadBounds, chooseRoute, apart} from './route.js';
 import {KART, COPS, TRAFFIC, LANES} from './vehicles.js';
 import {runSquad, driveUnit} from './squad.js';
@@ -41,6 +42,8 @@ const PAINT=['#7fc8a9','#f2c94c','#e98aa8','#9ab8f2','#f4f1ea','#c9a2e8','#f29a6
 export function newRun(carry={}){
  const state={
   x:0,vx:0,pushX:0,distance:carry.distance||0,speed:20,
+  heading:0,yawRate:0,slip:0,wheel:0,lateralG:0,pitchRate:0,pitch:0,rollRate:0,roll:0,
+  wetness:0,throttle:1,brakePressure:0,
   drift:0,driftT:0,driftLet:0,slide:0,corner:0,wallT:0,wallHit:0,
   nitro:1,nitroOn:false,boost:0,braking:false,stun:0,tires:0,damage:0,scrape:0,
   route:0,u:0,half:LIMIT,
@@ -109,7 +112,7 @@ export const BREAKERS={tower:{reach:9.2,label:'water tower'},billboard:{reach:8.
 const FALL=.5;                              // seconds from the clip to the ground
 const breakerSpot=d=>{
  const section=Math.floor(d/CHUNK);
- return section%4===3&&![-1,0,1].some(k=>{const m=(section+k+.5)*CHUNK;return bypassAt(m)||tunnelAt(m)||streetAt(m,12);});
+ return section%4===3&&!passingWidth(d,-1)&&![-1,0,1].some(k=>{const m=(section+k+.5)*CHUNK;return bypassAt(m)||tunnelAt(m)||streetAt(m,12);});
 };
 export function spawnBreaker(s,z,side=Math.random()<.5?-1:1,kind=pick(Object.keys(BREAKERS))){
  const o={type:'breaker',kind,side,x:side*(HALF-.75),z,reach:BREAKERS[kind].reach,broken:false,fall:0,caught:0};
@@ -140,7 +143,7 @@ export function row(s,z){
  if(here&&here.t<=here.street.length/2&&here.t+10>here.street.length/2)
   s.objects.push({type:'cooldown',x:routeLine(here.street.id,d)+here.street.side*1.75,z,r:1.25,route:here.street.id});
  // Speed cameras and parked cruisers take turns, a few hundred metres apart.
- if(d>=s.nextPost&&!tunnelAt(d)&&!tunnelAt(d-20)&&!(streetAt(d,10)&&!streetAt(d,10).split)){
+ if(d>=s.nextPost&&!passingWidth(d,-1)&&!bypassAt(d)&&!tunnelAt(d)&&!tunnelAt(d-20)&&!(streetAt(d,10)&&!streetAt(d,10).split)){
   s.nextPost=d+190+Math.random()*110;
   const side=freeSide(d);
   if(s.post++%2===0||s.mode!=='patrol')s.objects.push({type:'camera',side,x:side*(HALF+1.1),z,flash:0,done:false});
@@ -276,13 +279,13 @@ function fork(s,before,events){
 
 // ---------------------------------------------------------------- the step
 export function advance(s,dt,input){
- if(s.won||s.busted)return [];
+ if(s.won||s.busted||dt<=0)return [];
  const inp=typeof input==='number'?{steer:input}:input||{};
  const events=[];
  const lvl=Math.min(5,Math.floor(s.heat));
  s.time+=dt;
 
- // --- the kart: steering against the bend, handbrake drift, gas (always on), brake, nitro
+ // --- the kart: steering against the bend, handbrake drift, gas (automatic unless coasting), brake, nitro
  const blown=s.tires>0;
  s.stun=Math.max(0,s.stun-dt);s.wallT=Math.max(0,s.wallT-dt);
  const steer=clamp(inp.steer||0,-1,1);
@@ -306,11 +309,8 @@ export function advance(s,dt,input){
  }
  s.slide=mix(s.slide,s.drift?1:0,1-Math.exp(-(s.drift?7:4)*dt));
  s.corner=-CORNER*s.speed*s.speed*(curvature(s.distance)+routeCurve(s.route,s.distance));
- // In a slide, holding the wheel well into it follows the bend: full lock tightens the
- // line, easing off lets it run wide.
- const turn=steer-s.drift*.5*s.slide;
- const target=turn*STEER*grip*(1-.45*s.slide)+s.corner*(1-.78*s.slide);
- s.vx=mix(s.vx,target,clamp(dt*(6-2.5*s.slide),0,1));
+ s.wetness=clamp(inp.wetness||0,0,1)*((tunnelAt(s.distance)||underDeck(s.distance,s.x)) ? .08 : 1);
+ steerCar(s,dt,inp,steer,grip,STEER);
  s.x+=(s.vx+s.pushX)*dt;s.pushX*=Math.exp(-5*dt);
  s.scrape=0;s.wallHit=0;
  const [lo,hi]=roadBounds(s.route,s.distance);
@@ -320,9 +320,9 @@ export function advance(s,dt,input){
   if(into>WALL_HIT&&s.wallT<=0){
    // a real hit: it knocks you back off the barrier and costs speed
    s.wallHit=into;s.wallT=.5;
-   s.speed=Math.max(10,s.speed-into*1.5);
+   s.speed=Math.max(10,s.speed-into*1.85);
    s.damage=Math.min(1,s.damage+into*.005);
-   s.pushX=-side*into*.5;s.vx*=.25;
+   s.pushX=-side*into*.5;s.vx*=.25;s.heading*=.25;s.yawRate=0;
    s.hit=true;s.caughtFlash=Math.max(s.caughtFlash,Math.min(.8,.2+into*.04));
    if(s.drift)endDrift(s,events,true);
    events.push({kind:'wall',impact:into});
@@ -337,16 +337,18 @@ export function advance(s,dt,input){
  if(s.drift&&s.speed>24)s.nitro=Math.min(1,s.nitro+dt*.08*s.slide);
  const top=blown?BLOWN_TOP:s.nitroOn?NITRO_TOP:TOP;
  let acc;
- if(inp.brake)acc=-26;
- else if(s.speed<top)acc=(top-s.speed)*.5+(s.nitroOn?9:1.2);
- else acc=(top-s.speed)*.9;
+ if(inp.brake)acc=-26*s.brakePressure*(1-.24*s.wetness);
+ else if(s.speed<top)acc=s.nitroOn?(top-s.speed)*.5+9:
+   ((top-s.speed)*.5+1.2)*s.throttle*(1-.09*s.wetness)-4*(1-s.throttle);
+ else acc=(top-s.speed)*.9-4*(1-s.throttle);
  if(s.drift&&!inp.brake)acc=inp.drift?Math.min(acc,-4):acc*.45;   // a slide scrubs speed
  if(s.stun>0)acc=Math.min(acc,-3);
+ settleBody(s,dt,acc);
  s.speed=clamp(s.speed+acc*dt,0,54);
  s.boost=mix(s.boost,s.nitroOn?1:0,1-Math.exp(-6*dt));
  const oldDistance=s.distance,pace=alongRoad(s.route,s.distance);
- s.distance+=s.speed*pace*dt;
- // the road carries you round with it; you only steer across it
+ s.distance+=s.speed*pace*Math.cos(Math.atan2(s.vx,s.speed))*dt;
+ // Convert the road-relative motion back to world coordinates.
  s.x+=routeLine(s.route,s.distance)-routeLine(s.route,oldDistance);
  fork(s,oldDistance,events);
  const spur=bypassAt(s.distance);
@@ -357,7 +359,7 @@ export function advance(s,dt,input){
  }
  const [left,right]=roadBounds(s.route,s.distance);
  s.x=clamp(s.x,left,right);
- s.u=s.x-routeLine(s.route,s.distance);s.half=s.route?STREET_LIMIT:LIMIT;
+ s.u=s.x-routeLine(s.route,s.distance);s.half=s.route?STREET_LIMIT:LIMIT+passingWidth(s.distance,Math.sign(s.x));
  for(const o of s.objects){
   o.apart=apart(s.route,s.distance,o.route||0,s.distance+o.z);
   // where it is across the road you are on
@@ -545,7 +547,7 @@ function spots(s,c){
  return c.role==='search'?c.z>-11&&c.z<3&&side<1.9:Math.abs(c.z)<c.l+2&&side<2.3;
 }
 function airSight(s,c){
- return c.fuel>0 && !tunnelAt(s.distance) && !tunnelAt(s.distance+c.z);
+ return c.fuel>0 && !underDeck(s.distance,s.x) && !tunnelAt(s.distance) && !tunnelAt(s.distance+c.z);
 }
 function chase(s,dt,lvl,events){
  const cops=groundCops(s);

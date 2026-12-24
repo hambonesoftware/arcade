@@ -156,8 +156,16 @@ export function makeFx(scene) {
   function update(dt, state, zoneId, wheelsXZ, t) {
     const sp = state.speed;
     updateTracks(state,wheelsXZ);
+    // Road spray is thrown up by both rear tyres and lingers after a shower.
+    const wet=state.wetness;
+    if(wet>0 && sp>8){
+      for(const [x,z] of wheelsXZ) if(Math.random()<dt*wet*sp*1.3){
+        dust.spawn({max:.37,x,y:.09,z,vx:(Math.random()-.5)*1.6,vy:.9+Math.random(),
+          vz:-sp*.39,s0:.13,s1:1.1,a:.32*wet,r:.67,g:.78,b:.84});
+      }
+    }
     // tire dust
-    dustAcc += dt * sp * (zoneId === 'plaza' ? 0.25 : 0.55) * (1 + Math.abs(state.vx) * 0.15);
+    dustAcc += (1-wet)*dt * sp * (zoneId === 'plaza' ? 0.25 : 0.55) * (1 + Math.abs(state.vx) * 0.15);
     const dc = col.set(DUST[zoneId] || '#cccccc');
     while (dustAcc > 1) {
       dustAcc -= 1;

@@ -427,3 +427,61 @@ test('slamming a barrier costs speed and kills the drift without paying it',()=>
  const graze=quiet();graze.objects=[];graze.distance=300;graze.speed=TOP;graze.x=LIMIT-.1;graze.vx=1;
  assert.ok(!run(graze,10,{steer:.2}).some(e=>e.kind==='wall'),'a light touch just grinds');
 });
+
+test('a turn starts at the nose and countersteering catches the tail',()=>{
+ const s=free(30);
+ advance(s,1/60,{steer:1});
+ assert.ok(s.heading>Math.atan2(s.vx,s.speed)&&s.vx>0);
+ run(s,14,{steer:1,drift:true});
+ const hold=structuredClone(s);
+ run(s,8,{steer:-1,drift:true});
+ run(hold,8,{steer:1,drift:true});
+ assert.ok(s.slip>0&&s.slip<hold.slip*.8&&s.wheel<0);
+ assert.ok(Number.isFinite(s.roll)&&Math.abs(s.roll)>0);
+});
+
+test('brake pressure builds, the nose dips and rain increases stopping distance',()=>{
+ const stop=wetness=>{
+  const s=free();s.speed=30;
+  run(s,1,{steer:0,brake:true,wetness});
+  assert.ok(s.brakePressure>0&&s.brakePressure<1&&s.pitch<0);
+  run(s,120,{steer:0,brake:true,wetness});
+  assert.equal(s.speed,0);
+  return s.distance;
+ };
+ assert.ok(stop(1)>stop(0)*1.2);
+ const s=free();run(s,30,{throttle:0});
+ assert.ok(s.speed<TOP&&s.throttle<.1);
+ run(s,30);assert.ok(s.throttle>.9);
+});
+
+test('assist reduces outward motion without steering for the player',()=>{
+ const a=free(apex()),b=free(apex());
+ run(a,24,{assist:true,steer:0});run(b,24,{steer:0});
+ assert.ok(a.x<0&&Math.abs(a.x)<Math.abs(b.x)*.7);
+});
+
+test('passing lanes rejoin, repeat each lap and stay clear of the shoulders',()=>{
+ for(const [start,end,both] of [[24,144,false],[864,960,false],[1344,1416,true],[2040,2112,true]]){
+  const mid=(start+end)/2;
+  assert.equal(laneLimit(start,-1),LIMIT);
+  assert.equal(laneLimit(end,-1),LIMIT);
+  for(const d of [mid,LAP+mid]){
+   const [lo,hi]=roadBounds(0,d);
+   assert.ok(lo<-LIMIT-3&&(!both||hi>LIMIT+3));
+   const s=free(d);s.x=-7.5;
+   run(s,6,{steer:0});assert.equal(s.scrape,0);
+   assert.ok(s.x<-LIMIT);
+  }
+ }
+});
+
+test('Dock 07 shelters only the left lane from rain and aerial tracking',()=>{
+ for(const x of [-7.5,0]){
+  const s=quiet();s.distance=65;s.x=x;
+  s.objects=[{type:'pursuer',kind:'copter',flies:true,fuel:25,x:0,z:-6}];
+  run(s,10,{steer:0,wetness:1});
+  assert.equal(s.evade>0,x<0);
+  assert.equal(s.wetness,x<0 ? .08 : 1);
+ }
+});

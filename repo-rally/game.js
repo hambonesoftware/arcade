@@ -1,4 +1,4 @@
-import {roadProfile,centre,bypassAt,tunnelAt,LIMIT,streetAt,slipAt,routeLine,STREET_LIMIT} from './route.js';
+import {roadProfile,centre,passingWidth,underDeck,bypassAt,tunnelAt,LIMIT,streetAt,slipAt,routeLine,STREET_LIMIT} from './route.js';
 import {newRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
 import {makeRadio} from './radio.js';
@@ -8,6 +8,14 @@ const canvas=$('world');
 const renderer=makeRenderer(canvas);
 const sound=installSound($('sound'));
 const crew=makeRadio();
+let assist=matchMedia('(pointer: coarse)').matches;
+const assistBtn=$('assist');
+function showAssist(){
+ assistBtn.textContent=assist?'Assist on':'Assist off';
+ assistBtn.setAttribute('aria-pressed',String(assist));
+}
+showAssist();
+assistBtn.onclick=()=>{assist=!assist;showAssist();assistBtn.blur();};
 let state=newRun(),last=0,mode='play',keys=new Set(),pointer=null,drag=0,curZone=zoneAt(0).id;
 let slow=0;            // real seconds of slow motion left (takedown cam)
 let watch=0;           // real seconds the mirror stays enlarged, to watch a breaker come down
@@ -19,12 +27,12 @@ seed();
 // --- input: steer with arrows / A D / drag, brake with down / S, nitro with Shift / up / W,
 // handbrake drift with Space, look back with C (or hold the mirror)
 const KEYMAP={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowdown:'brake',s:'brake',
- shift:'nitro',arrowup:'nitro',w:'nitro',n:'nitro',c:'look'};
+ shift:'nitro',arrowup:'nitro',w:'nitro',n:'nitro',c:'look',x:'coast'};
 document.addEventListener('keydown',e=>{
  const k=KEYMAP[e.key.toLowerCase()];
  if(k){keys.add(k);if(e.key.startsWith('Arrow'))e.preventDefault();}
  if((e.key==='Enter'||e.code==='Space')&&mode==='busted'){e.preventDefault();continueRun();return;}
- if(e.code==='Space'&&e.target!==$('sound')){e.preventDefault();keys.add('drift');}
+ if(e.code==='Space'&&e.target!==$('sound')&&e.target!==assistBtn){e.preventDefault();keys.add('drift');}
 });
 document.addEventListener('keyup',e=>{
  const k=KEYMAP[e.key.toLowerCase()];if(k)keys.delete(k);
@@ -48,7 +56,7 @@ holdButton($('brakeBtn'),'brake');
 holdButton($('nitroBtn'),'nitro');
 window.addEventListener('blur',()=>{keys.clear();held.clear();drag=0;pointer=null;last=0;});
 function input(){
- return {steer:clamp((keys.has('right')?1:0)-(keys.has('left')?1:0)+drag,-1,1),brake:keys.has('brake'),nitro:keys.has('nitro'),drift:keys.has('drift')};
+ return {assist,throttle:keys.has('coast')?0:1,wetness:renderer.wetness,steer:clamp((keys.has('right')?1:0)-(keys.has('left')?1:0)+drag,-1,1),brake:keys.has('brake'),nitro:keys.has('nitro'),drift:keys.has('drift')};
 }
 
 // --- messages
@@ -72,8 +80,8 @@ function chatter(dt){
  clock+=dt;
  const chased=state.mode==='pursuit';
  // The first few seconds on the road: say how a chase starts.
- if(!greeted&&clock>1.2){greeted=true;if(!chased)banner('OUT FOR A DRIVE','Hit nitro past a parked cruiser or a speed camera to start a chase','good',5200);}
- const tunnel=!!tunnelAt(state.distance);
+ if(!greeted&&clock>1.2){greeted=true;if(!chased)toast('Start a chase • Nitro past a cruiser or camera','hint',4200);}
+ const tunnel=!!tunnelAt(state.distance)||underDeck(state.distance,state.x);
  if(tunnel&&!inTunnel&&chased)radio('tunnel');
  inTunnel=tunnel;
  const level=Math.floor(state.heat);
@@ -136,7 +144,12 @@ function drawRadar(s){
  for(let z=-65;z<85;z+=2){
   const y=Math.round(cy-z*kz), height=Math.round(cy-(z-2)*kz)-y, cut=bypassAt(s.distance+z);
   radar.fillStyle=tunnelAt(s.distance+z)?'rgba(129,209,224,.28)':'rgba(255,248,220,.14)';
-  radar.fillRect(xAt(-LIMIT,z),y,2*LIMIT*kx*.78,height);
+  const left=passingWidth(s.distance+z,-1),right=passingWidth(s.distance+z,1);
+  radar.fillRect(xAt(-LIMIT-left,z),y,(2*LIMIT+left+right)*kx*.78,height);
+  if(underDeck(s.distance+z,-7)){
+   radar.fillStyle='rgba(129,209,224,.45)';
+   radar.fillRect(xAt(-LIMIT-left,z),y,left*kx*.78,height);
+  }
   const st=streetAt(s.distance+z),slip=slipAt(s.distance+z);
   if(slip||st){
    radar.fillStyle='rgba(255,214,120,.42)';
@@ -172,6 +185,7 @@ function drawRadar(s){
 
 let flashT=0;
 function loop(now){
+ if(renderer.interrupted){last=0;requestAnimationFrame(loop);return;}
  const real=last?clamp((now-last)/1000,0,.12):0;last=now;
  slow=Math.max(0,slow-real);watch=Math.max(0,watch-real);
  const dt=real*(slow>0?.35:1);
@@ -231,7 +245,13 @@ function loop(now){
  const looking=mode==='play'&&keys.has('look');
  document.body.classList.toggle('looking',looking);
  if(document.body.classList.contains('watching')!==watch>0){document.body.classList.toggle('watching',watch>0);renderer.reframe();}
- renderer.render(state,dt,mode,looking,watch>0);
+ try{
+  renderer.render(state,dt,mode,looking,watch>0);
+ }catch(error){
+  // A driver can reset mid-compile before the contextlost event is dispatched.
+  if(!renderer.interrupted)throw error;
+ }
+ if(renderer.interrupted){last=0;requestAnimationFrame(loop);return;}
  if(!loop.shown){loop.shown=true;window.__rrReady?.();}
  requestAnimationFrame(loop);
 }
