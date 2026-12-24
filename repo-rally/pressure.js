@@ -82,7 +82,11 @@ export function letGo(s){s.bust=0;s.bustPeak=0;s.counted=0;}
 
 // ---------------------------------------------------------------- how it should feel
 // 0 while you're fine, 1 when you're nearly caught.
-export function dread(s,mode){return mode==='play'&&s.mode==='pursuit'?clamp((s.bust-.2)/.55,0,1):0;}
+// While they are searching for you it is the light on your car that does it.
+export function dread(s,mode){
+ if(mode!=='play')return 0;
+ return s.mode==='pursuit'?clamp((s.bust-.2)/.55,0,1):s.mode==='cooldown'?clamp((s.noticed||0)*.9,0,1):0;
+}
 // A heartbeat that starts slow and hurries. Tick it with real seconds: `beat` is true on the frame
 // a beat lands and `pulse` fades from 1 between beats, so the picture and the sound keep time.
 export function makeHeart(){

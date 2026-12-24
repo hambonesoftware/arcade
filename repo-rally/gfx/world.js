@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import * as Mo from './models.js';
-import { CHUNK, HALF, SPUR, LAP, passingWidth, tunnelAt, bypassAt, curvature } from '../route.js';
+import { CHUNK, HALF, SPUR, LAP, passingWidth, tunnelAt, bypassAt, curvature, BRIDGE } from '../route.js';
 import { tunnelBay } from './tunnel.js';
 import { makeStreets } from './streets.js';
 import { wetRoad } from './weather.js';
@@ -145,6 +145,18 @@ export function makeWorld(scene) {
     const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / 60);
     return g;
   });
+  // The river under the drawbridge: the two chunks that meet there stop halfway, so the ground and
+  // the road really are missing between the banks.
+  const RIVER = BRIDGE.leaf, bank = (section) => {
+    const d = ((section * CHUNK) % LAP + LAP) % LAP;
+    return d === BRIDGE.at - CHUNK ? 'near' : d === BRIDGE.at ? 'far' : null;
+  };
+  const wetAt = (which, z) => which === 'near' ? z < RIVER - CHUNK + .8 : which === 'far' ? z > -RIVER - .8 : false;
+  const halved = (g, which) => which ? Mo.geo('half' + which + g.uuid, () => {
+    const h = g.clone(), p = h.attributes.position, uv = h.attributes.uv, off = which === 'far' ? 1 : 0;
+    for (let i = 0; i < p.count; i++) { p.setZ(i, p.getZ(i) / 2 - off * CHUNK / 2); uv.setY(i, uv.getY(i) / 2 + off / 2); }
+    return h;
+  }) : g;
   const shoreGeo =new THREE.PlaneGeometry(5, CHUNK, 4, 12).rotateX(-Math.PI / 2).translate(2.5, 0, -CHUNK / 2);
   const sandShore = new THREE.MeshStandardMaterial({ color: '#d9c391', roughness: 0.6, metalness: 0 });
   const cliffMat = Mo.M('#8a8478', { roughness: 0.95 });
@@ -219,18 +231,20 @@ export function makeWorld(scene) {
     c3.set(color); const f = 1 - jitter + Rr() * jitter * 2; c3.multiplyScalar(f); mesh.setColorAt(i, c3);
   }
 
+  const bounds = new THREE.Box3();
   function dress(ch, zoneId, section) {
     const s = SPEC[zoneId], m = mats[zoneId], R = T.rng(37 + section*101);
-    const cut=bypassAt((section+.5)*CHUNK), lane=streets.near(section);
+    const cut=bypassAt((section+.5)*CHUNK), lane=streets.near(section), river=bank(section);
     const start=((section*CHUNK)%LAP+LAP)%LAP;
     const wide=side=>passingWidth(start+CHUNK/2,side)>0;
     const extra=(side,z)=>side===cut?.side ? (bypassAt(start-z)?.width||0) : passingWidth(start-z,side);
     ch.zoneId = zoneId;
     ch.road.name = 'Road_'+zoneId;
-    ch.road.geometry = section%2 ? reverseWear : roadGeo;
+    ch.road.geometry = halved(section%2 ? reverseWear : roadGeo, river);
+    ch.gl.geometry = halved(groundGeo, river); ch.shore.geometry = halved(shoreGeo, river);
     ch.road.material = m.road; ch.gl.material = m.ground; ch.gr.material = m.ground;
     const oceanEdge = s.ocean ? CURB + s.ocean : null;
-    if (oceanEdge) { ch.gr.geometry = narrowGeo(s.ocean); ch.gr.position.x = CURB + s.ocean / 2; } else { ch.gr.geometry = groundGeo; ch.gr.position.x = CURB + 30; }
+    if (oceanEdge) { ch.gr.geometry = halved(narrowGeo(s.ocean), river); ch.gr.position.x = CURB + s.ocean / 2; } else { ch.gr.geometry = halved(groundGeo, river); ch.gr.position.x = CURB + 30; }
     ch.shore.visible = zoneId === 'beach'; ch.shore.position.x = oceanEdge || 0;
     ch.cliff.visible = zoneId === 'cliff'; ch.cliff.position.x = (oceanEdge || 0) + 0.6;
 
@@ -238,7 +252,7 @@ export function makeWorld(scene) {
     if (s.curb) {
       ch.curbs.visible = true;
       for (let i = 0; i < CHUNK; i++) for (const side of [0, 1]) {
-        const k = i * 2 + side, gone = lane && lane.side === (side ? 1 : -1) && lane.open(-(i + .5));
+        const k = i * 2 + side, gone = wetAt(river, -(i + .5)) || lane && lane.side === (side ? 1 : -1) && lane.open(-(i + .5));
         setInst(ch.curbs, k, (side?1:-1)*(CURB+extra(side?1:-1,-i-.5)), gone ? -1 : 0.08, -(i + 0.5), 0, 1, 1, s.curb[i % 2], 0.04, R);
       }
       ch.curbs.instanceMatrix.needsUpdate = true; ch.curbs.instanceColor.needsUpdate = true;
@@ -250,7 +264,7 @@ export function makeWorld(scene) {
       for (let i = 0; i < n; i++) {
         const side = R() < 0.5 ? -1 : 1; const [a, b] = xRange(side);
         const t = Math.pow(R(), 1.6); const x = a + (b - a) * t; const z = -R() * CHUNK;
-        if (lane?.inside(x, z, .6)) continue;
+        if (lane?.inside(x, z, .6) || wetAt(river, z)) continue;
         cb(k++, x+Math.sign(x)*extra(Math.sign(x),z), z);
       }
       mesh.count = k; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -479,6 +493,12 @@ export function makeWorld(scene) {
       if(start===48)ch.props.add(Mo.mk(Mo.geo('dock-panel',()=>new THREE.PlaneGeometry(3.8,.9)),deckSign,x+2,4.91,.04,{cast:false}));
     }
     if (lane) { lane.clear(ch.props); lane.dress(ch.props, R); }
+    // nothing left standing in the river or in the way of the bridge towers
+    if (river) for (const prop of [...ch.props.children]) {
+      const b = bounds.setFromObject(prop), edge = 3.6;
+      const [a, c] = river === 'near' ? [-CHUNK, RIVER - CHUNK + edge] : [-RIVER - edge, 0];
+      if (b.min.z - ch.group.position.z < c && b.max.z - ch.group.position.z > a) ch.props.remove(prop);
+    }
     bakeProps(ch.props, ch.baked);
   }
 
@@ -521,5 +541,7 @@ export function makeWorld(scene) {
     }
     ocean.visible = on;
   }
-  return { update, warmupGroup, ocean, setDetail, setGround };
+  // every road surface, including zones that are not in view yet
+  const roads = [passingMat, ...Object.values(mats).flatMap((m) => m.tunnel ? [m.road, m.tunnel] : [m.road])];
+  return { update, warmupGroup, ocean, setDetail, setGround, roads };
 }

@@ -20,6 +20,9 @@ export const HITS={
  spiked:()=>['pop',.8],
  coin:()=>['coin',.7],
  bypass:()=>['nitro',.7],
+ waveWarn:()=>['alert',.75],waveHit:()=>['spotted',.6],waveOver:()=>['whoosh',.6],
+ gateAhead:()=>['alert',.9],gateThrough:()=>['whoosh',1],gateSmash:()=>['smash',1],
+ bridgeUp:()=>['alert',1],jump:()=>['nitro',1],landed:e=>['bump',clamp(.4+e.impact*.05,.5,1)],bridgeShut:e=>[e.impact>12?'crash':'bump',.8],
  dueSoon:e=>['alert',e.left>30?.5:.75],overdue:()=>['alert',1],paid:()=>['coin',1],closeCall:()=>['whoosh',1],
  roadblockAhead:()=>['alert',.6],bruiserAhead:()=>['alert',.8],
  spotted:()=>['spotted',.9],busted:()=>['busted',1],escaped:()=>['escaped',1],
@@ -187,7 +190,7 @@ export function installSound(button){
   set(v.screech,live*(slip*.42+(s.scrape?.26:0)));set(v.screechTone,1500+slip*500+Math.sin(t*23)*120);
   set(v.echo,tunnelAt(s.distance)?.55:0,.15);
   // sirens: nearer is louder and faster, and the pitch bends with the closing speed
-  const cops=live?s.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&o.role!=='patrol'&&o.role!=='parked'&&o.role!=='ambush'):[];
+  const cops=live?s.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&o.role!=='patrol'&&o.role!=='parked'&&o.role!=='ambush'&&o.role!=='off'):[];
   // a siren behind the buildings sounds as if it were much further off
   const far=o=>Math.abs(o.z)+(o.apart?18:0),ground=cops.filter(o=>!o.flies).sort((a,b)=>far(a)-far(b));
   v.sirens.forEach((x,i)=>{

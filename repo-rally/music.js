@@ -7,7 +7,7 @@ export const CHASES=['past-due','repo-crew'], CRUISE='easy-payments';
 export function musicFor(state,mode){
  if(mode==='busted')return {song:null,heat:0,muffled:false};
  if(mode==='won'||state.won||state.mode==='patrol')return {song:'cruise',heat:0,muffled:false};
- const t=clamp((state.heat-1.4)/1.2,0,1);
+ const t=clamp((state.heat-1.4)/1.2,0,1)*(state.calm?.45:1);       // it eases off with them between waves
  return {song:'chase',heat:state.mode==='pursuit'?t*t*(3-2*t):0,muffled:state.mode==='cooldown'};
 }
 export function makeMusic(ctx,out,folder,songs,rate){

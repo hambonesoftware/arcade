@@ -74,8 +74,10 @@ body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{
 #evadeFill{background:linear-gradient(90deg,#7fd34a,#d8ff8a);transform-origin:left}
 #meter[data-mode=patrol]{opacity:0}
 #meter[data-mode=cooldown] .bust{display:none}
-#meter[data-mode=cooldown] #evadeLabel::after{content:'COOLDOWN'}
-#meter[data-mode=pursuit] #evadeLabel::after{content:'EVADE'}
+#meter[data-mode=cooldown] #evadeLabel{order:-1;min-width:11.5em;text-align:right;font-variant-numeric:tabular-nums}
+#meter[data-mode=cooldown].late #evadeLabel{color:#ffb199}#meter[data-mode=cooldown].late .fill{background:#ff8a4a}
+#meter[data-mode=cooldown].shutting #evadeLabel{animation:shutting .5s steps(2) infinite}@keyframes shutting{50%{color:#fff}}
+@media(prefers-reduced-motion:reduce){#meter.shutting #evadeLabel{animation:none}}
 #nitroArc{stroke:#6fd0ff;transition:stroke .1s}#nitroArc.on{stroke:#d8f6ff;filter:drop-shadow(0 0 4px #6fd0ff)}
 #radar{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 100px);width:128px;height:128px;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.4),0 0 0 2px rgba(255,248,220,.35)}
 .pedal{display:none;position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:0;border-radius:50%;font:900 13px system-ui;letter-spacing:.08em;color:#fff;box-shadow:0 5px 14px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.3);opacity:.88}
@@ -211,7 +213,7 @@ body.looking #controls{display:none}
  <button type="button" class="chip" id="assist" title="Reduce outward pull in turns" aria-pressed="false">Assist off</button>
  <button type="button" class="chip" id="sound" aria-pressed="false">Sound off</button>
  <div id="controls">← → steer · ↓ brake · X coast · ↑ / Shift nitro · Space drift · C or mirror: look back · M sound</div>
- <div id="meter" data-mode="pursuit"><span class="bust">BUSTED</span><div class="bar bust"><div class="fill" id="bustFill"></div></div><div class="bar"><div class="fill" id="evadeFill"></div></div><span id="evadeLabel"></span></div>
+ <div id="meter" data-mode="pursuit"><span class="bust">BUSTED</span><div class="bar bust"><div class="fill" id="bustFill"></div></div><div class="bar"><div class="fill" id="evadeFill"></div></div><span id="evadeLabel">EVADE</span></div>
  <canvas id="radar" width="160" height="160" aria-hidden="true"></canvas>
  <button type="button" class="pedal" id="brakeBtn" aria-label="Brake">BRAKE</button>
  <button type="button" class="pedal" id="nitroBtn" aria-label="Nitro">NITRO</button>

@@ -1,9 +1,12 @@
 import {steerCar,settleBody} from './handling.js';
 import {bypassAt, underDeck, passingWidth, tunnelAt, curvature, CHUNK, LIMIT, HALF, STREET_LIMIT, streetAt, routeLine, routeSlope,
- routeCurve, roadBounds, chooseRoute, apart} from './route.js';
+ routeCurve, roadBounds, chooseRoute, apart, plainRoad, toBridge, BRIDGE} from './route.js';
 import {KART, COPS, TRAFFIC, LANES} from './vehicles.js';
 import {runSquad, driveUnit} from './squad.js';
 import {STRIKES, newDue, runDue, payIn, squeeze, letGo} from './pressure.js';
+import {crewFor, newWave, restful, runWave} from './waves.js';
+import {startManhunt, runManhunt, inBeam} from './manhunt.js';
+import {runBridge, runGates, closingGate, roomAhead, holdBack, bridgeOf, fly, cutOff} from './setpieces.js';
 // Pure game state & rules. No DOM, no canvas.
 //
 // Track frame: the kart sits at z = 0 and x is its lateral position. Every other object has
@@ -54,6 +57,7 @@ export function newRun(carry={}){
   debt:carry.debt??9000,coinsEarned:0,
   reinforce:5,roadblockT:14,bruiserT:22,copterT:0,trafficT:2,callT:0,sweepT:24,next:18,
   nextCool:(carry.distance||0)+70,nextBreaker:(carry.distance||0)+120,nextPost:(carry.distance||0)+130,post:0,
+  wave:newWave(),gateNext:true,calm:false,cordon:null,noticed:0,hidden:false,y:0,vy:0,rise:0,air:false,
   tactic:'hunt',tacticT:10,slotT:0,attackT:2.5,pitT:6,boxed:false,fish:0,spinDir:0,spinT:0,
   objects:[],time:0,pursuitT:0,peakHeat:1,spawns:true,
   won:false,busted:false,impounded:false,hit:false,caughtFlash:0,
@@ -70,10 +74,14 @@ export function nextRun(s){
 export function startChase(s,cause,events=[],unit=null){
  if(s.mode==='pursuit')return unit;
  const again=s.mode==='cooldown';
+ // found again part way through getting away: they pick up at the wave they were on
+ s.wave=again&&s.wave?{...newWave(s.wave.n),name:s.wave.name}:newWave();s.cordon=null;s.noticed=0;s.calm=false;
  s.mode='pursuit';s.evade=0;letGo(s);s.cool=0;s.lostT=0;s.callT=0;s.reinforce=again?4:6;
  s.tactic='hunt';s.tacticT=8;s.slotT=0;s.attackT=Math.max(s.attackT,2);
  const o=unit||spawnPursuer(s,'nephew',-34);
  o.role=null;o.rush=3;
+ // and everyone who was out looking has you too
+ for(const c of s.objects)if(c.role==='search'||c.role==='off'){c.role=null;c.rush=2;}
  // any other cruiser parked up ahead hears the call and lies in wait
  for(const c of s.objects)if(c.role==='parked'&&c!==o&&c.z>20)c.role='ambush';
  events.push({kind:'spotted',o,cause});
@@ -128,7 +136,9 @@ export function spawnBreaker(s,z,side=Math.random()<.5?-1:1,kind=pick(Object.key
 }
 // Hedge hideouts grow over the shoulder, out of the racing line.
 function spawnCooldown(s,z){
- s.objects.push({type:'cooldown',x:freeSide(s.distance+z)*(LANE-.5),z,r:1.4,route:0});
+ if(plainRoad(s.distance+z,4))s.objects.push({type:'cooldown',x:freeSide(s.distance+z)*(LANE-.5),z,r:1.4,route:0});
+ else return false;
+ return true;
 }
 // A side of the road with no lane, turn-off or tunnel wall opening onto it here.
 function freeSide(d){
@@ -138,9 +148,11 @@ function freeSide(d){
 
 export function maybeSpawnCooldown(s){
  if(s.distance+70<s.nextCool)return;
- spawnCooldown(s,70+Math.random()*10);
+ if(!spawnCooldown(s,70+Math.random()*10))return;          // no shoulder here: try a little further on
  s.nextCool=s.distance+560+Math.random()*240;
 }
+// A gate that shuts on you has to stand where you can take it flat out: not on a tight bend.
+export const fairGate=d=>plainRoad(d+140,8)&&[110,140].every(k=>Math.abs(curvature(d+k))<.0065);
 // Called by the game as new road comes into view. The road itself stays clear: pursuit breakers
 // stand beside it a few hundred metres apart, and coins only line the nitro bypasses.
 export function row(s,z){
@@ -151,7 +163,7 @@ export function row(s,z){
  if(here&&here.t<=here.street.length/2&&here.t+10>here.street.length/2)
   s.objects.push({type:'cooldown',x:routeLine(here.street.id,d)+here.street.side*1.75,z,r:1.25,route:here.street.id});
  // Speed cameras and parked cruisers take turns, a few hundred metres apart.
- if(d>=s.nextPost&&!passingWidth(d,-1)&&!bypassAt(d)&&!tunnelAt(d)&&!tunnelAt(d-20)&&!(streetAt(d,10)&&!streetAt(d,10).split)){
+ if(d>=s.nextPost&&Math.abs(toBridge(d))>BRIDGE.leaf+20&&!passingWidth(d,-1)&&!bypassAt(d)&&!tunnelAt(d)&&!tunnelAt(d-20)&&!(streetAt(d,10)&&!streetAt(d,10).split)){
   s.nextPost=d+190+Math.random()*110;
   const side=freeSide(d);
   if(s.post++%2===0||s.mode!=='patrol')s.objects.push({type:'camera',side,x:side*(HALF+1.1),z,flash:0,done:false});
@@ -204,7 +216,7 @@ function damageCop(s,cop,amount,events,cause){
  cop.hp-=amount;
  if(cop.hp<=0){
   cop.hp=0;cop.wrecked=true;cop.spin=(Math.random()<.5?-1:1)*rnd(3,6);
-  s.bounty+=cop.bounty;s.takedowns++;s.heat=Math.min(5,s.heat+.15);s.nitro=Math.min(1,s.nitro+.35);
+  s.bounty+=cop.bounty;s.takedowns++;s.wave.wrecked++;s.heat=Math.min(5,s.heat+.15);s.nitro=Math.min(1,s.nitro+.35);
   // It radios for backup on the way down. Take out the last one in sight, though, and there's
   // nobody left to call it in: that's your window to disappear.
   const left=groundCops(s).some(c=>Math.abs(c.z)<SIGHT&&!c.apart&&c.role!=='parked');
@@ -247,7 +259,13 @@ function driveTraffic(s,car,dt){
  if(!car.cruise)car.cruise=car.speed;
  car.stun=Math.max(0,car.stun-dt);
  const ob=carAhead(s,car,11);
- const vt=ob?Math.min(car.cruise,(ob.speed||0)):car.cruise;
+ let vt=ob?Math.min(car.cruise,(ob.speed||0)):car.cruise;
+ // the bridge is going up: pull over to the outside and wait, leaving the middle clear
+ const bridge=bridgeOf(s);
+ if(bridge?.lift>0&&car.z<bridge.z-BRIDGE.leaf&&car.z>bridge.z-90&&!s.route){
+  vt=0;car.vx=mix(car.vx,clamp((car.x<0?-1:1)*(LANE-.2)-car.x,-2,2)*Math.min(1,car.speed/4),1-Math.exp(-4*dt));
+  car.speed=mix(car.speed,vt,1-Math.exp(-1.6*dt));return;
+ }
  if(car.stun<=0)car.speed=mix(car.speed,vt,1-Math.exp(-1.4*dt));
  car.vx=mix(car.vx,0,1-Math.exp(-3*dt));
 }
@@ -296,7 +314,7 @@ export function advance(s,dt,input){
  // --- the kart: steering against the bend, handbrake drift, gas (automatic unless coasting), brake, nitro
  const blown=s.tires>0;
  s.stun=Math.max(0,s.stun-dt);s.wallT=Math.max(0,s.wallT-dt);
- const steer=clamp(inp.steer||0,-1,1);
+ const steer=clamp(inp.steer||0,-1,1)*(s.air?.3:1);
  // Knocked into a spin by a PIT: steer the way the tail is going to catch it early.
  s.fish*=Math.exp(-1.6*dt);
  if(s.spinDir){
@@ -352,7 +370,14 @@ export function advance(s,dt,input){
  if(s.drift&&!inp.brake)acc=inp.drift?Math.min(acc,-4):acc*.45;   // a slide scrubs speed
  if(s.stun>0)acc=Math.min(acc,-3);
  settleBody(s,dt,acc);
- s.speed=clamp(s.speed+acc*dt,0,54);
+ s.speed=clamp(s.speed+(s.air?0:acc)*dt,0,54);
+ // held at a raised bridge
+ const room=roomAhead(s),bridge=bridgeOf(s);
+ if(s.speed*dt>=room){
+  if(!bridge.waiting){bridge.waiting=dt;events.push({kind:'bridgeShut',impact:s.speed});if(s.speed>12){s.hit=true;s.caughtFlash=.8;s.damage=Math.min(1,s.damage+.1);}}
+  s.speed=0;
+ }
+ if(bridge?.waiting)bridge.waiting+=dt;
  s.boost=mix(s.boost,s.nitroOn?1:0,1-Math.exp(-6*dt));
  const oldDistance=s.distance,pace=alongRoad(s.route,s.distance);
  s.distance+=s.speed*pace*Math.cos(Math.atan2(s.vx,s.speed))*dt;
@@ -381,7 +406,7 @@ export function advance(s,dt,input){
  // --- world motion
  runSquad(s,groundCops(s),dt,lvl,events);
  for(const o of s.objects){
-  if(o.type==='pursuer')driveCop(s,o,dt,lvl);
+  if(o.type==='pursuer'){driveCop(s,o,dt,lvl);if(!o.flies)holdBack(s,o,dt);}
   else if(o.type==='traffic')driveTraffic(s,o,dt);
   if(!o.flies){
    const was=oldDistance+o.z,rate=o.route?alongRoad(o.route,was):1;
@@ -403,6 +428,7 @@ export function advance(s,dt,input){
  for(const b of bodies){b.hitFront=b.hitRear=b.bump=b.rammed=b.struckBy=0;b.struck=null;b.fixed=b.type==='blockvan';}
  for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
   const a=bodies[i],b=bodies[j];
+  if(a.isKart&&s.y>1.2)continue;                  // over the top of them
   if(Math.abs(a.z-b.z)>6||Math.abs(a.x-b.x)>4||(a.route||0)!==(b.route||0)&&a.apart!==b.apart)continue;
   if(a.fixed&&b.fixed)continue;
   // on a slanting street, compare positions across that street rather than across the map
@@ -511,7 +537,11 @@ export function advance(s,dt,input){
   }
   if(o.type==='cooldown'&&!o.used&&Math.abs(o.z)<o.r*1.1&&Math.abs(o.x-s.x)<o.r){
    o.used=true;
-   if(s.mode==='cooldown'){s.cool=1;}
+   if(s.mode==='cooldown'){
+    // not with a light on you, or somebody right behind
+    if(cops.some(c=>c.role==='search'&&(inBeam(s,c)||Math.abs(c.z)<16)))events.push({kind:'hideFail',o});
+    else{s.hidden=true;events.push({kind:'hide',o});}
+   }
    else if(s.mode==='pursuit'){
     const close=cops.some(c=>c.z>-40&&c.z<40)||s.objects.some(c=>c.flies&&airSight(s,c));
     if(close)events.push({kind:'hideFail',o});
@@ -534,7 +564,11 @@ export function advance(s,dt,input){
   }
  }
 
- // --- the chase itself
+ // --- the chase itself, and whatever is about to shut in front of you
+ fly(s,dt,events);
+ runBridge(s,dt,lvl,events);
+ runGates(s,dt,cops,events,(c,n)=>damageCop(s,c,n,events,'crash'));
+ cutOff(s,cops,events);
  chase(s,dt,lvl,events);
 
  s.peakHeat=Math.max(s.peakHeat,s.heat);
@@ -542,7 +576,8 @@ export function advance(s,dt,input){
   if(o.type==='pursuer')return o.flies?o.z>-80:o.z>-75&&o.z<200;
   if(o.type==='breaker')return o.z>(o.broken?-60:-14);
   if(o.type==='traffic')return o.z>-30&&o.z<160;
-  if(o.type==='roadblock')return o.z>-20;
+  if(o.type==='roadblock'||o.type==='gate')return o.z>-20;
+  if(o.type==='bridge')return o.z>-70;
   return o.z>-14&&!(o.type==='coin'&&o.taken)&&!(o.type==='barrier'&&o.broken&&o.z<-3);
  });
  if(s.debt<=0){s.won=true;events.push({kind:'won'});}
@@ -555,7 +590,8 @@ export function advance(s,dt,input){
 // by; one sweeping up from behind sees its own lane, in its headlights.
 function spots(s,c){
  const side=Math.abs(c.x-s.x);
- return c.role==='search'?c.z>-11&&c.z<3&&side<1.9:Math.abs(c.z)<c.l+2&&side<2.3;
+ if(c.role==='off')return false;
+ return c.role==='search'?c.z>-6&&c.z<3&&side<1.9:Math.abs(c.z)<c.l+2&&side<2.3;
 }
 function airSight(s,c){
  return c.fuel>0 && !underDeck(s.distance,s.x) && !tunnelAt(s.distance) && !tunnelAt(s.distance+c.z);
@@ -565,7 +601,7 @@ function chase(s,dt,lvl,events){
  const copter=s.objects.find(o=>o.flies&&o.fuel>0);
  if(s.spawns){
   s.trafficT-=dt;
-  if(s.trafficT<=0){s.trafficT=rnd(2.2,4.5);if(s.objects.filter(o=>o.type==='traffic').length<5)spawnTraffic(s);}
+  if(s.trafficT<=0&&!bridgeOf(s)?.lift){s.trafficT=rnd(2.2,4.5);if(s.objects.filter(o=>o.type==='traffic').length<5)spawnTraffic(s);}
  }
  if(s.mode==='patrol'){
   // Nobody is after you until you give them a reason. Heat cools slowly while you behave, but
@@ -573,10 +609,10 @@ function chase(s,dt,lvl,events){
   s.heat=Math.max(1,s.heat-dt*.008);
   if(s.callT>0){s.callT-=dt;if(s.callT<=0){startChase(s,'camera',events);return;}}
   for(const c of cops){
-   if(c.apart||!c.role)continue;
+   if(c.apart||!c.role||c.role==='off')continue;
    const near=c.z>-14&&c.z<10;
    if(near&&c.role!=='search'&&s.speed>SPEED_LIMIT){startChase(s,'speeding',events,c);return;}
-   if(lvl>=2&&spots(s,c)){startChase(s,'known',events,c);return;}
+   if(lvl>=2&&(spots(s,c)||inBeam(s,c)&&(s.noticed+=dt*2)>1)){startChase(s,'known',events,c);return;}
   }
   s.sweepT-=dt;
   if(lvl>=2&&s.sweepT<=0&&s.spawns){
@@ -586,9 +622,17 @@ function chase(s,dt,lvl,events){
   return;
  }
  if(s.mode==='cooldown'){
-  s.cool+=dt/14;
-  // They're still looking: one car cruises ahead, and from Heat 2 another sweeps up from behind
-  // in its own lane. Pass or be passed close by and it has you, so keep a lane between you.
+  // They're still looking, lights sweeping the road, while the cordon closes ahead. Pass or be
+  // passed close by and they have you, so keep a lane between you.
+  const end=runManhunt(s,dt,cops);
+  if(end&&!end.out){
+   const gate=s.cordon.gate;
+   startChase(s,end.cause||'sealed',events,end.found||null);
+   // too late: the units manning it are waiting
+   if(end.sealed&&s.spawns&&gate?.z>62)for(const side of [-1,1])spawnPursuer(s,'nephew',gate.z-7,{role:'ambush',x:side*(LANE-.15),speed:0,side:-side});
+   return;
+  }
+  if(end)s.cool=1;                                           // clear of them
   for(const c of cops)if(!c.apart&&(c.role==='patrol'||c.role==='search'||c.role==='parked')&&spots(s,c)){
    startChase(s,'found',events,c);
    return;
@@ -599,49 +643,63 @@ function chase(s,dt,lvl,events){
     const lane=pick(LANES);events.push({kind:'patrol',o:spawnPursuer(s,'nephew',-55,{role:'search',x:lane,lane,speed:s.speed+6})});
    }
   }
-  if(s.cool>=1){
+  if(end){
+   s.cordon=null;s.hidden=false;s.noticed=0;s.wave=newWave();
    const bounty=Math.round(s.bounty);
    s.debt=Math.max(0,s.debt-bounty);s.banked+=bounty;s.bounty=0;s.escapes++;
    s.mode='patrol';s.sweepT=rnd(16,26);s.nextPost=s.distance+150;s.heat=Math.max(1,s.heat-.5);s.cool=0;s.tires=0;
-   s.objects=s.objects.filter(o=>o.type!=='pursuer'||o.wrecked);
-   events.push({kind:'escaped',bounty});payIn(s,bounty,events);
+   for(const o of s.objects)if(o.type==='pursuer'&&!o.wrecked&&o.role!=='parked')o.role='off';
+   events.push({kind:'escaped',bounty,how:end.out});payIn(s,bounty,events);
   }
   return;
  }
 
  // pursuit
  s.pursuitT+=dt;
- s.heat=Math.min(5,s.heat+dt*.025);
+ s.heat=Math.min(5,s.heat+dt*.013);        // the rest of it comes in steps, one per wave
  s.bounty+=dt*8*Math.max(1,lvl);
  const seen=cops.filter(c=>!c.apart&&c.role!=='parked'&&c.z>-SIGHT&&c.z<SIGHT);
  // units on the main road while you're in a side street can't see you, but know where it comes out
  const cutting=s.route&&cops.some(c=>c.apart&&!c.role&&Math.abs(c.z)<70);
  const sighted=seen.length>0||!!(copter && airSight(s,copter));
  s.lostT=sighted?0:(s.lostT||0)+dt;
- // backup only arrives while someone has eyes on you
- if(s.spawns&&s.lostT<.8&&!s.route){
+ const have=cops.filter(c=>c.role!=='parked'&&c.role!=='off');
+ runWave(s,dt,lvl,have.filter(c=>Math.abs(c.z)<SIGHT+20).length,events);
+ s.calm=restful(s);
+ // backup only arrives with a wave, and while someone has eyes on you
+ if(s.spawns&&s.lostT<.8&&!s.route&&s.wave.phase==='strike'){
   s.reinforce-=dt;
-  const want=[['nephew','nephew'],['nephew','nephew'],['nephew','nephew','nephew']][lvl]||['nephew','nephew','nephew','truck'];
-  const have=cops.filter(c=>c.role!=='parked');
-  if(s.reinforce<=0&&have.length<want.length){
+  const want=crewFor(lvl,s.wave.n);
+  if(s.reinforce<=0&&s.wave.send>0&&have.length<want.length){
    const counts={};for(const c of have)counts[c.kind]=(counts[c.kind]||0)+1;
    const need={};for(const k of want)need[k]=(need[k]||0)+1;
    const kind=Object.keys(need).find(k=>(counts[k]||0)<need[k]);
-   const clear=!bypassAt(s.distance+95)&&!streetAt(s.distance+95,20)&&!s.objects.some(o=>o.z>70&&o.type!=='coin');
+   const clear=plainRoad(s.distance+95,4)&&!bypassAt(s.distance+95)&&!streetAt(s.distance+95,20)&&!s.objects.some(o=>o.z>70&&o.type!=='coin');
    // Backup is radioed ahead when it can be: a unit waits on the shoulder and pulls out in front.
    // Otherwise it comes up from behind, out of sight at first: nitro away and it never sees you.
    if(kind&&lvl>=2&&clear&&kind!=='truck'&&Math.random()<.45){
     const side=Math.random()<.5?-1:1;
     events.push({kind:'ambush',o:spawnPursuer(s,kind,95,{role:'ambush',x:side*(LANE-.15),speed:0,side:-side})});
    }else if(kind)spawnPursuer(s,kind,-rnd(SIGHT+6,SIGHT+14));
-   s.reinforce=Math.max(3.4,7-lvl*.8);
+   if(kind){s.wave.send--;s.reinforce=Math.max(1.2,2.6-lvl*.3);}else s.reinforce=1;
   }
-  if(lvl>=2){s.roadblockT-=dt;if(s.roadblockT<=0&&!streetAt(s.distance+95,30)&&!s.objects.some(o=>o.type==='roadblock')){spawnRoadblock(s,lvl);s.roadblockT=rnd(20,28);events.push({kind:'roadblockAhead'});}}
+  if(lvl>=2){
+   s.roadblockT-=dt;
+   const busy=s.objects.some(o=>o.type==='roadblock'||o.type==='gate'||o.type==='bridge'&&(o.lift>0||Math.abs(o.z-95)<50));
+   // from Heat 3 every other one is a gate that is already closing: get there first. It waits a
+   // few seconds for a good place to stand.
+   const gate=lvl>=3&&s.gateNext&&s.roadblockT>-7,there=gate?fairGate(s.distance):!streetAt(s.distance+95,30);
+   if(s.roadblockT<=0&&!busy&&there){
+    if(gate){closingGate(s,140,lvl);events.push({kind:'gateAhead'});}
+    else{spawnRoadblock(s,lvl);events.push({kind:'roadblockAhead'});}
+    s.gateNext=!s.gateNext;s.roadblockT=rnd(12,18);
+   }
+  }
   if(lvl>=4){
    s.bruiserT-=dt;
    if(s.bruiserT<=0&&!s.objects.some(o=>o.oncoming)){
     spawnPursuer(s,'bruiser',130,{role:'charge',oncoming:true,x:LANES.reduce((a,b)=>Math.abs(b-s.x)<Math.abs(a-s.x)?b:a),speed:-16});
-    s.bruiserT=rnd(16,24);events.push({kind:'bruiserAhead'});
+    s.bruiserT=rnd(11,17);events.push({kind:'bruiserAhead'});
    }
   }
   s.copterT-=dt;
@@ -659,9 +717,8 @@ function chase(s,dt,lvl,events){
  if(!sighted)s.evade=Math.min(1,s.evade+dt/3.8*(cutting?.4:1));
  else s.evade=Math.max(0,s.evade-dt*.8);
  if(s.evade>=1||s.hideNow){
-  // they've lost you: every cop still running drops out of the chase
-  s.mode='cooldown';s.cool=0;letGo(s);s.evade=0;s.hideNow=false;
-  s.objects=s.objects.filter(o=>!(o.type==='pursuer'&&!o.wrecked));
-  events.push({kind:'evaded'});
+  // they've lost you, and start to look
+  letGo(s);startManhunt(s,lvl);
+  events.push({kind:'evaded',far:Math.round(s.cordon.at-s.distance),secs:s.cordon.left});
  }
 }
