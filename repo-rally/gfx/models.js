@@ -311,8 +311,12 @@ async function loadScenery() {
   } catch (e) { console.warn('[scenery] scenery.glb unavailable, using the procedural props', e); }
 }
 async function loadDistrict() {
+  // the Docklands, then the drawbridge and gates: same kind of kit, one material between them
+  await Promise.all(['district', 'setpieces'].map(loadKit));
+}
+async function loadKit(file) {
   try {
-    const kit = await new GLTFLoader().loadAsync(new URL('../assets/scenery/district.glb',import.meta.url).href);
+    const kit = await new GLTFLoader().loadAsync(new URL(`../assets/scenery/${file}.glb`,import.meta.url).href);
     for (const part of kit.scene.children) {
       part.traverse(o => {
         if (!o.isMesh) return;
@@ -321,7 +325,7 @@ async function loadDistrict() {
       });
       SCN[part.name] = part;
     }
-  } catch (e) { console.warn('[district] using roadside fallbacks', e); }
+  } catch (e) { console.warn('[' + file + '] using plain fallbacks', e); }
 }
 export function district(name) { return SCN[name]?.clone(true); }
 const capMats = new Map();

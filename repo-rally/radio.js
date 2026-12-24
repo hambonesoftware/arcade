@@ -33,12 +33,43 @@ const LINES={
  break:[3,1,[[UNIT,'Look out! It is coming down!'],[BOSS,'Who is paying for that? Never mind. You are.']]],
  heat:[2,1,[[BOSS,'Such a fuss over one little loan.'],[DISPATCH,'Heat is going up. Send the bigger ones.'],[BOSS,'I am not angry. I am adding interest.']]],
  status:[0,.75,[[UNIT,'Still on them in {place}.'],[UNIT,'Suspect is weaving all over {place}.'],[BOSS,'We can discuss a payment plan. At the impound lot.'],[DISPATCH,'All units, that kart is company property.']]],
- evaded:[3,1,[[UNIT,'I lost them. Anyone have eyes?'],[DISPATCH,'Suspect lost near {place}. Spread out and look.']]],
+ evaded:[3,1,[[UNIT,'I lost them. Lights on, start looking.'],[DISPATCH,'Suspect lost near {place}. Seal the road and search it.']]],
  hideFail:[1,.7,[[UNIT,'I can see your tail in that hedge.']]],
  patrol:[1,.8,[[DISPATCH,'A patrol car is checking {place}.'],[UNIT,'Taking a slow look around {place}.']]],
  escaped:[3,1,[[DISPATCH,'Call it off. They are gone.'],[BOSS,'Enjoy the evening. Interest never sleeps.']]],
- busted:[3,1,[[UNIT,'Got them! Hook it up!'],[BOSS,'There we are. That was not so hard, hm?']]],
+ busted:[8,1,[[UNIT,'Got them! Hook it up!'],[BOSS,'There we are. That was not so hard, hm?']]],
 };
+// The payment, and the last few seconds before they have you. Each step of the countdown outranks
+// the one before, so it always cuts in.
+Object.assign(LINES,{
+ overdue:[4,1,[[BOSS,'Dear me, you missed a payment. I have added a little interest.'],[BOSS,'Time is up, hm? Send everyone round to collect.']]],
+ due60:[3,1,[[BOSS,'One minute until your payment. No pressure, hm?'],[DISPATCH,'Account in {place} is due in one minute.']]],
+ due30:[3,1,[[BOSS,'Thirty seconds. I do hope you are not driving in circles.'],[BOSS,'Half a minute. I have the interest form ready.']]],
+ dueReady:[3,1,[[DISPATCH,'They are carrying enough to pay. Do not let them get away!'],[UNIT,'They have got the money on them. Stay close!']]],
+ paid:[4,1,[[BOSS,'Payment received. The next one is on its way, hm?'],[BOSS,'On time. How unusual. Here is another bill.']]],
+ count3:[4,1,[[UNIT,'Three! Hold them there!'],[UNIT,'Three! Keep it tight!']]],
+ count2:[5,1,[[UNIT,'Two! Do not let go!'],[UNIT,'Two! Nearly there!']]],
+ count1:[6,1,[[UNIT,'One! We have them!'],[UNIT,'One! Get the hook ready!']]],
+ closeCall:[7,1,[[UNIT,'They slipped out! How did they slip out?'],[UNIT,'I had them! I had them right there!']]],
+ impounded:[8,1,[[BOSS,'Third time. That kart belongs to me now, hm?'],[DISPATCH,'Three strikes. Tow it to the impound lot.']]],
+});
+// Waves, the search, and things that are about to shut.
+Object.assign(LINES,{
+ waveOver:[2,.9,[[UNIT,'Falling back. Regroup on me.'],[DISPATCH,'Give them some road. The next team is on its way.'],[UNIT,'Need a minute. That fox can drive.']]],
+ tail:[4,1,[[DISPATCH,'Next team, go. Stay on that bumper.'],[UNIT,'Coming up behind them. Here we go.']]],
+ waveBox:[4,1,[[DISPATCH,'Box team, you are up. All four corners.'],[BOSS,'Box them in, please. Gift wrap is optional.']]],
+ waveWall:[4,1,[[DISPATCH,'Wall team, get in front and close the road.'],[UNIT,'Wall team moving up. Side by side.']]],
+ heavy:[4,1,[[DISPATCH,'Heavy units are rolling. Stand clear.'],[BOSS,'Send the big ones, hm?']]],
+ all:[4,1,[[BOSS,'Everyone. Yes, everyone. Go and get my kart.'],[DISPATCH,'All units, all at once. Go, go, go.']]],
+ sealed:[4,1,[[UNIT,'Road is sealed, and there they are!'],[DISPATCH,'Gate is shut in {place}. They have nowhere to go.']]],
+ smashed:[4,1,[[UNIT,'They went through the gate! After them!'],[UNIT,'Well, now we know where they are.']]],
+ gateAhead:[4,1,[[DISPATCH,'Rolling the gate shut. They will not make it.'],[UNIT,'Close it! Close it now!']]],
+ gateThrough:[3,1,[[UNIT,'They squeezed through! How?'],[UNIT,'Open it again! Open it!']]],
+ bridgeUp:[5,1,[[DISPATCH,'Raise the drawbridge. They are trapped.'],[BOSS,'Bridge up, please. Let us see them pay the toll.']]],
+ jump:[5,1,[[UNIT,'They jumped it! They actually jumped it!'],[UNIT,'I am not paid enough to jump that.']]],
+ bridgeCut:[4,1,[[UNIT,'We are stuck on the wrong side! Get it down!'],[DISPATCH,'Units held at the bridge. Lower it. Lower it!']]],
+ bridgeShut:[3,1,[[UNIT,'Nowhere to go, fox!'],[UNIT,'The bridge has them! Move in!']]],
+});
 export const RADIO_KINDS=Object.keys(LINES);
 const GAP=3.6;                       // quiet time after a line, unless something more urgent happens
 export function makeRadio(random=Math.random){

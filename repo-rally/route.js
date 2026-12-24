@@ -156,3 +156,25 @@ export function apart(routeA, distanceA, routeB, distanceB) {
   if(!a?.split || !b?.split)return false;
   return routeA!==routeB;
 }
+
+// The drawbridge between the Docklands and the beach: two leaves, `leaf` metres each, that meet
+// in the middle at `at`.
+export const BRIDGE = {at:528, leaf:12};
+// Metres to the middle of it; negative for the first stretch after it.
+export function toBridge(distance) {
+  const d=BRIDGE.at-phase(distance);
+  return d<-60 ? d+LAP : d;
+}
+// Ordinary road all the way across, with nothing opening off it, so a gate can shut it. Beside a
+// side street counts: that is another way round.
+export function plainRoad(distance, margin=10) {
+  return [-margin,0,margin].every(k=>{
+    const d=distance+k, st=streetAt(d,SLIP);
+    return !bypassAt(d) && !tunnelAt(d) && !passingWidth(d,-1) && !passingWidth(d,1) &&
+      !(st && !st.split) && Math.abs(toBridge(d))>BRIDGE.leaf+14;
+  });
+}
+export function nextPlain(distance, margin) {
+  for(let n=0;n<150 && !plainRoad(distance,margin);n++)distance+=4;
+  return distance;
+}

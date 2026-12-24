@@ -56,9 +56,40 @@ followed. Dither at the split and you hit the crash barrels. Amber on the radar.
 
 **The chase loop.** A pursuit builds a **bounty** (chase time, takedowns, roadblocks cleared,
 near misses). Get out of every cop's sight for a few seconds and the **Evade** meter fills; then
-**cool down** (a hedge-arch hideout finishes it instantly, a patrol car that spots you restarts
-the chase) and the bounty is paid off your debt. Get boxed in or stopped with a cop on you and
-the **Busted** meter fills: you lose the bounty and pay an impound fee. Pay the debt to zero to win.
+**get away** (below) and the bounty is paid off your debt. Get boxed in or stopped with a cop on you
+and the **Busted** meter fills: you lose the bounty and pay an impound fee. Pay the debt to zero to win.
+
+**Waves.** The crew comes at you in waves. Survive one (or wreck everyone in it, for double) and it
+pays bounty and nitro; they drop back for 6 to 10 seconds, then the radio calls the next team and
+three seconds later it hits: tail, box, wall, heavy units, or everybody. Each wave adds to the Heat and
+from the third on brings an extra car. Roadblocks and Bruisers come with the wave. The lull is the time
+to spend a tank of nitro and disappear. Slow down in it and they are on you anyway.
+
+**Getting away.** Losing them doesn't end it. The crew switches to searchlights and starts to seal
+the road ahead: the bar at the bottom shows how far the gate is and how long until it shuts (420 m in
+21 seconds at Heat 1, 620 m in 17.5 at Heat 5, which needs nitro). Get through, or duck into a hedge
+with nobody close behind, and you're clear. Sit in a searchlight for half a second, or arrive too late,
+and the chase is back on at the wave you left.
+
+**Beat the clock.** From Heat 3 every other roadblock is a **gate** already rolling shut. Slip through
+for bounty, more if it is tight; hit an arm and you smash it, lose speed and dent the car. The
+**drawbridge** between the Docklands and the beach goes up when you come at it with the crew on you at
+Heat 2 or more. Get there in time and the rising leaf is a ramp: you jump the river and anyone well
+behind is stranded. Too late and it stops you until it comes down again.
+
+**The payment clock.** A payment is always due: 1,500 in three minutes to begin with, then a little
+more, a little sooner. Bounty counts towards it only once you escape, so the choice in every chase is
+to bank what you have or push for more. The striped part of the bar is bounty in hand; when it covers
+the payment you get a full tank of nitro to run for it. Pay on time and one strike is cleared. Miss it
+and 10% interest (300 to 1,500) lands on the debt, Heat goes up a level, and if nobody was after you,
+they are now. Anything over the payment comes off the debt but doesn't buy time.
+
+**Busted at speed.** Two or more cops tight on the kart fill the Busted meter however fast you're
+going: barely at Heat 1, in four to six seconds with three of them on you at Heat 3 and up. Stopping
+with anyone on you is still the quickest way to get caught. As it fills, red closes in from the edges
+on a heartbeat, the music sinks under it and the crew counts down over the radio. Break out after the
+meter passes 70% and the close call pays bounty and nitro. Every bust is a strike; debt, the clock and
+most of your Heat carry over, and the third strike impounds the car and ends the run.
 
 ![Checking behind](screenshots/look-back.png)
 
@@ -72,6 +103,11 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
 | `handling.js` | Steering, slip, traction, pedal response and body motion. |
 | `core.js` | Game state and rules, including what starts a chase. No DOM. |
+| `pressure.js` | The payment clock, strikes, how fast you get Busted, and how frightening it should feel. |
+| `waves.js` | The rhythm of a chase: hit, lull, radio warning, harder hit, and who comes with each. |
+| `manhunt.js` | Getting away: searchlights, and the cordon closing ahead. |
+| `setpieces.js` | The rolling gate and the drawbridge: when they shut, what gets through, the jump. |
+| `gfx/setpieces.js` | Draws the bridge, the gate and the searchlights. |
 | `squad.js` | The repo crew's brain: tactics, slots around the kart, attacks, and each unit's line through traffic. |
 | `vehicles.js` | Sizes, weights and speeds of every vehicle, and the lane centres. |
 | `game.js` | Loop, input, DOM HUD. |
@@ -89,6 +125,7 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `assets/cars/` | The exported vehicles (about 34-55k triangles each; props 1-8k). |
 | `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs and exports `assets/chars/*.glb`. |
 | `tools/build_district.py` | Blender source for the industrial blocks, streetlights, truss crossing, water tower and billboard in `assets/scenery/district.glb`. |
+| `tools/build_setpieces.py` | Blender source for the drawbridge, its towers and signals, the quay and the rolling gate in `assets/scenery/setpieces.glb`. |
 | `tools/build_scenery.py` | Blender script that builds the cottages, trees, pines, palms and clouds and exports `assets/scenery/scenery.glb`. |
 | `gfx/world.js` | Recycled road chunks dressed per zone, instanced grass/flowers, ocean, hills, clouds. |
 | `gfx/textures.js` | Canvas-generated textures (asphalt, surface relief, lane markings, signs, grass, sand, wood, stripes, water normals). |
@@ -178,7 +215,9 @@ dimensions change, update the half extents in `vehicles.js`.
 
 ## Scenery
 
-Rebuild Docklands with `blender -b --factory-startup -P tools/build_district.py`.
+Rebuild Docklands with `blender -b --factory-startup -P tools/build_district.py`, and the drawbridge
+and gate with the same command and `tools/build_setpieces.py` (add `-- --preview <dir>` for renders).
+The two road chunks that meet at the bridge stop halfway, so there is a real river under it.
 The game batches its vertex-painted meshes per 24 m section. Each road tile spans
 12.5 by 24 m at 64 pixels per metre (42 on phones). The red and green channels of a shared texture
 drive asphalt bump and roughness. Lane dividers sit halfway between traffic lanes.
@@ -229,6 +268,7 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
   - Heat 1: two repo cruisers
   - Heat 2: three cruisers, PIT manoeuvres, ambushes from the shoulder, and roadblocks
   - Heat 3: a tow truck makes four, plus rolling roadblocks and more parked cruisers
+  - Heat 3 also closes gates across the road
   - Heat 4: spike strips beside the gap, and Bruisers charging head-on down your lane
   - Heat 4.5+: the Repo Copter, which tracks you outside tunnels until it runs low on fuel
 - The crew works as a squad (`squad.js`). It picks a tactic every 9-14 s and gives each unit a slot:
@@ -238,16 +278,14 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
   - A **PIT** spins you; steer into the slide to catch it early
   - Each unit plans its own line around traffic, wrecks and roadblocks, and keeps clear of its mates
   - A roadblock always leaves one clean lane, never the one you're in
-  - In cooldown a cruiser runs ahead and, from Heat 2, another sweeps up from behind; each only spots
-    you close by in or near its own lane
+  - Once they lose you they come through one lane at a time with searchlights; dodge the light
 - Collisions with momentum: rear-end or side-swipe a cop to damage it, wreck it for its bounty
   (with a slow-motion beat); cops also wreck themselves on traffic, wrecks, roadblocks and spikes
-- Backup is radioed in when a cop goes down. Take out the last one in sight and nobody is left to
-  call it in, which is your window to disappear
+- Backup only comes with a wave. Wreck the whole team and the next one takes longer to arrive
 - Civilian traffic in four lanes (never more than two cars in one stretch), near-miss bonuses
 - Pursuit breakers that topple across the road onto the crew
-- Busted / Evade / Cooldown meters, bounty banked on escape, impound fee and lost bounty on bust,
-  patrol cars during cooldown that restart the chase if you pass close
+- Busted and Evade meters, a gate countdown while you are hunted, bounty banked on escape, impound
+  fee and lost bounty on bust
 - Hedge-arch hideouts that end a pursuit instantly when the crew is far enough back
 - Coins line the nitro bypasses, and passive income also pays down the debt; win state when it reaches 0
 - Music that follows the chase, a geared engine note, sirens that rise and bend as cops close in,

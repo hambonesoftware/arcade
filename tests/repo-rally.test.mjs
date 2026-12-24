@@ -1,9 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {newRun,advance,row,spawnBreaker,spawnRoadblock,spawnPursuer,startChase,zoneAt,SPEED_LIMIT,TOP,NITRO_TOP,BLOWN_TOP,WALL_HIT} from '../repo-rally/core.js';
+import {nextRun,newRun,advance,row,spawnBreaker,spawnRoadblock,spawnPursuer,startChase,fairGate,zoneAt,SPEED_LIMIT,TOP,NITRO_TOP,BLOWN_TOP,WALL_HIT} from '../repo-rally/core.js';
+import {DUE,STRIKES,interestOn,grip,squeeze,dread,makeHeart} from '../repo-rally/pressure.js';
 import {planLine} from '../repo-rally/squad.js';
+import {WARNING,lullFor,strikeFor,crewFor} from '../repo-rally/waves.js';
+import {SEAL,startManhunt,inBeam,beamAim} from '../repo-rally/manhunt.js';
+import {gapOf,makeGate,closingGate,deckAt,bridgeOf,JUMP,TOO_STEEP} from '../repo-rally/setpieces.js';
 import {LANES,KART} from '../repo-rally/vehicles.js';
-import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,curvature,LAP,LIMIT,STREETS,STREET_LIMIT,GORE,streetAt,routeLine,roadBounds} from '../repo-rally/route.js';
+import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,curvature,LAP,LIMIT,HALF,BRIDGE,toBridge,plainRoad,nextPlain,STREETS,STREET_LIMIT,GORE,streetAt,routeLine,roadBounds} from '../repo-rally/route.js';
 // Bends now carry the kart wide, so a test that doesn't steer gets a driver who holds the
 // middle of the road: steer against the offset and damp the sideways speed.
 const keep=s=>Math.max(-1,Math.min(1,-s.x*.9-s.vx*.12));
@@ -296,9 +300,9 @@ test('slip into a side street unseen and the hideout inside it loses them',()=>{
  assert.equal(s.mode,'cooldown');
 });
 
-test('while you cool down, a sweeping van only spots you in its own lane',()=>{
+test('while they search, a sweeping cruiser finds you in its own lane but not two lanes over',()=>{
  const sweep=x=>{
-  const s=quiet();s.objects=[];s.mode='cooldown';s.heat=2;s.speed=TOP;s.x=x;
+  const s=quiet();s.objects=[];s.heat=2;s.speed=TOP;s.x=x;startManhunt(s,2);s.cordon.left=60;s.cordon.at+=2000;
   spawnPursuer(s,'nephew',-30,{role:'search',x:LANES[3],lane:LANES[3],speed:TOP+8});
   const ev=[];for(let i=0;i<60*8;i++)ev.push(...advance(s,1/60,{steer:Math.max(-1,Math.min(1,(x-s.x)*.9-s.vx*.12-s.corner*.1))}));
   return kinds(ev).includes('spotted');
@@ -428,6 +432,87 @@ test('slamming a barrier costs speed and kills the drift without paying it',()=>
  assert.ok(!run(graze,10,{steer:.2}).some(e=>e.kind==='wall'),'a light touch just grinds');
 });
 
+// ---------------------------------------------------------------- urgency: the payment and the squeeze
+const crowd=(s,...spots)=>{s.objects=spots.map(([slot,x,z])=>({type:'pursuer',kind:'nephew',w:.77,l:2.03,mass:1.6,top:41,turn:6.6,hp:120,maxHp:120,bounty:300,role:null,slot,act:null,actT:0,windup:0,route:0,u:0,side:1,x,z,vx:0,stun:0,wrecked:false,spin:0,yaw:0,tires:0,speed:s.speed}));return s.objects;};
+
+test('the payment clock runs while you cruise, warns you, then costs interest, Heat and a chase',()=>{
+ const s=free();const debt=s.debt,first=s.due.amount;
+ let ev=run(s,60*10);
+ assert.ok(Math.abs(s.due.left-(DUE.time-10))<.1);
+ assert.equal(s.debt,debt,'cruising no longer pays anything off');
+ s.due.left=61;ev=run(s,60*62);
+ assert.deepEqual(ev.filter(e=>e.kind==='dueSoon').map(e=>e.left),[60,30,10]);
+ const late=ev.find(e=>e.kind==='overdue');
+ assert.equal(late.interest,interestOn(debt));
+ assert.ok(s.debt>debt&&s.missed===1&&s.heat>=2);
+ assert.equal(s.mode,'pursuit','they come to collect');
+ assert.equal(s.due.amount,first,'the same payment is due again');
+});
+
+test('bounty pays only once you escape; paying in time clears a strike and starts a bigger one',()=>{
+ const s=quiet();s.objects=[];s.bounty=1700;s.nitro=.1;s.strikes=1;s.due.left=100;
+ let ev=run(s,1);
+ assert.ok(kinds(ev).includes('dueReady')&&s.nitro>.9,'enough in hand: a full tank to get away with it');
+ assert.equal(s.due.paid,0);
+ ev=run(s,60*20);
+ const paid=ev.find(e=>e.kind==='paid');
+ assert.ok(paid&&paid.cleared&&paid.left>70);
+ assert.equal(s.strikes,0);assert.equal(s.payments,1);
+ assert.equal(s.due.amount,DUE.first+DUE.step);assert.equal(s.due.paid,0,'the extra came off the debt, not the next payment');
+ assert.ok(s.due.left>DUE.time-DUE.faster-20);
+});
+
+test('part of a payment counts towards it, even if you miss the deadline',()=>{
+ const s=quiet();s.objects=[];s.bounty=600;s.due.left=90;run(s,60*20);
+ assert.ok(s.due.paid>=600&&s.due.paid<s.due.amount);
+ const paid=s.due.paid;s.due.left=.01;run(s,2);
+ assert.equal(s.due.paid,paid);
+});
+
+test('a crowd drags you down at full speed, one car alone does not, and Heat makes it worse',()=>{
+ const rate=(heat,...spots)=>{const s=quiet();s.speed=30;s.heat=heat;return grip(s,crowd(s,...spots),Math.floor(heat)).rate;};
+ const left=['left',-1.7,0],right=['right',1.7,0],front=['front',0,4.6];
+ assert.equal(rate(5,left),0);
+ assert.ok(rate(1,left,right)<.05,'gentle to begin with');
+ assert.ok(rate(3,left,right)>rate(1,left,right)*2);
+ assert.ok(rate(3,left,right,front)>rate(3,left,right));
+ for(let h=1;h<=5;h++)assert.ok(1/rate(h,left,right,front)>4,'always time to react');
+});
+
+test('the crew counts down, and breaking out late pays',()=>{
+ const s=quiet();s.heat=4;s.speed=30;const ev=[];
+ const cops=crowd(s,['left',-1.7,0],['right',1.7,0],['front',0,4.6]);
+ while(s.bust<.85&&ev.length<50)squeeze(s,cops,1/60,4,ev);
+ assert.deepEqual(ev.map(e=>[e.kind,e.n]),[['count',3],['count',2],['count',1]]);
+ assert.ok(dread(s,'play')>.9);
+ const had=s.bounty;for(let i=0;i<120;i++)squeeze(s,[],1/60,4,ev);
+ assert.equal(ev.at(-1).kind,'closeCall');assert.equal(s.bounty,had+ev.at(-1).bounty);
+ assert.equal(dread(s,'play'),0);
+ for(let i=0;i<120;i++)squeeze(s,[],1/60,4,ev);
+ assert.equal(ev.filter(e=>e.kind==='closeCall').length,1,'only once');
+});
+
+test('busts are strikes: the clock, debt and most of the Heat carry over, and the third ends the run',()=>{
+ let s=newRun();
+ for(let n=1;n<=STRIKES;n++){
+  s.spawns=false;s.mode='pursuit';s.heat=4;s.due.left=100-n;s.bust=.99;s.speed=2;crowd(s,['left',-1.7,0]);
+  const e=run(s,30).find(e=>e.kind==='busted');
+  assert.equal(e.strikes,n);assert.equal(e.impounded,n===STRIKES);
+  if(n===STRIKES)break;
+  const next=nextRun(s);
+  assert.equal(next.debt,s.debt);assert.equal(next.due.left,s.due.left);assert.equal(next.strikes,n);
+  assert.ok(next.heat>1&&next.heat<s.heat);
+  s=next;
+ }
+ assert.ok(s.impounded);
+});
+
+test('the heart starts slow and hurries as they close in',()=>{
+ const beats=fear=>{const tick=makeHeart();let n=0;for(let i=0;i<60*30;i++)if(tick(1/60,fear).beat)n++;return n*2;};
+ assert.equal(beats(0),0);
+ assert.ok(beats(.2)>85&&beats(.2)<110);assert.ok(beats(1)>135&&beats(1)<160);
+});
+
 test('a turn starts at the nose and countersteering catches the tail',()=>{
  const s=free(30);
  advance(s,1/60,{steer:1});
@@ -484,4 +569,143 @@ test('Dock 07 shelters only the left lane from rain and aerial tracking',()=>{
   assert.equal(s.evade>0,x<0);
   assert.equal(s.wetness,x<0 ? .08 : 1);
  }
+});
+
+// ---------------------------------------------------------------- urgency: waves, the manhunt, things that shut
+test('the crew comes in waves: hit, fall back, radio warning, harder hit',()=>{
+ const s=newRun();startChase(s,'test');s.heat=2;s.roadblockT=s.trafficT=s.copterT=1e9;s.nextBreaker=s.nextPost=s.nextCool=1e9;
+ const seen=[];let calmGap=0,calmT=0,n=0;
+ while(s.wave.n<3&&n++<60*90){
+  s.bust=0;s.distance=960+n*0;                                   // hold it on one plain stretch
+  for(const e of advance(s,1/60,{steer:keep(s)}))if(e.kind.startsWith('wave'))seen.push(e);
+  if(s.mode!=='pursuit')break;
+  if(s.calm&&s.wave.phase==='lull'&&s.wave.t<3){const near=Math.min(...s.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.role).map(o=>Math.abs(o.z)));calmGap+=near;calmT++;}
+ }
+ assert.deepEqual(seen.slice(0,4).map(e=>e.kind),['waveOver','waveWarn','waveHit','waveOver']);
+ assert.equal(seen[1].n,2);assert.ok(seen[1].label&&seen[0].bounty>0);
+ assert.ok(calmGap/calmT>8,'they give you room between waves: '+(calmGap/calmT).toFixed(1)+' m');
+ for(let h=1;h<5;h++){assert.ok(lullFor(h+1)<lullFor(h)&&strikeFor(h+1)>strikeFor(h));assert.ok(crewFor(h+1).length>=crewFor(h).length);}
+ assert.ok(crewFor(1,3).length>crewFor(1,1).length,'later waves bring more');
+});
+
+test('wreck the whole wave and the next one takes longer to come and pays double',()=>{
+ const over=wrecked=>{const s=quiet();s.objects=[];s.wave.send=0;s.wave.wrecked=wrecked?1:0;s.wave.t=wrecked?9:.01;s.heat=2;
+  const e=run(s,2).find(e=>e.kind==='waveOver');return [e.bounty,s.wave.t];};
+ const [some,wait]=over(false),[all,longer]=over(true);
+ assert.equal(all,some*2);assert.ok(longer>wait+3);
+});
+
+test('lose them and they search: get past the cordon in time and you are out',()=>{
+ for(const lvl of [1,3]){
+  const s=quiet();s.objects=[];s.heat=lvl+.1;s.bounty=500;startManhunt(s,lvl);
+  const need=(s.cordon.at-s.distance)/s.cordon.left;
+  assert.ok(need<TOP,'gas alone can make it at Heat '+lvl+': '+need.toFixed(0)+' m/s');
+  const ev=run(s,60*24);
+  const out=ev.find(e=>e.kind==='escaped');
+  assert.ok(out&&out.bounty>=500&&s.mode==='patrol');
+ }
+ assert.ok(SEAL[5][0]/SEAL[5][1]>TOP,'not at Heat 5');
+});
+
+test('dawdle and the cordon seals: the chase is back on, bounty and wave intact',()=>{
+ const s=quiet();s.objects=[];s.bounty=500;s.wave.n=3;startManhunt(s,1);
+ const ev=[];let n=0;while(s.mode==='cooldown'&&n++<60*45)ev.push(...advance(s,1/60,{steer:keep(s),brake:true}));
+ const hit=ev.find(e=>e.kind==='spotted');
+ assert.equal(hit?.cause,'sealed');assert.equal(s.mode,'pursuit');
+ assert.ok(s.bounty>=500&&s.wave.n===3&&!s.cordon);
+});
+
+test('the searchlight finds you if you sit in it, and the glow warns you first',()=>{
+ const s=quiet();s.objects=[];s.heat=2;s.x=0;startManhunt(s,2);
+ const c=spawnPursuer(s,'nephew',-14,{role:'search',x:0,lane:0,speed:s.speed,phase:-s.time*1.5});c.u=0;s.u=0;
+ assert.ok(inBeam(s,c)&&Math.abs(beamAim(s,c))<.2);
+ let warned=0,ev=[];
+ for(let i=0;i<120&&s.mode==='cooldown';i++){c.z=-14;c.x=s.x;ev.push(...advance(s,1/60,{steer:keep(s)}));if(s.mode==='cooldown')warned=Math.max(warned,dread(s,'play'));}
+ assert.equal(ev.find(e=>e.kind==='spotted')?.cause,'found');
+ assert.ok(warned>.5,'the screen reacts before they are sure');
+});
+
+test('a closing gate: early is wide, late is a squeeze that pays more, too late is a crash',()=>{
+ const at=(left,x=0)=>{const s=quiet();s.objects=[];s.x=x;s.speed=TOP;const g=makeGate(3,left,5,'chase');s.objects.push(g);const ev=run(s,20);return {g,s,ev};};
+ const wide=at(4),tight=at(1.45),late=at(.3);
+ assert.ok(!wide.ev.find(e=>e.kind==='gateThrough').tight);
+ assert.ok(tight.ev.find(e=>e.kind==='gateThrough').tight);
+ assert.ok(late.ev.some(e=>e.kind==='gateSmash')&&late.s.speed<TOP*.8);
+ const s=quiet();s.objects=[];s.speed=NITRO_TOP;s.distance=Array.from({length:LAP/4},(_,i)=>i*4).find(d=>d>960&&fairGate(d));const g=closingGate(s,140,5);
+ let n=0;while(!g.passed&&n++<600)advance(s,1/60,{steer:Math.max(-1,Math.min(1,keep(s)-s.corner/9.5)),nitro:s.speed<41});
+ assert.equal(g.passed,'gate','some nitro makes the hardest one');
+});
+
+test('gates only go where they can shut the whole road, and there is always a spot soon',()=>{
+ for(let d=0;d<LAP;d+=2){
+  const at=nextPlain(d,12);
+  assert.ok(plainRoad(at,12)&&at-d<=360,'from '+d+' the next spot is '+(at-d)+' m on');
+ }
+ assert.ok(!plainRoad(BRIDGE.at)&&!streetAt(BRIDGE.at,20)&&!tunnelAt(BRIDGE.at)&&!bypassAt(BRIDGE.at));
+ assert.equal(toBridge(BRIDGE.at-100),100);assert.equal(toBridge(BRIDGE.at+LAP-7),7);
+});
+
+// Drive at the bridge from 240 m out with a unit on the bumper.
+function bridgeRun(speed,heat=2.5,input={}){
+ const s=quiet();s.objects=[];s.heat=heat;s.wave.t=99;s.distance=BRIDGE.at-240;s.speed=speed;
+ const c=spawnPursuer(s,'nephew',-14,{x:0,speed});s.attackT=s.tacticT=1e9;
+ const ev=[];let high=0,n=0;
+ while(s.distance<BRIDGE.at+70&&n++<60*30&&!s.busted){
+  if(speed<TOP)s.speed=Math.min(s.speed,speed);
+  s.bust=0;ev.push(...advance(s,1/60,{steer:keep(s),...input}));high=Math.max(high,s.y);
+ }
+ return {s,c,ev,high,secs:n/60};
+}
+test('the bridge goes up when they are chasing you; get there in time and you jump it',()=>{
+ const {s,ev,high}=bridgeRun(TOP);
+ assert.ok(kinds(ev).includes('bridgeUp'));
+ const jump=ev.find(e=>e.kind==='jump');
+ assert.ok(jump&&jump.bounty===250&&high>1.5&&high<9,'flew '+high.toFixed(1)+' m up');
+ assert.ok(kinds(ev).includes('landed')&&s.y===0&&!s.air&&s.speed>TOP-8);
+ assert.ok(!kinds(ev).includes('bridgeShut'));
+ // nobody after you, or low Heat: it stays down
+ assert.ok(!kinds(bridgeRun(TOP,1.5).ev).includes('bridgeUp'));
+});
+
+test('too slow and the bridge stops you, then lets you go; anyone behind you is stuck too',()=>{
+ const {s,ev,secs}=bridgeRun(20);
+ assert.ok(kinds(ev).includes('bridgeShut')&&!kinds(ev).includes('jump'));
+ assert.ok(s.distance>=BRIDGE.at+70,'and it comes down again, '+secs.toFixed(0)+' s in all');
+ // a unit well back meets a raised leaf after you have flown it
+ const q=quiet();q.objects=[];q.heat=2.5;q.wave.t=99;q.distance=BRIDGE.at-240;q.speed=TOP;q.attackT=q.tacticT=1e9;
+ const c=spawnPursuer(q,'nephew',-42,{x:0,speed:TOP,top:TOP-4});const seen=[];
+ for(let i=0;i<60*12;i++)seen.push(...advance(q,1/60,{steer:keep(q)}));
+ assert.ok(kinds(seen).includes('jump')&&kinds(seen).includes('bridgeCut')&&c.held);
+});
+
+test('the deck is flat when shut, meets in the middle, and opens a gap as it lifts',()=>{
+ const shut={lift:0},up={lift:JUMP},wall={lift:TOO_STEEP+.2};
+ for(let p=-14;p<=14;p++)assert.equal(deckAt(shut,p),0);
+ assert.equal(deckAt(up,-13),0);assert.ok(deckAt(up,-6)>1.5&&deckAt(up,-1)>deckAt(up,-6)&&deckAt(up,0)===null);
+ assert.ok(Math.abs(deckAt(up,-5)-deckAt(up,5))<1e-9&&deckAt(wall,-2)===null);
+});
+
+test('a full tank in a lull gets you out of sight; the same run into a wave does not',()=>{
+ const flee=calm=>{
+  const s=quiet();s.objects=[];s.heat=2.2;s.speed=TOP;s.distance=960;s.nitro=1;s.wave.t=99;s.wave.phase=calm?'lull':'strike';s.calm=calm;s.attackT=99;
+  spawnPursuer(s,'nephew',calm?-12:-5,{x:0,speed:TOP});spawnPursuer(s,'nephew',calm?-17:-6,{x:2.4,speed:TOP});
+  const ev=[];let n=0,wide=0;while(n++<60*11&&s.mode==='pursuit'){s.bust=0;ev.push(...advance(s,1/60,{steer:Math.max(-1,Math.min(1,keep(s)-s.corner/9.5)),nitro:true}));}
+  return kinds(ev).includes('evaded');
+ };
+ assert.ok(flee(true));assert.ok(!flee(false));
+});
+
+test('a hedge ends the search there and then, unless a light is on you or someone is right behind',()=>{
+ const hide=(copZ)=>{
+  const s=quiet();s.objects=[];s.heat=2;s.bounty=640;s.speed=TOP;s.x=3.4;startManhunt(s,2);
+  if(copZ!==null){const c=spawnPursuer(s,'nephew',copZ,{role:'search',x:-4.2,lane:-4.2,speed:s.speed});c.wait=0;}
+  s.objects.push({type:'cooldown',x:3.4,z:6,r:1.4,route:0});
+  const ev=[];for(let i=0;i<40&&s.mode==='cooldown';i++)ev.push(...advance(s,1/60,{steer:Math.max(-1,Math.min(1,(3.4-s.x)*.9-s.vx*.12))}));
+  return {s,ev};
+ };
+ const clear=hide(null),out=clear.ev.find(e=>e.kind==='escaped');
+ assert.equal(out?.how,'hidden');assert.ok(out.bounty>=640);
+ assert.ok(clear.s.mode==='patrol'&&!clear.s.cordon&&!clear.s.hidden&&clear.s.bounty===0);
+ const near=hide(-9);
+ assert.ok(kinds(near.ev).includes('hideFail')&&near.s.mode!=='patrol');
 });

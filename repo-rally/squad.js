@@ -27,14 +27,15 @@ const across=(s,c)=>c.x-routeLine(s.route,s.distance+c.z);
 
 // Where a slot is: x across the kart's road and z ahead of the kart.
 export function slotSpot(s,slot,car){
+ const rest=s.calm?8:0;                    // between waves they give you room
  const L=s.half,lead=clamp(s.u+s.vx*.3,-L,L),beside=car.w+KART.w,open=openSide(s);
  const bumper=car.l+KART.l;
  const side=slot==='left'?-1:slot==='right'?1:open;
  switch(slot){
-  case 'tail':return {x:lead,z:-bumper-1.5};
-  case 'tail2':return {x:lead*.5,z:-bumper-6.5};
-  case 'tail3':return {x:0,z:-bumper-12};
-  case 'tail4':return {x:0,z:-bumper-17.5};
+  case 'tail':return {x:lead,z:-bumper-1.5-rest};
+  case 'tail2':return {x:lead*.5+(rest&&!s.route?2.4:0),z:-bumper-6.5-rest};
+  case 'tail3':return {x:rest&&!s.route?-2.8:0,z:-bumper-12-rest};
+  case 'tail4':return {x:0,z:-bumper-17.5-rest};
   case 'quarter':return {x:s.u+car.side*(beside+.45),z:-KART.l-car.l*.42,side:car.side};
   case 'side':case 'left':case 'right':return {x:s.u+side*(beside+.5),z:.15,side};
   case 'frontL':return {x:clamp(s.u-1.45,-L,L-2.9),z:bumper+5.5};
@@ -49,7 +50,7 @@ function permute(a){return a.length<2?[a]:a.flatMap((x,i)=>permute([...a.slice(0
 export function assignSlots(s,cops){
  const units=cops.filter(c=>!c.role&&!c.apart).slice(0,4);
  if(!units.length)return;
- let slots=PLANS[s.route?'file':s.tactic][units.length-1];
+ let slots=PLANS[s.route||s.calm?'file':s.tactic][units.length-1];
  // no room between the kart and the barrier: the barrier does that unit's job
  slots=slots.map(k=>k==='left'&&!roomFor(s,-1,units[0])||k==='right'&&!roomFor(s,1,units[0])?'quarter':k);
  let best=null,low=1e9;
@@ -90,6 +91,8 @@ export function runSquad(s,cops,dt,lvl,events){
   s.slotT=0;
  }
  if(s.slotT<=0){s.slotT=.5;assignSlots(s,cops);}
+ // A lull: nobody attacks. They sit back and wait for the call.
+ if(s.calm){s.boxed=false;s.attackT=Math.max(s.attackT,.8);for(const c of free)c.act=null;return;}
  const boxed=s.tactic!=='hunt'&&boxedIn(s,cops);
  if(boxed&&!s.boxed)events.push({kind:'boxin'});
  s.boxed=boxed;
@@ -163,7 +166,10 @@ export function driveUnit(s,car,dt,lvl){
  let tx=s.u,vt=null,tz=0,horizon=car.kind==='truck'?1.35:1.75;
  if(car.role==='patrol'){tx=me;vt=15;}
  else if(car.role==='parked'){tx=me;vt=0;}
- else if(car.role==='search'){tx=car.lane;vt=s.speed+(car.z<-6?9:4);}
+ else if(car.role==='search'){
+  // each waits its turn, then comes through slowly enough for its light to sweep the road
+  car.wait=Math.max(0,(car.wait||0)-dt);tx=car.lane;vt=s.speed+(car.wait>0?-1:car.z<-24?9:5);
+ }else if(car.role==='off'){tx=me;vt=13;}            // called off, going home
  else if(car.role==='charge'){
   // charges down your lane, committing once it's close
   tx=car.z>18&&!car.apart?s.x:me;vt=-16;
@@ -184,6 +190,11 @@ export function driveUnit(s,car,dt,lvl){
   if(tz>bumper&&car.z<bumper+.8&&!car.act){
    const du=across(s,car)-s.u,way=Math.abs(du)>.6?Math.sign(du):openSide(s);
    tx=s.u+(roomFor(s,way,car)?way:-way)*(car.w+KART.w+.55);
+  }else if(s.calm&&car.z>-bumper+.8){
+   // dropping back past the kart: get out of its lane before slowing down
+   const du=across(s,car)-s.u,way=Math.abs(du)>.6?Math.sign(du):openSide(s),clear=Math.abs(du)>car.w+KART.w+.2;
+   tx=s.u+(roomFor(s,way,car)?way:-way)*(car.w+KART.w+.55);
+   if(!clear&&car.z>0)vt=s.speed+1;
   }
   if(car.act){
    car.actT-=dt;car.windup=Math.max(0,car.windup-dt);
@@ -208,7 +219,8 @@ export function driveUnit(s,car,dt,lvl){
  const level=(car.tires>0?.5:1)*(.86+.14*car.hp/car.maxHp);
  // Left behind, they floor it; the further back, the harder, but nitro still outruns them.
  car.rush=Math.max(0,(car.rush||0)-dt);
- const chasing=car.z<-14?Math.min(2.5,(-14-car.z)*.15):0;
+ // In a lull they don't press, and once they lose sight of you they are only guessing.
+ const chasing=s.calm&&!car.role?(car.z<-46?-10:-5):car.z<-14?Math.min(2.5,(-14-car.z)*.15):0;
  const lim=(car.top+lvl*.7+chasing)*level;
  if(vt===null)vt=s.speed+clamp((tz-car.z)*1.7,-17,16);
  if(car.role!=='charge'){
