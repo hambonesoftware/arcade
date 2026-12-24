@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import * as Mo from './models.js';
-import { CHUNK, HALF, SPUR, tunnelAt, bypassAt, curvature } from '../route.js';
+import { CHUNK, HALF, SPUR, LAP, passingWidth, tunnelAt, bypassAt, curvature } from '../route.js';
 import { tunnelBay } from './tunnel.js';
 import { makeStreets } from './streets.js';
 import { wetRoad } from './weather.js';
@@ -96,6 +96,11 @@ export function makeWorld(scene) {
   const shortcutMap=T.bypassTex(stone);
   const shortcutMat=new THREE.MeshStandardMaterial({map:shortcutMap,roughness:.74,
     emissiveMap:shortcutMap,emissive:0xffffff,emissiveIntensity:.36});
+  const passingMat=wetRoad(new THREE.MeshStandardMaterial({
+    name:'Pavement',map:T.bypassTex(stone,true),roughness:.8,envMapIntensity:.62
+  }));
+  const deckMap=T.labelTex('DOCK  07','#144b57','#fbf3d7',456,108);
+  const deckSign=new THREE.MeshStandardMaterial({map:deckMap,emissiveMap:deckMap,emissive:0xffffff,emissiveIntensity:.7});
   const signs = {};
   const chevrons = { [-1]: chevronMaterial(-1), [1]: chevronMaterial(1) };
   const chevronGeo = new THREE.PlaneGeometry(.92, .69);
@@ -217,7 +222,9 @@ export function makeWorld(scene) {
   function dress(ch, zoneId, section) {
     const s = SPEC[zoneId], m = mats[zoneId], R = T.rng(37 + section*101);
     const cut=bypassAt((section+.5)*CHUNK), lane=streets.near(section);
-    const extra=(side,z)=>side===cut?.side ? (bypassAt(section*CHUNK-z)?.width||0) : 0;
+    const start=((section*CHUNK)%LAP+LAP)%LAP;
+    const wide=side=>passingWidth(start+CHUNK/2,side)>0;
+    const extra=(side,z)=>side===cut?.side ? (bypassAt(start-z)?.width||0) : passingWidth(start-z,side);
     ch.zoneId = zoneId;
     ch.road.name = 'Road_'+zoneId;
     ch.road.geometry = section%2 ? reverseWear : roadGeo;
@@ -278,20 +285,25 @@ export function makeWorld(scene) {
       bakeProps(ch.props,ch.baked);
       return;
     }
-    if(cut){
-      const side=cut.side;
-      const lane=Mo.geo('bypass-'+side+'-'+cut.local,()=>{
+    function ribbon(side,material){
+      const lane=Mo.geo('shoulder-'+side+'-'+start,()=>{
         const geo=new THREE.PlaneGeometry(1,CHUNK,1,12).rotateX(-Math.PI/2).translate(0,.012,-CHUNK/2);
         const {position,uv}=geo.attributes;
         for(let i=0;i<position.count;i++){
           const width=extra(side,position.getZ(i));
           const outer=position.getX(i)*side>0;
-          position.setX(i,side*(CURB+(outer?width:0)));
+          // Cover the painted shoulder line where the passing lane opens.
+          const inset=material===passingMat ? Math.min(.58,width) : 0;
+          position.setX(i,side*(CURB+(outer?width:-inset)));
           uv.setX(i,outer?1:1-width/SPUR);
         }
         return geo;
       });
-      ch.props.add(Mo.mk(lane,shortcutMat,0,0,0,{cast:false}));
+      ch.props.add(Mo.mk(lane,material,0,0,0,{cast:false}));
+    }
+    if(cut){
+      const side=cut.side;
+      ribbon(side,shortcutMat);
       const mint=Mo.glow('#35ffab',2.2);
       for(let z=-1.5;z>-CHUNK;z-=3){
         const x=side*(3.96+OUT+extra(side,z));
@@ -307,7 +319,7 @@ export function makeWorld(scene) {
         box(mint,x,4.02,-11.84,3.68,.081,.04,false);
       }
     }
-    const crossing = !cut && !lane && section%4===1;
+    const crossing = !cut && !wide(-1) && !lane && section%4===1;
     if(crossing) {
       const bridge = (zoneId==='plaza'||zoneId==='cliff') && Mo.district('Crossing');
       if(bridge) put(bridge,0,-12);
@@ -423,7 +435,7 @@ export function makeWorld(scene) {
       if (R() < 0.3) place(Mo.makeLighthouse(), oceanEdge + 16 + R() * 10, -CHUNK / 2);
       else if (R() < 0.4) place(Mo.makeMuseum(), -15 - OUT, -CHUNK / 2, true);
     } else if (zoneId === 'airport') {
-      for (let z = -1; z > -CHUNK; z -= 3) for (const side of [-1, 1]) { const l = Mo.makeRunwayLight(side < 0 ? '#5aa0ff' : '#ffd23a'); l.position.set(side * (CURB + extra(side,z) + 0.8), 0, z); ch.props.add(l); }
+      for (let z = -1; z > -CHUNK; z -= 3) for (const side of [-1, 1]) { const l = Mo.makeRunwayLight(side < 0 ? '#5aa0ff' : '#ffd23a'); l.position.set(side * (CURB + (side===cut?.side?extra(side,z):0) + 0.8), 0, z); ch.props.add(l); }
       const side=cut ? -cut.side : (section%2?1:-1);
       box(steel,side*(6+OUT),4.5,-6,.17,9,.17);
       box(steel,side*(6+OUT),9,-6,2.2,1.05,.22);
@@ -434,6 +446,37 @@ export function makeWorld(scene) {
       else if (r < 0.55) place(Mo.makeTower(), 14 + OUT, -CHUNK / 2);
       else if (r < 0.8) place(Mo.makePlane(R), (R() < 0.5 ? -1 : 1) * (11 + OUT), -CHUNK / 2);
       if (R() < 0.5) place(Mo.makeWindsock(), (R() < 0.5 ? -1 : 1) * (CURB + 3), -R() * CHUNK);
+    }
+    // Long buildings and fences need full clearance even on a taper.
+    if(wide(-1)){
+      for(const obj of ch.props.children){
+        const side=Math.sign(obj.position.x);
+        if(side && wide(side))obj.position.x+=side*SPUR;
+      }
+      for(const side of [-1,1])if(wide(side)){
+        ribbon(side,passingMat);
+        for(let z=-2;z>-CHUNK;z-=4){
+          const x=side*(CURB+extra(side,z)+.22);
+          box(steel,x,.35,z,.1,.7,.12,false);
+          box(Mo.glow('#ffb541',1.6),x,.69,z,.14,.16,.15,false);
+        }
+      }
+    }
+    // Cantilevered freight deck. Only the outside edge has pillars so a
+    // driver can dive under cover or pull back out anywhere along the lane.
+    if(start>=48 && start<120){
+      const x=-CURB-SPUR-.42;
+      box(cement,x+.4,5,-12,8,.52,24);
+      box(steel,-CURB+.37,4.72,-12,.26,.58,24);
+      for(const z of [-3,-9,-15,-21]){
+        box(cement,x,2.4,z,.65,4.8,.72);
+        box(yellow,x,1,z,.7,.72,.76);
+        box(steel,x+1.9,4.6,z,4.3,.32,.3);
+        box(Mo.glow('#a8faff',3),x+2,4.41,z,2.6,.07,.18,false);
+        box(steel,-CURB+.37,5.7,z,.09,1,.09);
+      }
+      for(const y of [5.58,6.08])box(steel,-CURB+.37,y,-12,.1,.1,24);
+      if(start===48)ch.props.add(Mo.mk(Mo.geo('dock-panel',()=>new THREE.PlaneGeometry(3.8,.9)),deckSign,x+2,4.91,.04,{cast:false}));
     }
     if (lane) { lane.clear(ch.props); lane.dress(ch.props, R); }
     bakeProps(ch.props, ch.baked);

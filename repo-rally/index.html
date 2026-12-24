@@ -61,7 +61,7 @@ body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{
  #toast{top:calc(max(9px,env(safe-area-inset-top)) + 112px + 19vw)}
 }
 @media(max-height:500px){#mirror{width:min(37vw,49vh)}#toast{top:30%}}
-#sound{position:absolute;pointer-events:auto;left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px);color:#fff3cf;font:700 12px system-ui;border-radius:99px;padding:9px 13px;touch-action:manipulation}
+#assist,#sound{position:absolute;pointer-events:auto;left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px);color:#fff3cf;font:700 12px system-ui;border-radius:99px;padding:9px 13px;touch-action:manipulation}
 #sound[aria-pressed=true]{color:#ffdb79}
 /* --- pursuit HUD --- */
 #bountyRow{font-weight:900;font-size:12px;letter-spacing:.1em;color:rgba(255,226,166,.55);text-align:right;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -107,7 +107,12 @@ body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{
 @media(pointer:coarse){#gear{right:calc(max(9px,env(safe-area-inset-right)) + 40px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 74px)}}
 @media(max-width:550px) and (orientation:portrait){#radio{top:calc(max(9px,env(safe-area-inset-top)) + 158px + 19vw);max-width:62vw}}
 
+#assist{left:calc(max(12px,env(safe-area-inset-left)) + 96px)}
+#assist[aria-pressed=true]{color:#8fffd5}
+@media(pointer:coarse){#assist{left:max(16px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 194px)}}
 body.looking #controls{display:none}
+#toast.hint{top:max(24%,92px);white-space:normal;width:max-content;max-width:85vw;text-align:center;font:700 clamp(12px,1.5vw,15px) system-ui;color:#fff3cf;-webkit-text-stroke:0;background:#131c1bc9;border-radius:16px;padding:6px 14px}
+@media(max-width:600px) and (orientation:portrait){#toast.hint{top:max(24%,calc(112px + 19vw))}}
 </style>
 <script>
 // Plain script: runs even when the game modules can't, so a phone never just shows a blank page.
@@ -170,8 +175,9 @@ body.looking #controls{display:none}
  <div id="speedNum"><span id="speed">0</span> <span id="speedUnit">KM/H</span></div>
  <div id="gear" aria-hidden="true">1</div>
  <div id="radio" role="status"><b></b><span></span></div>
+ <button type="button" class="chip" id="assist" title="Reduce outward pull in turns" aria-pressed="false">Assist off</button>
  <button type="button" class="chip" id="sound" aria-pressed="false">Sound off</button>
- <div id="controls">← → steer · ↓ brake · ↑ / Shift nitro · Space drift · C or mirror: look back · M sound</div>
+ <div id="controls">← → steer · ↓ brake · X coast · ↑ / Shift nitro · Space drift · C or mirror: look back · M sound</div>
  <div id="meter" data-mode="pursuit"><span class="bust">BUSTED</span><div class="bar bust"><div class="fill" id="bustFill"></div></div><div class="bar"><div class="fill" id="evadeFill"></div></div><span id="evadeLabel"></span></div>
  <canvas id="radar" width="160" height="160" aria-hidden="true"></canvas>
  <button type="button" class="pedal" id="brakeBtn" aria-label="Brake">BRAKE</button>

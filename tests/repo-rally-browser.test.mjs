@@ -22,8 +22,23 @@ try{
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1200,height:720},isMobile:mobile,hasTouch:mobile});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
+ if(process.env.RALLY_TRACE){
+  page.on('console',msg=>console.log(new Date().toISOString(),msg.text().slice(0,250)));
+  page.on('pageerror',e=>console.error(e));
+  await page.addInitScript(()=>{
+   for(const event of ['webglcontextlost','webglcontextrestored'])
+    document.addEventListener(event,()=>console.log(event),true);
+   const timer=setInterval(()=>{
+    console.log(document.querySelector('#loadMsg')?.textContent,!!window.__rr,window.__repoRally?.state.distance);
+    if(window.__repoRally?.state.distance>0)clearInterval(timer);
+   },5000);
+  });
+ }
  await page.goto(process.env.RALLY_URL||'http://127.0.0.1:'+server.address().port+'/');
- await page.waitForSelector('#loading',{state:'hidden',timeout:120000});
+ await page.waitForFunction(()=>document.querySelector('#loading.failed') ||
+  !document.querySelector('#loading')?.offsetHeight,null,{timeout:Number(process.env.RALLY_START_TIMEOUT)||120000,polling:250});
+ assert.equal(await page.locator('#loading.failed').count(),0,
+  [await page.locator('#loadMsg').textContent(),...errors].join('\n'));
  const capture=async name=>{
   if(process.env.RALLY_CAPTURE)await page.screenshot({path:'repo-rally/screenshots/'+name+'.png'});
  };
@@ -63,6 +78,11 @@ try{
   await page.click('#sound');
   await page.waitForSelector('#sound[aria-pressed=false]');
  }
+ const assist=page.locator('#assist');
+ assert.equal(await assist.getAttribute('aria-pressed'),String(mobile));
+ await assist.click();
+ assert.equal(await assist.getAttribute('aria-pressed'),String(!mobile));
+ await assist.click();
  const end=await sample();
  assert.ok(end.distance>start.distance);
  // Jump farther than the full scenery ring. The road under the driver must refresh
@@ -78,6 +98,27 @@ try{
     return roads.some(m=>m.parent.position.z>=0 && m.parent.position.z<24 && m.material.roughnessMap);
    },zone,{timeout:10000});
   }
+ }
+ if(process.env.RALLY_RESTORE){
+  await page.evaluate(async()=>{
+   const canvas=document.querySelector('#world');
+   const ext=window.__rr.renderer.getContext().getExtension('WEBGL_lose_context');
+   if(!ext)throw new Error('WEBGL_lose_context unavailable');
+   const s=window.__repoRally.state;
+   const lost=new Promise(resolve=>canvas.addEventListener('webglcontextlost',resolve,{once:true}));
+   const restored=new Promise(resolve=>canvas.addEventListener('webglcontextrestored',resolve,{once:true}));
+   ext.loseContext();
+   await lost;
+   const distance=s.distance;
+   await new Promise(resolve=>setTimeout(resolve,300));
+   if(s.distance!==distance)throw new Error('Simulation moved during graphics loss');
+   ext.restoreContext();
+   await restored;
+   if(s!==window.__repoRally.state)throw new Error('Run reset');
+  });
+  const before=await sample();
+  await page.waitForFunction(d=>window.__repoRally.state.distance>d,before.distance);
+  assert.equal(await page.locator('#loading').isVisible(),false);
  }
  assert.deepEqual(errors,[]);
  console.log({start,end});
