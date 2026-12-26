@@ -29,7 +29,7 @@ export function makeStreets(chevrons, shopSigns) {
   const planks = () => M('#ffffff', { map: T.once('street-planks', () => T.woodTex('#8a4a38', 11, 6, false)), roughness: 0.85 });
   const tin = () => M('#ffffff', { map: T.once('tin', () => T.stripeTex('#8d979b', '#76828a', 32)), roughness: 0.55, metalness: 0.35 });
   const signFor = (street) => T.once('exit-' + street.id, () => {
-    const map = T.exitSign(street.name, street.side);
+    const map = T.exitSign(street.hideout, street.side, street.name);
     return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.5 });
   });
 
@@ -129,8 +129,45 @@ export function makeStreets(chevrons, shopSigns) {
 
     // The turn-off itself: a sign over the slip lane, then the wedge.
     const steel = M('#465057');
+    const beacon=glow('#64ffcd',2);
+    const gate=tAt(-CHUNK/2)===street.length/2;
+    if(gate){
+      const z=-CHUNK/2;
+      // The farm and airfield already have a barn and hangar around this bay.
+      if(kind!=='farm'&&kind!=='apron'){
+        const cladding=kind==='alley'?brick():kind==='pier'?planks():tin();
+        box(cladding,z-3,0,5.56,8.3,1.1,13);
+        for(const edge of [-1,1]){
+          box(cladding,z-3,edge*3.88,2.5,.45,5,13);
+          for(const dz of [-8,-4,0,3]){
+            box(steel,z+dz,edge*3.55,2.45,.22,4.9,.32);
+            box(glow('#ffcb80',2.6),z+dz,edge*3.4,2.3,.12,.85,.19,false);
+          }
+          box(steel,z-3,edge*3.45,4.72,.24,.4,13);
+        }
+        for(const dz of [-7,-2,2])box(glow('#ffe5ae',2),z+dz,0,4.58,3.2,.09,.22,false);
+      }
+      const plaque=T.once('hideout-'+street.id,()=>{
+        const map=T.labelTex(street.hideout.toUpperCase(),'#103536','#a5ffde',640,120);
+        return new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.95});
+      });
+      for(const edge of [-1,1]){
+        box(steel,z,edge*3.57,1.99,.25,3.98,.34);
+        box(beacon,z+.2,edge*3.57,1.85,.11,3.7,.08,false);
+        for(let i=0;i<4;i++)box(beacon,z+3+i*2.7,edge*3.19,.05,.11,.04,1.9,false);
+      }
+      box(steel,z,0,3.58,7.4,1,.33);
+      box(beacon,z,0,3,7.4,.07,.36,false);
+      at(z+.19,0,mk(geo('safe-sign',()=>new THREE.PlaneGeometry(4.95,.9)),plaque,0,0,0,{cast:false}),0,3.58);
+      for(let i=0;i<16;i++)for(let row=0;row<2;row++)
+        box((i+row)%2?M('#16252a'):M('#fff1c4'),z+row*.41,(i-7.5)*.41,.037,.41,.024,.41,false);
+    }
     for (let z = 0; z > -CHUNK; z -= 1) {
       const t = tAt(z);
+      if(t>=-26&&t<24&&t%4===0){
+        const e=extent(base-z);
+        put(mk(cube(),beacon,side*(e.outer-.24),.045,z,{s:[.18,.045,2.8],cast:false}));
+      }
       if (t >= -31 && t < -30) {
         const x = side * (HALF + SLIP_WIDTH + 1.1);
         put(mk(cube(), steel, x, 3.1, z, { s: [0.24, 6.2, 0.24] }));
@@ -167,7 +204,7 @@ export function makeStreets(chevrons, shopSigns) {
         const z = -6 - 12 * k;
         if (!wide(z)) continue;
         const shop = district(['Mill', 'Foundry', 'Depot'][Math.floor(R() * 3)]);
-        if (shop) { shop.scale.y = 0.95 + R() * 0.3; at(z, STREET_HALF + 5.6, shop, -side * Math.PI / 2); }
+        if (shop) { shop.scale.y = 1.1 + R() * 0.36; at(z, STREET_HALF + 5.6, shop, -side * Math.PI / 2); }
         const sign = mk(geo('alley-neon', () => new THREE.PlaneGeometry(2.5, 0.8)), shopSigns[Math.floor(R() * 3)], 0, 0, 0, { cast: false });
         at(z + 4, -(STREET_HALF + 0.62), sign, side * Math.PI / 2, 2.9);
       }

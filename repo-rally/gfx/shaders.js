@@ -83,6 +83,7 @@ export const GradeShader = {
     tDiffuse: { value: null },
     rearView: { value: null }, showMirror: { value: true }, mirrorBox: { value: new THREE.Vector4() },
     uBlur: { value: 0 },
+    uHood: { value: false },
     uHeat: { value: 0 },
     uTime: { value: 0 },
     uHit: { value: 0 },
@@ -94,7 +95,7 @@ export const GradeShader = {
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse, rearView;
     uniform vec4 mirrorBox;
-    uniform bool showMirror;
+    uniform bool showMirror, uHood;
     uniform float uBlur, uHeat, uTime, uHit, uLines;
     varying vec2 vUv;
     void main() {
@@ -107,7 +108,12 @@ export const GradeShader = {
       vec2 center = vec2( 0.5, 0.54 );
       vec2 dir = vUv - center;
       float d = length( dir );
-      float amt = uBlur * smoothstep( 0.22, 0.66, d );
+      // Keep the bonnet and chase car in focus as scenery streams past.
+      float edge = smoothstep(0.19, 0.53, abs(dir.x));
+      float road = smoothstep(0.25,0.54, d) * smoothstep(0.10,0.28,abs(dir.x));
+      float mask = max(edge,road*.68);
+      if (uHood) mask *= smoothstep(.19,.36,vUv.y);
+      float amt = uBlur * mask;
       vec3 col = vec3( 0.0 );
       for ( int i = 0; i < 10; i ++ ) {
         float t = float( i ) / 9.0;

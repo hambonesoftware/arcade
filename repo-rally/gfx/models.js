@@ -220,6 +220,7 @@ function prepCar(src, cap) {
   const seat = root.getObjectByName('Anchor_Driver');
   if (cap && seat && CHARS.raccoon_lite) {
     const d = tintCap(CHARS.raccoon_lite.clone(true), cap);
+    if(cap===CREW.cruiser)d.name='CruiserDriver';
     d.position.copy(seat.position); d.scale.setScalar(0.47); d.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     root.remove(seat); root.add(d);
   }
@@ -237,7 +238,7 @@ function prepCar(src, cap) {
       spin.add(c); steer.add(spin); root.add(steer);
       bakeStatic(spin);
       keep.push(steer);
-    } else if (LIVE.test(c.name)) {
+    } else if (LIVE.test(c.name)||c.name==='CruiserDriver') {
       keep.push(c);
       if (c.name === 'Rotor' || c.name === 'TailRotor') bakeStatic(c);
     }
@@ -549,8 +550,17 @@ function sirenPair(g, y, z, w, colorA = '#ff3b2f', colorB = '#3a6bff') {
 }
 
 // Pursuers are built facing -z like the kart; render.js turns them to face the player.
-export function makeVan() {
-  return CARS.cruiser ? pursuerFromGlb(CARS.cruiser, '#22407e', { size: [1.9, 4.6], z: 0 }) : procVan();
+export function makeVan(closeup=false) {
+  const car=CARS.cruiser ? pursuerFromGlb(CARS.cruiser, CREW.cruiser, { size: [1.9, 4.6], z: 0 }) : procVan();
+  if(closeup){
+    const driver=car.getObjectByName('CruiserDriver');
+    if(driver){
+      driver.clear();
+      driver.add(makeRaccoonHead(CREW.cruiser));
+      car.userData.speaker=driver;
+    }
+  }
+  return car;
 }
 function procVan() {
   const g = new THREE.Group();

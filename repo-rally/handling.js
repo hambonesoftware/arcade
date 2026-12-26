@@ -22,12 +22,15 @@ export function steerCar(s,dt,inp,steer,grip,lock){
  // The rear rotates around the travel vector without kicking the car sideways.
  s.heading+=s.slip-lastSlip;
  const aim=Math.atan2(lateral,speed)+s.slip;
- const rate=clamp((aim-s.heading)*(assist?18:15),-2.45,2.45);
- s.yawRate=follow(s.yawRate,rate,26-5*wet,dt);
+ // Unwind quickly on release or reversal. Keep momentum during a committed slide.
+ const unwind=Math.abs(steer)<.05||steer*s.vx<0;
+ const catchUp=(unwind?1:0)*(1-slide);
+ const rate=clamp((aim-s.heading)*((assist?21:18)+10*catchUp),-3.3,3.3);
+ s.yawRate=follow(s.yawRate,rate,34+12*catchUp-5*wet,dt);
  s.heading=clamp(s.heading+s.yawRate*dt,-.91,.91);
  const old=s.vx;
  const desired=clamp(Math.tan(s.heading-s.slip)*v,-17,17);
- const response=(assist?12:10)*(1-.27*wet)*(1-.57*slide);
+ const response=((assist?15:13)+10*catchUp)*(1-.27*wet)*(1-.57*slide);
  s.vx=follow(old,desired,response,dt);
  s.lateralG=follow(s.lateralG,clamp((s.vx-old)/dt/22-s.corner/12,-1,1),9,dt);
  s.wheel=follow(s.wheel,steer*.38-s.slip*.91,14,dt);

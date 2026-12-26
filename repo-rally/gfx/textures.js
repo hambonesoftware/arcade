@@ -193,6 +193,12 @@ export function roadTex(kind, stone, seed) {
   for(const side of [-1,1]){
     line((HALF-.42)*side, .105, runway?'#f6ede0':'#e4ae3d');
     if(kind==='plaza'||kind==='cliff')line((HALF-.27)*side,.055,'#d39a37');
+    // Reflective shoulder ribs at one-metre intervals, with a darker saw cut.
+    if(!rural&&!runway){
+      line((HALF-.13)*side,.18,'#191d21ae',13,ppm);
+      line((HALF-.13)*side,.18,'#f3dfabbb',6,ppm);
+    }
+    if(!rural)line(2.66*side,.105,'#fff6cf',8,384);
     if(!runway)line(2.8*side,.11,'#ece8d9',rural?97:154,384);
     if(runway){line((HALF-1.1)*side,.34,'#e6dfca',235,768);line(2.8*side,.09,'#e6dfca',110,384);}
     if(kind==='plaza') {
@@ -211,6 +217,14 @@ export function roadTex(kind, stone, seed) {
     for(const a of [u-38,u+38]){
       x.beginPath(); x.moveTo(a,v); x.bezierCurveTo(a,v+210,a+shift,v+346,a+shift,v+555);
       x.strokeStyle=g; x.lineWidth=11; x.stroke();
+    }
+  }
+  // Staggered tar repairs cross the wheel grooves.
+  if(!rural){
+    for(const y of [237,1047]){
+      x.beginPath();x.moveTo(0,y);
+      for(let u=0;u<=W;u+=8)x.lineTo(u,y+Math.sin(u*.038)*4+R()*5);
+      x.strokeStyle='#14191c80';x.lineWidth=3;x.stroke();
     }
   }
   specks(x,W,H,R,'#555459',21600,1.8,.55,1.4,.68);
@@ -382,13 +396,13 @@ export function brickTex() {
   blobs(x, S, S, R, '#4a3a32', 22, 20, 70, 0.6, 1.1, 0.4);
   return done(c);
 }
-export function exitSign(name, side) {
+export function exitSign(name, side, street) {
   const [c, x] = cv(736, 240);
   x.fillStyle = '#17473a'; x.fillRect(0, 0, 736, 240);
   x.lineWidth = 7; x.strokeStyle = '#ecead4'; x.strokeRect(9, 9, 718, 222);
   x.fillStyle = '#fffce4'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.font = 'bold 74px Arial'; x.fillText(name, 368 - side * 52, 92, 560);
-  x.font = 'bold 44px Arial'; x.fillStyle = '#f4b639'; x.fillText('SIDE STREET', 368 - side * 52, 172, 520);
+  x.font = 'bold 44px Arial'; x.fillStyle = '#f4b639'; x.fillText(street.toUpperCase(), 368 - side * 52, 172, 520);
   x.save(); x.translate(side > 0 ? 652 : 84, 122); x.rotate(side * 0.75); x.fillStyle = '#fffce4';
   x.fillRect(-9, -10, 18, 74); x.beginPath(); x.moveTo(0, -62); x.lineTo(-40, -8); x.lineTo(40, -8); x.fill(); x.restore();
   return done(c);
@@ -445,6 +459,29 @@ export const streakTex = () => once('streak', () => {
   x.putImageData(img, 0, 0);
   const t = done(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
 });
+// A repeating six-storey facade. Separate glass and light maps keep dark
+// windows readable in the sun and light only occupied rooms at dusk.
+export const waterfront = () => once('waterfront', () => {
+  const [wall,x]=cv(256,288),[light,l]=cv(256,288),R=rng(308);
+  x.fillStyle='#dccfc0';x.fillRect(0,0,256,288);
+  l.fillStyle='#000';l.fillRect(0,0,256,288);
+  for(let y=0;y<288;y+=48){
+    x.fillStyle='#948a80';x.fillRect(0,y,256,3);
+    for(let u=4;u<256;u+=32){
+      x.fillStyle='#303137';x.fillRect(u,y+7,24,32);
+      x.fillStyle=R()<.5?'#71919d':'#516b7a';x.fillRect(u+2,y+10,20,27);
+      x.fillStyle='#fff2db';x.fillRect(u-1,y+39,26,3);
+      if(R()<.31){
+        l.fillStyle=R()<.8?'#ffbc71':'#c2edff';l.fillRect(u+2,y+10,20,27);
+      }
+      for(const ctx of [x,l]){
+        ctx.fillStyle='#252d31';ctx.fillRect(u+11,y+9,2,29);ctx.fillRect(u,y+18,24,2);
+      }
+    }
+  }
+  return {map:done(wall),emissiveMap:done(light)};
+});
+
 // Office windows for the far skyline, about a third of them lit.
 export const windowsTex = () => once('windows', () => {
   const [c, x] = cv(128, 256), R = rng(19);

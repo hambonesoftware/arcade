@@ -5,11 +5,36 @@ chased down an island road by a raccoon tycoon's repo crew while trying to pay o
 
 ![Pursuit](screenshots/pursuit.png)
 
+**Opening.** The 20-second Acorn Island scene plays once per tab. Use Skip intro,
+Escape, Enter, Space or a driving key to jump into the game. Add `?intro=1` to
+replay the scene or `?intro=0` to go straight to the road. The cinematic cruiser
+doesn't affect the chase, debt or timer. Set `RALLY_INTRO=1` to watch the full
+opening in the browser smoke test.
+
+**Hideout rally.** Follow the mint lights into Cannery Alley on the left. The
+checkered line under Cannery Loft starts a five-leg time trial. Race to Tidepool
+Pier, Cider Barn, Slate Hollow and Hangar Five, then return to Cannery Loft.
+The arrow counts down to the turn first, then to the gate. Press Enter or tap
+the destination button to leave a hideout. A missed exit lets you retry from
+the last stop with the balance you had there.
+
+Each timed leg pays 1,000 acorns off your cottage, plus 500 for beating the
+clock. A complete circuit pays another 1,500. Take shelter during cooldown
+to bank your bounty. If the crew still has you in sight, you lose the unbanked
+bounty. The next leg starts without pursuers, but they remember your heat.
+Use `?free` for the original continuous drive.
+
 **Controls.** Gas is automatic. Hold X to coast. ← → / A·D steer (or drag on touch), ↓ / S brakes, ↑ / W / Shift
 fires nitro, **Space** is the handbrake for drifting, and holding **C** or the rearview mirror looks
 back. On phones, BRAKE and NITRO pedals sit at the bottom of the screen; brake while steering hard
 to drift. Sound starts with your first key press or tap; the **Sound** button or **M** turns it off,
 and the choice is remembered.
+
+**Camera.** Press V or tap the camera button to cycle through Close Chase, Far Chase
+and Hood. The browser remembers your choice. Hold C or the mirror to look behind.
+On 16:9 and wider displays the horizontal field of view moves from 78° at low speed to 87° at
+cruising speed and 98° on full boost. Portrait limits vertical zoom. Reduced motion
+keeps the lens steady and turns off chase swing, rumble and acceleration pullback.
 
 **Handling.** Steering turns the nose first, then the tyres pull the car onto the new line.
 Countersteer to catch a slide. The Assist button reduces outward pull in corners and helps the
@@ -41,7 +66,9 @@ Steer onto a green chevron lane and pass under its gate to recharge up to 40% of
 nitro tank and gain speed. The first bypass opens on the right in Docklands, the next
 on the left in the orchard and the last on the right at the airfield. Watch the radar
 for green lanes and blue tunnel sections. Tunnels interrupt helicopter tracking.
-Ground crews can still follow you inside.
+The five steel truss crossings also give you a brief break from aerial tracking.
+Ground crews can still follow you under cover. At racing speed, traffic arrives
+more frequently and slower pickups give you more opportunities to overtake.
 
 **Starting a chase.** You begin with nobody after you. Gas alone tops out under the 130 km/h limit;
 nitro doesn't. Pass a parked repo cruiser over the limit, get flashed by a speed camera (it pays bounty
@@ -51,8 +78,8 @@ crew recognise the kart and need no excuse. After an escape you cruise again unt
 **Side streets.** Each zone has one: Cannery Alley, the Boardwalk, Barn Track, Quarry Cut and Hangar
 Row. A slip lane opens 40 m before the turn; steer into it and the street peels away behind the
 buildings for 216 m. Units close behind follow nose to tail. The rest miss the turn, lose sight of
-you and race round to block the far end. A hideout off one side halfway along loses them if nobody
-followed. Dither at the split and you hit the crash barrels. Amber on the radar.
+you and race round to block the far end. In free drive, the hedge arch halfway along
+loses them if nobody followed. Dither at the split and you hit the crash barrels.
 
 **The chase loop.** A pursuit builds a **bounty** (chase time, takedowns, roadblocks cleared,
 near misses). Get out of every cop's sight for a few seconds and the **Evade** meter fills; then
@@ -71,6 +98,7 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
 | `handling.js` | Steering, slip, traction, pedal response and body motion. |
+| `rally.js` | Hideout destinations, timed legs, checkpoints and rewards. |
 | `core.js` | Game state and rules, including what starts a chase. No DOM. |
 | `squad.js` | The repo crew's brain: tactics, slots around the kart, attacks, and each unit's line through traffic. |
 | `vehicles.js` | Sizes, weights and speeds of every vehicle, and the lane centres. |

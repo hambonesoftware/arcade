@@ -1,9 +1,12 @@
 import {test} from 'node:test';
+import {depart,driveLeg,rallyStart} from '../repo-rally/rally.js';
+import {steerCar} from '../repo-rally/handling.js';
+import {drivingCamera,views,verticalFov} from '../repo-rally/camera.js';
 import assert from 'node:assert/strict';
 import {newRun,advance,row,spawnBreaker,spawnRoadblock,spawnPursuer,startChase,zoneAt,SPEED_LIMIT,TOP,NITRO_TOP,BLOWN_TOP,WALL_HIT} from '../repo-rally/core.js';
 import {planLine} from '../repo-rally/squad.js';
 import {LANES,KART} from '../repo-rally/vehicles.js';
-import {roadProfile,centre,bypassAt,tunnelAt,laneLimit,curvature,LAP,LIMIT,STREETS,STREET_LIMIT,GORE,streetAt,routeLine,roadBounds} from '../repo-rally/route.js';
+import {roadProfile,centre,bypassAt,tunnelAt,viaductAt,viaductShade,laneLimit,curvature,LAP,LIMIT,STREETS,STREET_LIMIT,GORE,streetAt,routeLine,roadBounds} from '../repo-rally/route.js';
 // Bends now carry the kart wide, so a test that doesn't steer gets a driver who holds the
 // middle of the road: steer against the offset and damp the sideways speed.
 const keep=s=>Math.max(-1,Math.min(1,-s.x*.9-s.vx*.12));
@@ -14,6 +17,88 @@ const kinds=events=>events.map(e=>e.kind);
 function quiet(){const s=newRun();s.spawns=false;startChase(s,'test').z=-9;return s;}
 // No chase, no cops: just you and the road.
 function free(distance=0){const s=newRun({distance});s.spawns=false;s.speed=TOP;return s;}
+
+test('driving lens holds the same horizontal targets on desktop and wide phones',()=>{
+ const s=free(),profile=roadProfile(0);
+ for(const aspect of [16/9,844/390,21/9]){
+  for(const [speed,boost,expected] of [[0,0,78],[34,0,87],[48,1,98]]){
+   Object.assign(s,{speed,boost});
+   const {fov}=drivingCamera()(s,profile,views[0],aspect,1/60,false);
+   const horizontal=360/Math.PI*Math.atan(Math.tan(fov*Math.PI/360)*aspect);
+   assert.ok(Math.abs(horizontal-expected)<.01);
+  }
+ }
+ assert.ok(verticalFov(98,390/844)<82);
+});
+
+test('chase distance reacts to braking and acceleration while reduced motion stays steady',()=>{
+ const s=free(),pose=drivingCamera(),p=roadProfile(0);
+ const frame=(view=views[0],reduce=false)=>pose(s,p,view,16/9,1/60,reduce);
+ assert.equal(frame().z,4.5);
+ assert.ok(frame('Far Chase').z>6);
+ assert.ok(frame('Hood').z<0);
+ s.pitch=.04;
+ assert.ok(frame().z>4.5);
+ s.pitch=-.06;
+ for(let i=0;i<30;i++)frame();
+ assert.ok(frame().z<4.5);
+ const steady=frame(views[0],true);
+ Object.assign(s,{boost:1,speed:48,slip:.4,vx:6,roll:.08});
+ for(let i=0;i<60;i++)frame(views[0],true);
+ assert.deepEqual(frame(views[0],true),steady);
+ assert.ok(frame().x<0);
+});
+
+test('short steering taps respond early and unwind in less than one metre',()=>{
+ const s=free();
+ for(let i=0;i<12;i++){steerCar(s,1/60,{},1,1,9.5);s.x+=s.vx/60;}
+ assert.ok(s.x>.7);
+ const release=s.x;
+ for(let i=0;i<60;i++){steerCar(s,1/60,{},0,1,9.5);s.x+=s.vx/60;}
+ assert.ok(s.x-release<1&&Math.abs(s.vx)<.01);
+});
+
+function driveToGate(save,miss=false){
+ const s=depart(save),st=s.rally.target;
+ s.spawns=false;
+ for(let i=0;i<2400&&!s.rally.result&&!s.won;i++){
+  const t=s.distance-st.turn;
+  const goal=miss||t<-70?0:t<-22?st.side*4.2:t<GORE?st.side*(t<8?LIMIT+1.6:LIMIT+3):0;
+  const steer=Math.max(-1,Math.min(1,(goal-s.u)*1.1-s.vx*.12-s.corner*.1));
+  driveLeg(s,1/60,{steer});
+ }
+ assert.ok(s.rally.result,st.hideout);
+ return s;
+}
+
+test('reach every hideout on its own street, stop once and loop home',()=>{
+ let save=rallyStart();
+ for(const id of [1,2,3,4,5,1]){
+  const s=driveToGate(save);
+  assert.equal(s.route,id);
+  assert.equal(s.rally.result.missed,undefined);
+  assert.equal(s.speed,0);
+  if(save.leg)assert.ok(s.rally.result.paid>=1000);
+  const before=[s.debt,s.distance,s.time];
+  assert.deepEqual(driveLeg(s,1/60,{nitro:true}),[]);
+  assert.deepEqual([s.debt,s.distance,s.time],before);
+  save=s.rally.result.save;
+  if(s.won)break;
+  assert.equal(depart(save).route,id);
+ }
+ assert.equal(save.leg,6);
+ assert.equal(save.from,LAP+348);
+});
+
+test('missing the turn retries from the last hideout with its saved balance',()=>{
+ const save=driveToGate(rallyStart()).rally.result.save;
+ const missed=driveToGate(save,true);
+ assert.equal(missed.rally.result.missed,true);
+ const retry=depart(missed.rally.result.save);
+ assert.equal(retry.distance,348);
+ assert.equal(retry.debt,save.debt);
+ assert.equal(retry.rally.target.id,2);
+});
 const cop=(s,extra)=>{const c=s.objects.find(o=>o.type==='pursuer');Object.assign(c,extra);return c;};
 
 test('a run opens with nobody after you, and staying under the limit keeps it that way',()=>{
@@ -365,12 +450,28 @@ test('bypasses let the player pass a blocked lane, recharge once and rejoin',()=
  assert.ok(!kinds(run(main,24)).includes('bypass'));
 });
 
+test('crossings repeat each lap, shade gradually and leave the turn-offs clear',()=>{
+ for(const mid of [36,204,540,1620,2124]){
+  for(const d of [mid-LAP,mid,mid+LAP]){
+   assert.ok(viaductAt(d));
+   assert.equal(viaductShade(d),1);
+   for(const side of [-1,1]){
+    assert.equal(viaductShade(d+side*3),.5);
+    assert.equal(viaductShade(d+side*4),0);
+    assert.ok(!viaductAt(d+side*5));
+   }
+  }
+  assert.ok(!streetAt(mid)&&!bypassAt(mid)&&!tunnelAt(mid));
+ }
+});
+
 test('tunnel roofs block helicopter tracking but nearby ground vehicles still see you',()=>{
  const s=quiet();
  s.objects=[{type:'pursuer',kind:'copter',flies:true,fuel:25,x:0,z:-6}];
  s.distance=1503;run(s,30);
  assert.ok(s.evade>0);
- s.distance=1620;run(s,30);assert.equal(s.evade,0);
+ s.distance=1620;run(s,3);assert.ok(s.evade>0);
+ s.distance=1640;run(s,30);assert.equal(s.evade,0);
  const ground=quiet();ground.distance=155;run(ground,30);
  assert.equal(ground.evade,0);
 });

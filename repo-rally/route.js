@@ -6,7 +6,17 @@ export const CHUNK = 24;
 // the kart can go before its side meets the barrier.
 export const HALF = 6.25, LIMIT = 5.6, SPUR = 3.25;
 const phase = d => ((d % LAP) + LAP) % LAP;
-const tunnels = [[144,192], [1488,1584]];
+const tunnels = [[144,192], [1464,1584]];
+// Each crossing occupies the middle eight metres of a road tile.
+const spans = [24,192,528,1608,2112];
+export function viaductAt(distance){
+  const d=phase(distance);
+  return spans.includes(d-d%CHUNK) && Math.abs(d%CHUNK-12)<=4;
+}
+export function viaductShade(distance){
+  if(!viaductAt(distance))return 0;
+  return Math.min(1,(4-Math.abs(phase(distance)%CHUNK-CHUNK/2))/2);
+}
 export function tunnelAt(distance) {
   const d=phase(distance);
   return tunnels.find(([start,end])=>d>=start && d<end);
@@ -19,7 +29,7 @@ export function tunnelDepth(distance) {
 // Relative to the tangent under the car, so position and steering remain
 // continuous across section boundaries. The shader uses the same coefficients.
 export const TURN = 2*Math.PI/240, GRADE = 2*Math.PI/300;
-export const SWEEP = 12, RISE = 2.6, BANK = .052;
+export const SWEEP = 12, RISE = 4.3, BANK = .052;
 export function roadProfile(distance) {
   const turn=TURN*phase(distance)-1.33, grade=GRADE*phase(distance)+.48;
   return [Math.sin(turn), Math.cos(turn), Math.sin(grade), Math.cos(grade)];
@@ -79,11 +89,11 @@ export function laneLimit(distance,side){
 export const STREET_HALF = 3.4, STREET_LIMIT = 2.75;   // pavement edge, and how far the kart can go
 const TAPER = 84, OFFSET = 24, INNER = LIMIT - STREET_LIMIT;
 export const STREETS = [
-  {id:1, name:'Cannery Alley', zone:'plaza',   start:240,  side:-1, length:216},
-  {id:2, name:'The Boardwalk', zone:'beach',   start:600,  side:1,  length:216},
-  {id:3, name:'Barn Track',    zone:'orchard', start:1080, side:1,  length:216},
-  {id:4, name:'Quarry Cut',    zone:'cliff',   start:1680, side:-1, length:216},
-  {id:5, name:'Hangar Row',    zone:'airport', start:2160, side:-1, length:216},
+  {id:1, name:'Cannery Alley', hideout:'Cannery Loft', zone:'plaza',   start:240,  side:-1, length:216},
+  {id:2, name:'The Boardwalk', hideout:'Tidepool Pier', zone:'beach',   start:600,  side:1,  length:216},
+  {id:3, name:'Barn Track',    hideout:'Cider Barn', zone:'orchard', start:1080, side:1,  length:216},
+  {id:4, name:'Quarry Cut',    hideout:'Slate Hollow', zone:'cliff',   start:1680, side:-1, length:216},
+  {id:5, name:'Hangar Row',    hideout:'Hangar Five', zone:'airport', start:2160, side:-1, length:216},
 ];
 const smooth = u => u*u*(3-2*u);
 // Until here the turn-off and the outer lane are one piece of road; past it they are separate.

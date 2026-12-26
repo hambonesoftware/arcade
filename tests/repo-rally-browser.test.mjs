@@ -10,7 +10,7 @@ const server=createServer(async(req,res)=>{
  const file=resolve(root,path==='/'?'index.html':path.slice(1));
  try{
   if(!file.startsWith(root+sep))throw new Error();
-  const type={'.js':'text/javascript','.html':'text/html','.glb':'model/gltf-binary'}[extname(file)];
+  const type={'.js':'text/javascript','.html':'text/html','.css':'text/css','.glb':'model/gltf-binary'}[extname(file)];
   const data=await readFile(file);
   res.writeHead(200,{'Content-Type':type||'application/octet-stream'}).end(data);
  }catch{res.writeHead(404).end();}
@@ -46,10 +46,24 @@ try{
   const s=window.__repoRally.state;
   return {distance:s.distance,speed:s.speed,mode:s.mode,crew:s.objects.filter(o=>o.type==='pursuer'&&o.role!=='parked').map(o=>o.z),camera:window.__rr.camera.position.z};
  });
+ const opening=page.locator('#arrival');
+ assert.ok(await opening.isVisible());
+ assert.equal(await opening.evaluate(el=>getComputedStyle(el).position),'absolute');
+ assert.equal((await sample()).distance,0);
+ if(process.env.RALLY_INTRO){
+  for(const shot of ['bill','pocket','collector','escape']){
+   await page.waitForSelector('#arrival[data-shot='+shot+']');
+   assert.equal((await sample()).distance,0);
+   await capture('arrival-'+shot);
+  }
+ }else if(mobile)await opening.locator('button').tap();
+ else await page.keyboard.press('Escape');
+ await opening.waitFor({state:'hidden'});
+ await page.waitForFunction(()=>window.__repoRally.state.distance>0);
  const hasAudio=await page.evaluate(()=>!!(window.AudioContext||window.webkitAudioContext));
  assert.equal(await page.locator('#sound').isVisible(),hasAudio);
  console.log('Web Audio available',hasAudio);
- if(hasAudio){
+ if(hasAudio&&await page.locator('#sound').getAttribute('aria-pressed')!=='true'){
   await page.click('#sound');
   await page.waitForSelector('#sound[aria-pressed=true]');
  }
@@ -85,9 +99,35 @@ try{
  await assist.click();
  const end=await sample();
  assert.ok(end.distance>start.distance);
+ // A missed turn must not count as a finish. Then cross the actual side-street gate.
+ const placeAt=(distance,route,x)=>page.evaluate(({distance,route,x})=>{
+  Object.assign(window.__repoRally.state,{distance,route,x,u:0,vx:0,speed:25,objects:[],spawns:false,next:distance+110});
+ },{distance,route,x});
+ await placeAt(280,0,0);
+ await page.waitForSelector('#stop:not([hidden])');
+ assert.equal(await page.locator('#stopTitle').textContent(),'Missed the exit');
+ await page.click('#depart');
+ await placeAt(346,1,-24);
+ await page.waitForSelector('#stop:not([hidden])');
+ assert.equal(await page.locator('#stopTitle').textContent(),'Cannery Loft');
+ await capture(mobile?'stop-landscape':'stop-desktop');
+ await page.click('#depart');
+ await page.waitForFunction(()=>window.__repoRally.state.distance>348);
+ assert.match(await page.locator('#legName').textContent(),/Tidepool Pier/);
+ for(const name of ['Far Chase','Hood','Close Chase']){
+  if(mobile)await page.locator('#view').tap();
+  else await page.keyboard.press('v');
+  await page.waitForFunction(name=>{
+   const z=window.__rr.camera.position.z;
+   return localStorage.getItem('repo-rally-view')===name&&
+    (name==='Hood'?z<0:name==='Far Chase'?z>5.6:z>0&&z<5.6);
+  },name);
+  assert.equal(await page.locator('#view span').textContent(),name);
+ }
  // Jump farther than the full scenery ring. The road under the driver must refresh
  // immediately, including when the route wraps back to the industrial district.
  if(!mobile){
+  await page.evaluate(()=>{window.__repoRally.state.rally=null;});
   for(const [i,zone] of ['beach','orchard','cliff','airport','plaza'].entries()){
    await page.evaluate(distance=>{
     const s=window.__repoRally.state;

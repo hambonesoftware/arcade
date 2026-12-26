@@ -1,5 +1,5 @@
 import {steerCar,settleBody} from './handling.js';
-import {bypassAt, underDeck, passingWidth, tunnelAt, curvature, CHUNK, LIMIT, HALF, STREET_LIMIT, streetAt, routeLine, routeSlope,
+import {bypassAt, underDeck, passingWidth, tunnelAt, viaductAt, curvature, CHUNK, LIMIT, HALF, STREET_LIMIT, streetAt, routeLine, routeSlope,
  routeCurve, roadBounds, chooseRoute, apart} from './route.js';
 import {KART, COPS, TRAFFIC, LANES} from './vehicles.js';
 import {runSquad, driveUnit} from './squad.js';
@@ -88,7 +88,7 @@ function spawnTraffic(s){
  const lanes=LANES.filter(x=>!near.some(o=>Math.abs(o.x-x)<1.2));
  const kind=pick(['hatch','hatch','sedan','sedan','pickup']);
  s.objects.push({type:'traffic',kind,...TRAFFIC[kind],x:pick(lanes)+rnd(-.2,.2),z:rnd(88,105),
-  speed:rnd(12,20),cruise:0,vx:0,stun:0,wrecked:false,spin:0,yaw:0,color:pick(PAINT),passed:false});
+  speed:kind==='pickup'?rnd(10,14):rnd(13,20),cruise:0,vx:0,stun:0,wrecked:false,spin:0,yaw:0,color:pick(PAINT),passed:false});
 }
 // Three of the four lanes are shut and one is always clean, but never the lane you're in.
 // What shuts them gets nastier with heat: barriers, then parked cruisers, then spikes by the gap.
@@ -140,7 +140,7 @@ export function row(s,z){
  if(cut&&cut.width>2.5)s.objects.push({type:'coin',x:cut.side*(LANE+cut.width*.62),z,value:25,taken:false});
  // Every side street has a place to hide halfway down, off its far side: you have to swerve for it.
  const here=streetAt(d);
- if(here&&here.t<=here.street.length/2&&here.t+10>here.street.length/2)
+ if(!s.rally&&here&&here.t<=here.street.length/2&&here.t+10>here.street.length/2)
   s.objects.push({type:'cooldown',x:routeLine(here.street.id,d)+here.street.side*1.75,z,r:1.25,route:here.street.id});
  // Speed cameras and parked cruisers take turns, a few hundred metres apart.
  if(d>=s.nextPost&&!passingWidth(d,-1)&&!bypassAt(d)&&!tunnelAt(d)&&!tunnelAt(d-20)&&!(streetAt(d,10)&&!streetAt(d,10).split)){
@@ -376,7 +376,7 @@ export function advance(s,dt,input){
   else if(o.type==='traffic')driveTraffic(s,o,dt);
   if(!o.flies){
    const was=oldDistance+o.z,rate=o.route?alongRoad(o.route,was):1;
-   o.z+=((o.speed||0)*rate-s.speed*pace)*dt;
+   o.z+=(o.speed||0)*rate*dt-(s.distance-oldDistance);
    if(o.route&&o.speed)o.x+=routeLine(o.route,s.distance+o.z)-routeLine(o.route,was);
    if(o.vx){o.x+=o.vx*dt;}
    if(o.shove){o.x+=o.shove*dt;o.shove*=Math.exp(-4*dt);if(Math.abs(o.shove)<.05)o.shove=0;}
@@ -547,14 +547,18 @@ function spots(s,c){
  return c.role==='search'?c.z>-11&&c.z<3&&side<1.9:Math.abs(c.z)<c.l+2&&side<2.3;
 }
 function airSight(s,c){
- return c.fuel>0 && !underDeck(s.distance,s.x) && !tunnelAt(s.distance) && !tunnelAt(s.distance+c.z);
+ return c.fuel>0 && !underDeck(s.distance,s.x) && !viaductAt(s.distance) && !tunnelAt(s.distance) && !tunnelAt(s.distance+c.z);
 }
 function chase(s,dt,lvl,events){
  const cops=groundCops(s);
  const copter=s.objects.find(o=>o.flies&&o.fuel>0);
  if(s.spawns){
   s.trafficT-=dt;
-  if(s.trafficT<=0){s.trafficT=rnd(2.2,4.5);if(s.objects.filter(o=>o.type==='traffic').length<5)spawnTraffic(s);}
+  if(s.trafficT<=0){
+   // Keep spacing in metres at racing speeds, retaining the cap and open lanes.
+   s.trafficT=rnd(2.2,4.5)*clamp(26/Math.max(1,s.speed),.65,1);
+   if(s.objects.filter(o=>o.type==='traffic').length<5)spawnTraffic(s);
+  }
  }
  if(s.mode==='patrol'){
   // Nobody is after you until you give them a reason. Heat cools slowly while you behave, but

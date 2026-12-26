@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import * as Mo from './models.js';
-import { CHUNK, HALF, SPUR, LAP, passingWidth, tunnelAt, bypassAt, curvature } from '../route.js';
+import { CHUNK, HALF, SPUR, LAP, passingWidth, tunnelAt, viaductAt, bypassAt, curvature } from '../route.js';
 import { tunnelBay } from './tunnel.js';
 import { makeStreets } from './streets.js';
 import { wetRoad } from './weather.js';
@@ -174,6 +174,11 @@ export function makeWorld(scene) {
   }
   // A distant roofline between the hills, with clustered towers and utility roofs.
   const block = Mo.geo('city-box',()=>new THREE.BoxGeometry());
+  // A middle row of waterfront offices provides parallax between the shops
+  // and skyline. Keep the ground floor at street scale.
+  const offices=['#b18678','#748892','#b39e7e'].map(color=>Mo.M(color,{
+    ...T.waterfront(),emissive:'#fff3dc',emissiveIntensity:.84
+  }));
   for(let i=0;i<43;i++){
     const x=(i-21)*6.2, h=19+R()**2*46, z=-165-R()*52, w=6+R()*10;
     const facade = Mo.M(['#41454a','#4d4846','#40464a','#393f45'][i%4],{emissiveMap:T.windowsTex(),emissive:'#ffffff',emissiveIntensity:1.5});
@@ -275,6 +280,25 @@ export function makeWorld(scene) {
     const box = (material,x,y,z,w,h,d,cast=true) =>
       ch.props.add(Mo.mk(block,material,x,y,z,{s:[w,h,d],cast}));
     const steel=Mo.M('#465057'), cement=Mo.M('#999286'), yellow=Mo.M('#e6a031');
+    if(zoneId==='plaza'||zoneId==='beach'){
+      const blocks=T.rng(430+start);
+      for(const side of [-1,1]){
+        if((zoneId==='beach'&&side>0)||blocks()<.09)continue;
+        const x=side*(lane?.side===side?45:zoneId==='beach'?21:27);
+        const h=(zoneId==='beach'?18:30)+Math.floor(blocks()*10)*3;
+        const facade=offices[Math.floor(blocks()*3)];
+        const tower=Mo.geo('waterfront-'+h,()=>{
+          const g=new THREE.BoxGeometry(),uv=g.attributes.uv;
+          for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*h/18);
+          return g;
+        });
+        ch.props.add(Mo.mk(tower,facade,x,h/2,-12,{s:[13,h,20],cast:false}));
+        box(steel,x,h,-12,13.6,.6,20.6,false);
+        box(cement,x,h+1.2,-13,6,2.4,8,false);
+        for(let y=6;y<h-2;y+=6)box(steel,x,y,-12,13.35,.22,20.35,false);
+        for(const z of [-2,-7,-17,-22])box(cement,x-side*6.5,h/2,z,.48,h,.42,false);
+      }
+    }
     const tunnel=tunnelAt((section+.5)*CHUNK);
     if(tunnel){
       ch.road.material=m.tunnel;
@@ -383,7 +407,7 @@ export function makeWorld(scene) {
           const name=['Mill','Foundry','Depot'][Math.floor(R()*3)];
           const shop=Mo.district(name);
           if(shop){
-            shop.scale.y=.86+R()*.34;
+            shop.scale.y=1.18+R()*.43;
             put(shop,x,z,-side*Math.PI/2);
             if((bay+side+10)%3===0){
               const sx=x-side*4.9;
@@ -421,11 +445,14 @@ export function makeWorld(scene) {
         for (let z = -3; z > -CHUNK; z -= 7) for (let row = 0; row < 3; row++) place(Mo.makeFruitTree(R), side * (7.5 + OUT + offset + row * 5 + R()), z - R() * 2);
         if (R() < 0.5) place(Mo.makeHayBale(R), side * (CURB + offset + 2.2), -R() * CHUNK);
       }
-      if (R() < 0.35) place(Mo.makeBarn(), (R() < 0.5 ? -1 : 1) * (25 + OUT), -CHUNK / 2, true);
+      if (R() < 0.58) {
+        const barn=Mo.makeBarn();barn.scale.multiplyScalar(1.33);
+        place(barn,(R()<.5?-1:1)*(20+OUT),-CHUNK/2,true);
+      }
     } else if (zoneId === 'cliff') {
       for(let k=0;k<4;k++){
         const crag=Mo.makeRock(R,'#827462');
-        crag.scale.set(3.3,6+R()*7,4.6);
+        crag.scale.set(4.8,11+R()*12,5.8);
         place(crag,-14-OUT-R()*3,-3-k*6,true);
       }
       const gr = Mo.makeGuardRail(CHUNK); gr.position.set(CURB + 0.9, 0, 0); ch.props.add(gr);
@@ -477,6 +504,29 @@ export function makeWorld(scene) {
       }
       for(const y of [5.58,6.08])box(steel,-CURB+.37,y,-12,.1,.1,24);
       if(start===48)ch.props.add(Mo.mk(Mo.geo('dock-panel',()=>new THREE.PlaneGeometry(3.8,.9)),deckSign,x+2,4.91,.04,{cast:false}));
+    }
+    // Assemble after shoulder widening. The whole span bridges both lanes
+    // and any passing taper, with no supports in the playable corridor.
+    if(viaductAt(start+12)){
+      const girder=Mo.M(zoneId==='plaza'?'#713c2e':'#305761');
+      const lamps=Mo.glow('#ffe1a5',3);
+      const pier=HALF+1.35+(wide(-1)?SPUR:0);
+      box(cement,0,6.36,-12,36,.65,8);
+      for(const side of [-1,1]){
+        const x=side*pier,z=-12+side*3.8;
+        box(cement,x,3,-12,.85,6,5.6);
+        box(steel,x,5.66,-12,2.3,.75,6.6);
+        box(yellow,x,1,-12,.94,.45,5.8);
+        box(girder,0,6.1,z,36,1,.46);
+        for(const y of [5.6,6.65,8.65])box(steel,0,y,z,36,.15,.62);
+        for(let i=-6;i<6;i++){
+          const brace=Mo.mk(block,girder,3*i+1.5,7.65,z,{s:[.2,3.55,.24]});
+          brace.rotation.z=(i%2?1:-1)*.98;
+          ch.props.add(brace);
+        }
+        for(const dx of [-4,0,4])box(lamps,dx,5.95,-12+side*2,2.4,.14,.27,false);
+      }
+      for(let x=-6;x<=6;x+=3)box(steel,x,5.86,-12,.22,.36,7.5);
     }
     if (lane) { lane.clear(ch.props); lane.dress(ch.props, R); }
     bakeProps(ch.props, ch.baked);

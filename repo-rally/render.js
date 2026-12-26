@@ -13,12 +13,13 @@ import * as Mo from './gfx/models.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
 import { makeFx } from './gfx/fx.js';
 import { makeWeather, cloudDome, reflection, useReflection } from './gfx/weather.js';
-import { BANK, underDeck, roadProfile, centre, tunnelDepth, tunnelAt, routeLine, routeSlope } from './route.js';
+import { underDeck, roadProfile, tunnelDepth, tunnelAt, viaductShade, routeLine, routeSlope } from './route.js';
+import { drivingCamera } from './camera.js';
 import { zoneAt } from './core.js';
+import { frameArrival } from './arrival.js';
 
 const FOG = { plaza: '#b79a74', beach: '#b9ad8e', orchard: '#bd9f70', cliff: '#a9a696', airport: '#b3a98f' };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
-const clampX = (x) => Math.max(-8, Math.min(8, x));      // the road only banks this far out
 
 export function makeRenderer(canvas) {
   const params = new URLSearchParams(location.search);
@@ -141,6 +142,7 @@ export function makeRenderer(canvas) {
   const player = new THREE.Group(); scene.add(player);
   const kart = Mo.makeKart({ body: '#e8553f', trim: '#fff1d6', petal: '#ffffff' });
   const fox = Mo.makeFox();
+  const restingPitch=fox.userData.head.rotation.x;
   // The driver is half the size it was modelled at, sat in the left-hand seat of a full-size car.
   if (kart.userData.seat) { fox.position.copy(kart.userData.seat); fox.scale.setScalar(0.5); }
   const rig = new THREE.Group(); rig.add(kart, fox); player.add(rig, Mo.blobShadow(1.9, 4.1));
@@ -154,7 +156,7 @@ export function makeRenderer(canvas) {
   function buildFor(o) {
     const root = new THREE.Group();
     let model;
-    if (o.type === 'pursuer') { model = o.kind === 'copter' ? Mo.makeCopter() : o.kind === 'truck' ? Mo.makeTruck() : o.kind === 'bruiser' ? Mo.makeBruiser() : Mo.makeVan(); }
+    if (o.type === 'pursuer') { model = o.kind === 'copter' ? Mo.makeCopter() : o.kind === 'truck' ? Mo.makeTruck() : o.kind === 'bruiser' ? Mo.makeBruiser() : Mo.makeVan(o.closeup); }
     else if (o.type === 'traffic') model = Mo.makeTraffic(o.kind, o.color);
     else if (o.type === 'blockvan') model = Mo.makeBlockVan();
     else if (o.type === 'barrier') model = Mo.makeBarrier();
@@ -216,7 +218,7 @@ export function makeRenderer(canvas) {
   const mirrorFrame = document.getElementById('mirror');
   const rearFog = new THREE.Fog(0xd8dbe0, 12, 20);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let cameraX = 0, W = 1, H = 1;
+  let W = 1, H = 1;
   function renderMirror(state, watching) {
     rear.position.set(state.x,watching?2.1:1.45,-.9);
     const nearest=state.objects.filter(o=>o.type==='pursuer'&&!o.wrecked&&!o.oncoming&&!o.apart&&o.role!=='parked'&&o.z<0&&(!o.flies||!tunnelAt(state.distance+o.z))).sort((a,b)=>b.z-a.z)[0];
@@ -362,24 +364,21 @@ export function makeRenderer(canvas) {
     }
   }
   let t = 0, envHeat = -1, frameNo = 0;
-  // camera feel: FOV punch on nitro, a jolt off barriers, a swing to the outside in a drift
-  // which way the road under the kart points, and the camera easing round after it
-  let street = 0, heading = 0, headCam = 0, lastU = 0, lastRoute = 0;
-  let fovBase = 56, kick = 0, jolt = 0, prevNitro = false, driftDir = 0;
-  function render(state, dt, mode, looking=false, watching=false) {
+  const driveView=drivingCamera();
+  let street = 0, kick = 0, jolt = 0, prevNitro = false;
+  function render(state, dt, mode, looking=false, watching=false,arrivalTime=0,view='Close Chase') {
+    const arriving=mode==='arrival';
     adapt();
     t += dt;
     const zone = zoneAt(state.distance);
     const profile = roadProfile(state.distance);
-    const covered = underDeck(state.distance,state.x) ? 1 : tunnelDepth(state.distance);
+    const shade=.55*viaductShade(state.distance);
+    const covered = underDeck(state.distance,state.x) ? 1 : Math.max(shade,tunnelDepth(state.distance));
     const heatT = clamp01(state.heat / 5);
     const speedT = clamp01((state.speed - 14) / 28);
 
-    heading = -Math.atan(routeSlope(state.route, state.distance));
-    headCam = THREE.MathUtils.damp(headCam, heading - (reduce ? 0 : .28*(state.heading-state.slip)), 6, dt);
-    // changing road changes what "across" is measured from; the camera shouldn't notice
-    if (state.route !== lastRoute) cameraX += state.u - lastU;
-    lastRoute = state.route; lastU = state.u;
+    const heading = -Math.atan(routeSlope(state.route, state.distance));
+    const pose=driveView(state,profile,view,camera.aspect,dt,reduce);
 
     // golden hour that sinks toward sunset as Heat rises
     const elev = THREE.MathUtils.degToRad(18 - heatT * 10);
@@ -395,6 +394,13 @@ export function makeRenderer(canvas) {
     scene.fog.color.copy(fogCol);
     scene.fog.far = 264 - 86*weather.rain - (zone.id==='cliff'?35:0);
     scene.fog.near = 38 - 12*weather.rain;
+    const reverseShot=arriving&&arrivalTime<17;
+    if(reverseShot){
+      scene.fog.near=12;
+      scene.fog.far=22;
+    }
+    sky.visible=clouds.mesh.visible=!reverseShot;
+    scene.background=reverseShot?scene.fog.color:null;
     hemi.color.set('#c3dcff').lerp(tmpC.set('#ffb58a'), heatT * 0.6);
 
     world.update(state.distance, dt);
@@ -411,6 +417,10 @@ export function makeRenderer(canvas) {
       const m = obj.userData.model, ud = m.userData, ph = obj.userData.phase;
       obj.visible = true;
       if (o.type === 'pursuer') {
+        if(ud.speaker){
+          ud.speaker.rotation.y=-.86*clamp01((arrivalTime-12.5)*1.8);
+          ud.speaker.rotation.x=.08*Math.sin(arrivalTime*7);
+        }
         const on = Math.sin(t * 14 + ph) > 0, lit = !o.wrecked && o.role !== 'patrol' && o.role !== 'parked' && o.role !== 'ambush';
         if (ud.sirens.a) { ud.sirens.a.emissiveIntensity = lit ? (on ? 5 : 0.4) : 0.15; ud.sirens.b.emissiveIntensity = lit ? (on ? 0.4 : 5) : 0.15; }
         if (o.kind === 'copter') {
@@ -480,14 +490,16 @@ export function makeRenderer(canvas) {
 
     // player
     player.position.set(state.x, 0, 0);
-    if (state.drift) driftDir = state.drift;
     const slide = state.slide || 0;
     // In a drift the nose points further into the bend than the kart is travelling.
     // A PIT swings the tail round; it settles as the kart is caught.
     rig.rotation.y = heading - state.heading + state.fish * 1.05;
     rig.rotation.z = state.roll;
     rig.rotation.x = state.pitch;
-    kart.position.y = Math.sin(t * 19) * 0.012 * (0.3 + speedT);
+    // Suspension follows the road, so stopping freezes the chassis over a bump.
+    const travel=state.distance*Math.PI*2;
+    kart.position.y = reduce ? 0 : (.009+.018*speedT)*clamp01(state.speed/12)*
+      (Math.sin(travel/12)+.38*Math.sin(travel/5+.7));
     const KU = kart.userData;
     for (const w of KU.wheels) {
       w.scale.y = state.tires > 0 ? 0.86 : 1;
@@ -509,6 +521,7 @@ export function makeRenderer(canvas) {
     if (state.tires > 0 && Math.random() < dt * 30) fx.scrape(state.x + (Math.random() < 0.5 ? -0.6 : 0.6), 0.1, 0.62, 0, 2);
     if ((state.damage || 0) > 0.45 && Math.random() < dt * 14 * state.damage) fx.smoke(state.x, 0.75, -0.8, state.damage - 0.3);
     const F = fox.userData;
+    F.head.rotation.x=restingPitch;
     F.head.rotation.z = -state.vx * 0.03 + Math.sin(t * 2) * 0.03;
     F.head.rotation.y = -state.vx * 0.05;
     F.scarfTail.rotation.x = -0.35 - speedT * 0.35 - Math.sin(t * 15) * 0.12;
@@ -518,7 +531,13 @@ export function makeRenderer(canvas) {
     F.sprout.rotation.z = Math.sin(t * 7) * 0.2;
 
     // Camera trails lateral changes without pulling the kart off narrow screens.
-    if (mode === 'won') {
+    if (arriving) {
+      frameArrival(camera,F.head,arrivalTime,W<H,reduce);
+    } else if (mode === 'stop') {
+      camera.position.set(state.x,2.45,8);
+      camera.lookAt(state.x,1.52,0);
+      camera.fov=W<H?77:47;
+    } else if (mode === 'won') {
       const a = t * 0.45;
       camera.position.set(state.x + Math.sin(a) * 5, 2.0, Math.cos(a) * 5);
       camera.lookAt(state.x, 0.9, 0);
@@ -538,23 +557,10 @@ export function makeRenderer(canvas) {
         (state.scrape ? 0.04 : 0) + jolt * 0.22 + state.caughtFlash * 0.14;
       const sx = rumble * (Math.sin(t * 47) + 0.6 * Math.sin(t * 83 + 1.3));
       const sy = rumble * 0.7 * (Math.sin(t * 59 + 0.7) + 0.5 * Math.sin(t * 97 + 2.1));
-      const portrait=W<H;
-      cameraX=THREE.MathUtils.damp(cameraX,state.u,portrait?11:6,dt);
-      const trail=reduce?0:Math.max(-.85,Math.min(.85,cameraX-state.u));
-      const swing=reduce?0:-driftDir*slide*.7;          // out to the side to show the slide
-      const back=(portrait?5.9:5.0)+speedT*.52+state.boost*.3;
-      const place=(x,y,z)=>[state.x+x*Math.cos(headCam)+z*Math.sin(headCam),y,z*Math.cos(headCam)-x*Math.sin(headCam)];
-      camera.position.set(...place(trail+swing+sx,2.04-speedT*.38-state.boost*.1+sy,back));
-      const lead=centre(profile,18);
-      const follow=reduce ? .18 : .52;
-      // look into the bend of whichever road you are on
-      const ahead=routeLine(state.route,state.distance+18)-routeLine(state.route,state.distance)-18*routeSlope(state.route,state.distance);
-      const [tx,ty,tz]=place(-state.u*.12+state.vx*.06+(lead.x+ahead)*follow+driftDir*slide*.6,.93+lead.y*follow+profile[0]*clampX(state.x)*BANK,-10);
-      camera.lookAt(tx,ty,tz);
-      if(!reduce)camera.rotateZ(profile[0]*.024);
-      if(!reduce)camera.rotateZ(-state.vx*.004+driftDir*slide*.02);
-      fovBase=THREE.MathUtils.damp(fovBase,(portrait?62:55)+(reduce?6:speedT*18+state.boost*8),5,dt);
-      camera.fov=fovBase+(reduce?0:kick*7);
+      const shake=view==='Hood' ? .18 : .42;
+      camera.position.set(pose.x+sx*shake,pose.y+sy*shake,pose.z);
+      camera.rotation.set(pose.pitch,pose.yaw,pose.roll,'YXZ');
+      camera.fov=pose.fov;
     }
     camera.updateProjectionMatrix();
     fx.setPointScale(H * pixelRatio * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
@@ -568,21 +574,22 @@ export function makeRenderer(canvas) {
     if (skid > 0.35 && state.speed > 10 && Math.random() < dt * 40 * skid)
       for (const [cx, cz] of contacts) fx.smoke(cx, 0.22, cz + 0.2, 0.04, state.speed * 0.15);
 
-    weather.update(dt, state, camera, covered);
+    weather.update(arriving?0:dt, state, camera, covered);
     clouds.uniforms.uTime.value = t; clouds.uniforms.uStorm.value = weather.rain * 0.9;
     updateTrack(scene,profile);
-    grade.uniforms.uBlur.value = reduce ? 0 : speedT * .085 + state.boost * .045 + kick * .03;
+    grade.uniforms.uHood.value = view==='Hood'&&!looking;
+    grade.uniforms.uBlur.value = reduce ? 0 : speedT * .094 + state.boost * .045 + kick * .03;
     grade.uniforms.uLines.value = reduce ? 0 : clamp01((state.speed - 28) / 18) * .55 + state.boost * .55;
     grade.uniforms.uHeat.value = heatT;
     grade.uniforms.uTime.value = t;
     grade.uniforms.uHit.value = state.caughtFlash || 0;
     if (bloom) bloom.strength = 0.28 + heatT * 0.25;
 
-    grade.uniforms.showMirror.value=!looking;
-    if(!looking&&(watching||frameNo%mirrorEvery===0))renderMirror(state,watching);
+    grade.uniforms.showMirror.value=!looking&&!arriving&&mode!=='stop';
+    if(grade.uniforms.showMirror.value&&(watching||frameNo%mirrorEvery===0))renderMirror(state,watching);
     // Keep the chase in the mirror: nothing behind the kart is drawn by the follow camera,
     // so no vehicle ever crosses the lens. Cars that pull alongside or ahead stay in view.
-    for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=looking?o.z<4:o.z>-2.7;
+    for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=arriving?arrivalTime>=10.5:looking?o.z<4:o.z>-2.7;
     if(looking){
       const fog=scene.fog;
       scene.fog=rearFog;
@@ -590,7 +597,8 @@ export function makeRenderer(canvas) {
       scene.fog=fog;
     }else{
       if(!benched)bench();
-      renderReflection();composer.render(dt);
+      if(!reverseShot)renderReflection();
+      composer.render(dt);
     }
   }
 
