@@ -13,7 +13,9 @@ import * as Mo from './gfx/models.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
 import { makeFx } from './gfx/fx.js';
 import { makeWeather, cloudDome, reflection, useReflection } from './gfx/weather.js';
-import { underDeck, roadProfile, tunnelDepth, tunnelAt, viaductShade, routeLine, routeSlope } from './route.js';
+import { makeBridge, updateBridge, makeGateModel, updateGate, makeBeams } from './gfx/setpieces.js';
+import { bridgeOf, deckAt } from './setpieces.js';
+import { BRIDGE, underDeck, roadProfile, tunnelDepth, tunnelAt, viaductShade, routeLine, routeSlope } from './route.js';
 import { drivingCamera } from './camera.js';
 import { zoneAt } from './core.js';
 import { frameArrival } from './arrival.js';
@@ -112,11 +114,14 @@ export function makeRenderer(canvas) {
   // Sky reflections only where they read (paint, chrome, glass, gold, water). Sampling the
   // environment on every matte surface was the single biggest per-pixel cost on laptop GPUs.
   const shiny = (m) => m.isMeshStandardMaterial && (m.name === 'Pavement' || m.isMeshPhysicalMaterial || m.metalness > 0.3 || m.roughness < 0.25);
+  const reflect = (m) => { if (m.envMap !== envRT.texture) { m.envMap = envRT.texture; m.needsUpdate = true; } };
   function applyEnv(root) {
     if (!envRT) return;
+    // the next zone's road too, or it changes colour a few seconds after you reach it
+    world.roads.forEach(reflect);
     root.traverse((o) => {
       if (!o.material) return;
-      for (const m of [].concat(o.material)) if (shiny(m) && m.envMap !== envRT.texture) { m.envMap = envRT.texture; m.needsUpdate = true; }
+      for (const m of [].concat(o.material)) if (shiny(m)) reflect(m);
     });
   }
 
@@ -136,7 +141,10 @@ export function makeRenderer(canvas) {
   const canReflect = canFloat && quality !== 'low' && quality !== 'phone';
   useReflection(canReflect);
   const world = makeWorld(scene), weather = makeWeather(scene);
-  const fx = makeFx(scene);
+  const fx = makeFx(scene), beams = makeBeams(scene);
+  // The river runs beneath the drawbridge and out to sea, in the same water.
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(76, BRIDGE.leaf * 2 + .4, 12, 4).rotateX(-Math.PI / 2), world.ocean.material);
+  river.receiveShadow = true; river.visible = false; scene.add(river);
 
   // --- player ---
   const player = new THREE.Group(); scene.add(player);
@@ -145,7 +153,7 @@ export function makeRenderer(canvas) {
   const restingPitch=fox.userData.head.rotation.x;
   // The driver is half the size it was modelled at, sat in the left-hand seat of a full-size car.
   if (kart.userData.seat) { fox.position.copy(kart.userData.seat); fox.scale.setScalar(0.5); }
-  const rig = new THREE.Group(); rig.add(kart, fox); player.add(rig, Mo.blobShadow(1.9, 4.1));
+  const rig = new THREE.Group(), under = Mo.blobShadow(1.9, 4.1); rig.add(kart, fox); player.add(rig, under);
   const playerPaint = kart.userData.body;
   // Deep metallic candy: most of what you see in it is the sky going by.
   if (playerPaint) { playerPaint.color.setRGB(0.62, 0.008, 0.012); playerPaint.metalness = 0.38; playerPaint.roughness = 0.3; playerPaint.clearcoatRoughness = 0.03; playerPaint.envMapIntensity = 1.1; }
@@ -165,6 +173,8 @@ export function makeRenderer(canvas) {
     else if (o.type === 'coin') model = Mo.makeCoin();
     else if (o.type === 'camera') model = Mo.makeSpeedCamera(o.side);
     else if (o.type === 'cooldown') model = Mo.makeHedgeArch();
+    else if (o.type === 'bridge') model = makeBridge();
+    else if (o.type === 'gate') model = makeGateModel();
     else model = new THREE.Group();
     if (tier === 'lite') plainPaint(model);
     root.add(model); root.userData.model = model; root.userData.phase = Math.random() * 10;
@@ -258,6 +268,9 @@ export function makeRenderer(canvas) {
     const hidden = [], shadows = renderer.shadowMap.autoUpdate;
     for (const o of scene.children) if (o.visible && o.userData.noAO && !o.userData.sky && o !== sky) { o.visible = false; hidden.push(o); }
     world.setGround(false); camera.layers.disable(SCENERY_LAYER);
+    // the underside of a closed bridge would stand on its head in front of everything
+    for (const [o, obj] of pool) if (o.type === 'bridge' && obj.visible) { obj.visible = false; hidden.push(obj); }
+    if (river.visible) { river.visible = false; hidden.push(river); }
     reflection.uMirrorOn.value = 0; renderer.shadowMap.autoUpdate = false;
     scene.scale.y = -1;
     renderer.setRenderTarget(upside); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
@@ -289,8 +302,8 @@ export function makeRenderer(canvas) {
     for (const o of [{ type: 'pursuer', kind: 'nephew' }, { type: 'pursuer', kind: 'truck' }, { type: 'pursuer', kind: 'copter' }, { type: 'pursuer', kind: 'bruiser' },
       { type: 'traffic', kind: 'hatch', color: '#7fc8a9' }, { type: 'traffic', kind: 'sedan', color: '#9ab8f2' }, { type: 'traffic', kind: 'pickup', color: '#f2c94c' }, { type: 'blockvan' }, { type: 'barrier' }, { type: 'spikes' },
       { type: 'breaker', kind: 'tower', side: 1 }, { type: 'breaker', kind: 'billboard', side: -1 },
-      { type: 'coin' }, { type: 'cooldown' }, { type: 'camera', side: 1 }]) g.add(buildFor(o));
-    scene.add(g);
+      { type: 'coin' }, { type: 'cooldown' }, { type: 'camera', side: 1 }, { type: 'bridge' }, { type: 'gate' }]) g.add(buildFor(o));
+    scene.add(g); applyEnv(g);       // with the sky in it, so nothing is compiled twice
     renderer.compile(scene, camera);
     scene.remove(g);
   }
@@ -364,6 +377,8 @@ export function makeRenderer(canvas) {
     }
   }
   let t = 0, envHeat = -1, frameNo = 0;
+  let climb = 0, lift = 0, wasAir = false;
+  const landed = (s) => { const down = wasAir && !s.air; wasAir = s.air; return down; };
   const driveView=drivingCamera();
   let street = 0, kick = 0, jolt = 0, prevNitro = false;
   function render(state, dt, mode, looking=false, watching=false,arrivalTime=0,view='Close Chase') {
@@ -404,16 +419,19 @@ export function makeRenderer(canvas) {
     hemi.color.set('#c3dcff').lerp(tmpC.set('#ffb58a'), heatT * 0.6);
 
     world.update(state.distance, dt);
-    if ((++frameNo & 127) === 0) applyEnv(scene); // freshly dressed chunks
+    if ((++frameNo & 31) === 0) applyEnv(scene); // freshly dressed chunks
 
     // sync pooled objects
-    const seen = new Set();
+    const seen = new Set(), bridge = bridgeOf(state);
+    river.visible = !!bridge && bridge.z < 150;
+    if (bridge) river.position.set(-29.8, -.56, -bridge.z);
     const sirenCandidates = [];
     for (const o of state.objects) {
       let obj = pool.get(o);
       if (!obj) { obj = buildFor(o); applyEnv(obj); pool.set(o, obj); scene.add(obj); }
       seen.add(o);
-      obj.position.set(o.x, 0, -o.z);
+      // up and over a lifting bridge
+      obj.position.set(o.x, o.y ?? (bridge?.lift && VEHICLE.has(o.type) && !o.route ? deckAt(bridge, o.z - bridge.z) || 0 : 0), -o.z);
       const m = obj.userData.model, ud = m.userData, ph = obj.userData.phase;
       obj.visible = true;
       if (o.type === 'pursuer') {
@@ -421,7 +439,7 @@ export function makeRenderer(canvas) {
           ud.speaker.rotation.y=-.86*clamp01((arrivalTime-12.5)*1.8);
           ud.speaker.rotation.x=.08*Math.sin(arrivalTime*7);
         }
-        const on = Math.sin(t * 14 + ph) > 0, lit = !o.wrecked && o.role !== 'patrol' && o.role !== 'parked' && o.role !== 'ambush';
+        const on = Math.sin(t * 14 + ph) > 0, lit = !o.wrecked && o.role !== 'patrol' && o.role !== 'parked' && o.role !== 'ambush' && o.role !== 'off';
         if (ud.sirens.a) { ud.sirens.a.emissiveIntensity = lit ? (on ? 5 : 0.4) : 0.15; ud.sirens.b.emissiveIntensity = lit ? (on ? 0.4 : 5) : 0.15; }
         if (o.kind === 'copter') {
           obj.visible=!tunnelAt(state.distance+o.z);
@@ -471,6 +489,15 @@ export function makeRenderer(canvas) {
         if (o.flash === 1 || (o.flash > .85 && !obj.userData.shot)) { obj.userData.shot = true; fx.burstSparkle(o.x, 3.6, -o.z, 1, 1, 1, 12); }
       } else if (o.type === 'cooldown') {
         ud.ring.material.opacity = 0.25 + Math.sin(t * 4) * 0.12;
+      } else if (o.type === 'bridge') {
+        obj.visible = o.z < 150; updateBridge(o, ud, t);
+      } else if (o.type === 'gate') {
+        updateGate(o, ud, t);
+        for (const [bit, side] of [[1, -1], [2, 1]]) if (o.smashed & bit && !(obj.userData.broke & bit)) {
+          obj.userData.broke |= bit;
+          for (const x of [1.5, 4]) fx.burstDebris(side * x, -o.z, ud.debris, state.speed);
+          jolt = Math.min(1, jolt + .5);
+        }
       }
     }
     for (const [o, obj] of pool) {
@@ -478,6 +505,7 @@ export function makeRenderer(canvas) {
       if (o.type === 'coin' && o.taken) fx.burstSparkle(o.x, 0.9, -o.z);
       scene.remove(obj); pool.delete(o);
     }
+    beams(state);
     sirenCandidates.sort((a, b) => a[0] - b[0]);
     sirens.forEach((l, i) => {
       const c = sirenCandidates[i];
@@ -490,15 +518,23 @@ export function makeRenderer(canvas) {
 
     // player
     player.position.set(state.x, 0, 0);
+    // On a rising leaf the nose lifts with it; in the air it follows the flight.
+    const deck = bridge ? deckAt(bridge, -bridge.z) : 0, onLeaf = bridge?.lift && deck !== null && Math.abs(bridge.z) < BRIDGE.leaf ? Math.sign(bridge.z) * bridge.lift : 0;
+    const tilt = state.air ? Math.atan2(state.vy, Math.max(12, state.speed)) * .8 : onLeaf;
+    climb = THREE.MathUtils.damp(climb, tilt, state.air ? 5 : 16, dt);
+    rig.position.y = state.y; under.position.y = (deck || 0); under.rotation.x = onLeaf; under.visible = deck !== null;
+    // the camera rides up behind, then hangs a moment as you drop
+    lift = reduce ? state.y : THREE.MathUtils.damp(lift, state.y, state.y > lift ? 9 : 5, dt);
+    if (landed(state)) jolt = 1;
     const slide = state.slide || 0;
     // In a drift the nose points further into the bend than the kart is travelling.
     // A PIT swings the tail round; it settles as the kart is caught.
     rig.rotation.y = heading - state.heading + state.fish * 1.05;
     rig.rotation.z = state.roll;
-    rig.rotation.x = state.pitch;
+    rig.rotation.x = state.pitch + climb;
     // Suspension follows the road, so stopping freezes the chassis over a bump.
     const travel=state.distance*Math.PI*2;
-    kart.position.y = reduce ? 0 : (.009+.018*speedT)*clamp01(state.speed/12)*
+    kart.position.y = reduce || state.air ? 0 : (.009+.018*speedT)*clamp01(state.speed/12)*
       (Math.sin(travel/12)+.38*Math.sin(travel/5+.7));
     const KU = kart.userData;
     for (const w of KU.wheels) {
@@ -558,15 +594,15 @@ export function makeRenderer(canvas) {
       const sx = rumble * (Math.sin(t * 47) + 0.6 * Math.sin(t * 83 + 1.3));
       const sy = rumble * 0.7 * (Math.sin(t * 59 + 0.7) + 0.5 * Math.sin(t * 97 + 2.1));
       const shake=view==='Hood' ? .18 : .42;
-      camera.position.set(pose.x+sx*shake,pose.y+sy*shake,pose.z);
-      camera.rotation.set(pose.pitch,pose.yaw,pose.roll,'YXZ');
+      camera.position.set(pose.x+sx*shake,pose.y+sy*shake+(view==='Hood'?state.y+.74*Math.sin(climb):lift),pose.z);
+      camera.rotation.set(pose.pitch+(view==='Hood'?climb*.8:-lift*.016),pose.yaw,pose.roll,'YXZ');
       camera.fov=pose.fov;
     }
     camera.updateProjectionMatrix();
     fx.setPointScale(H * pixelRatio * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
 
     const yaw=rig.rotation.y, sn=Math.sin(yaw), cs=Math.cos(yaw);
-    const contacts=KU.wheels.filter(w=>w.position.z>0).map(({position:{x,z}})=>
+    const contacts=KU.wheels.filter(w=>w.position.z>0&&!state.air&&!(state.y>.05)).map(({position:{x,z}})=>
       [state.x+x*cs+z*sn,z*cs-x*sn]);
     fx.update(dt, state, zone.id, contacts, t);
     // tyre smoke off the rear wheels in a slide

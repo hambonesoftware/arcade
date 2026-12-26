@@ -1,4 +1,5 @@
 import {LAP,STREETS,GORE,routeLine} from './route.js';
+import {payIn} from './pressure.js';
 import {newRun,advance} from './core.js';
 
 // The opening drive finds the first garage. Five timed legs bring you back to it.
@@ -13,8 +14,11 @@ export function destination(save){
  // Allow for the standing start and the corners on both ends.
  return {...stop,gate,turn:stop.start+offset,par:Math.ceil((gate-save.from)/32+3)};
 }
-export function depart(save){
+export function depart(save,previous=null){
  const state=newRun({distance:save.from,debt:save.debt});
+ if(previous){
+  for(const key of ['due','strikes','payments','missed','banked','takedowns','busts','escapes'])state[key]=previous[key];
+ }
  state.heat=state.peakHeat=save.heat;
  state.rally={save,target:destination(save),result:null};
  if(save.leg){
@@ -32,7 +36,7 @@ export function driveLeg(s,dt,input){
  if(s.won||s.busted)return events;
  if(s.distance<target.turn+GORE)return events;
  if(s.route!==target.id){
-  s.rally.result={missed:true,save};
+  s.rally.result={missed:true,save:{...save,debt:s.debt}};
  }else if(s.distance>=target.gate){
   const fast=s.time<=target.par;
   const lap=save.leg>0&&save.leg%stops.length===0;
@@ -41,6 +45,8 @@ export function driveLeg(s,dt,input){
   const prize=(save.leg?1000+(fast?500:0):0)+(lap?1500:0)+bonus;
   const paid=Math.min(s.debt,prize);
   s.debt-=paid;
+  s.banked+=paid;
+  if(paid)payIn(s,paid,events);
   const next={leg:save.leg+1,from:target.gate,debt:s.debt,heat:s.heat,
    elapsed:(save.leg&&!lap?save.elapsed+s.time:0),fast:lap?0:save.fast+Number(save.leg>0&&fast)};
   s.rally.result={save:next,paid,fast,lap};

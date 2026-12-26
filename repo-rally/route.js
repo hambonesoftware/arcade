@@ -8,7 +8,7 @@ export const HALF = 6.25, LIMIT = 5.6, SPUR = 3.25;
 const phase = d => ((d % LAP) + LAP) % LAP;
 const tunnels = [[144,192], [1464,1584]];
 // Each crossing occupies the middle eight metres of a road tile.
-const spans = [24,192,528,1608,2112];
+const spans = [24,192,840,1608,2112];
 export function viaductAt(distance){
   const d=phase(distance);
   return spans.includes(d-d%CHUNK) && Math.abs(d%CHUNK-12)<=4;
@@ -165,4 +165,26 @@ export function apart(routeA, distanceA, routeB, distanceB) {
   const a=streetAt(distanceA), b=streetAt(distanceB);
   if(!a?.split || !b?.split)return false;
   return routeA!==routeB;
+}
+
+// The drawbridge between the Docklands and the beach: two leaves, `leaf` metres each, that meet
+// in the middle at `at`.
+export const BRIDGE = {at:528, leaf:12};
+// Metres to the middle of it; negative for the first stretch after it.
+export function toBridge(distance) {
+  const d=BRIDGE.at-phase(distance);
+  return d<-60 ? d+LAP : d;
+}
+// Ordinary road all the way across, with nothing opening off it, so a gate can shut it. Beside a
+// side street counts: that is another way round.
+export function plainRoad(distance, margin=10) {
+  return [-margin,0,margin].every(k=>{
+    const d=distance+k, st=streetAt(d,SLIP);
+    return !bypassAt(d) && !tunnelAt(d) && !passingWidth(d,-1) && !passingWidth(d,1) &&
+      !(st && !st.split) && Math.abs(toBridge(d))>BRIDGE.leaf+14;
+  });
+}
+export function nextPlain(distance, margin) {
+  for(let n=0;n<150 && !plainRoad(distance,margin);n++)distance+=4;
+  return distance;
 }
