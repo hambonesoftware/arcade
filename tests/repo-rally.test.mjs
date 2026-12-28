@@ -916,7 +916,8 @@ test('the crew wear their coats under the cap, in the cruisers as well',async()=
   assert.ok(file.materials.some(m=>m.name==='Cap'),'the cap can be given its crew\'s colour');
   // a grey coat, a dark mask and white brows: the light copy once lost all three
   const shades=points.map(p=>p.colour[0]);
-  assert.ok(shades.filter(c=>c<.05).length>20,name+' has a mask');
+  assert.ok(shades.filter(c=>c>.02&&c<.05).length>20,name+' has a mask');
+  if(material==='Lite')assert.ok(shades.filter(c=>c<.015).length>20,'and black eyes');
   assert.ok(shades.filter(c=>c>.7).length>20&&shades.filter(c=>c>.2&&c<.4).length>200,name+' is grey');
  }
 });

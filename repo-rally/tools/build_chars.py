@@ -446,7 +446,13 @@ def build_lite():
     """The crew's driver as seen through a cruiser's glass: the same head at a tenth of the
     triangles, every colour baked into the vertices so it draws in one go."""
     import bmesh
+    import json
+    import struct
     out = os.path.join(OUT, 'raccoon.glb')
+    with open(out, 'rb') as f:             # importing hides plain colours behind a mix node: read them here
+        size = struct.unpack('<12xI4x', f.read(20))[0]
+        plain = {m['name']: m.get('pbrMetallicRoughness', {}).get('baseColorFactor', (1, 1, 1))[:3]
+                 for m in json.loads(f.read(size))['materials']}
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=out)
     for ob in [o for o in bpy.data.objects if o.type == 'MESH']:
@@ -469,7 +475,7 @@ def build_lite():
         if not furry:
             comb(ob, lambda p: 0.0)
         cap = bool(used) and used.name.split('.')[0] == 'Cap'
-        tint = [m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3] if m and m.use_nodes else (1, 1, 1) for m in me.materials]
+        tint = [plain.get(m.name.split('.')[0], (1, 1, 1)) if m else (1, 1, 1) for m in me.materials]
         old = me.color_attributes[0] if me.color_attributes else None
         read = (lambda li, vi: old.data[li if old.domain == 'CORNER' else vi].color[:3]) if old else (lambda li, vi: (1, 1, 1))
         cols = [(1, 1, 1)] * len(me.loops)
