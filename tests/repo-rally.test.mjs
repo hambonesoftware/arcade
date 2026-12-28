@@ -955,3 +955,51 @@ test('a hedge ends the search there and then, unless a light is on you or someon
  const near=hide(-9);
  assert.ok(kinds(near.ev).includes('hideFail')&&near.s.mode!=='patrol');
 });
+
+// ---- the coats painted by tools/build_chars.py and grown by gfx/fur.js
+const {readFile}=await import('node:fs/promises');
+const LONGEST=.2;
+// Every point of one material in a character file: where it is, its colour and how long the coat is there.
+async function coat(name,material){
+ const b=await readFile(new URL(`../repo-rally/assets/chars/${name}.glb`,import.meta.url));
+ const size=b.readUInt32LE(12),file=JSON.parse(b.subarray(20,20+size)),bin=20+size+8,points=[];
+ const read=(index,width)=>{
+  const a=file.accessors[index],view=file.bufferViews[a.bufferView],[bytes,get,top]={5126:[4,'readFloatLE',1],5123:[2,'readUInt16LE',65535],5121:[1,'readUInt8',255]}[a.componentType];
+  const n={VEC2:2,VEC3:3,VEC4:4}[a.type],at=bin+(view.byteOffset||0)+(a.byteOffset||0),step=view.byteStride||n*bytes;
+  return Array.from({length:a.count},(_,i)=>Array.from({length:width},(_,k)=>b[get](at+i*step+k*bytes)/top));
+ };
+ for(const node of file.nodes)for(const p of file.meshes[node.mesh]?.primitives||[]){
+  if(file.materials[p.material].name!==material)continue;
+  const at=read(p.attributes.POSITION,3),uv=read(p.attributes.TEXCOORD_0,2),colour=p.attributes.COLOR_0===undefined?[]:read(p.attributes.COLOR_0,3);
+  at.forEach((xyz,i)=>points.push({part:node.name,xyz,long:uv[i][0]*LONGEST,colour:colour[i]}));
+ }
+ return {points,file};
+}
+const longest=points=>Math.max(...points.map(p=>p.long));
+const around=(points,spot,r)=>points.filter(p=>Math.hypot(...p.xyz.map((v,k)=>v-spot[k]))<r);
+
+test('the fox has a bushy tail and cheeks, short hair on its muzzle and none in its eyes',async()=>{
+ const {points}=await coat('fox','Fur'),part=name=>points.filter(p=>p.part===name),head=part('Head');
+ assert.ok(longest(part('Tail'))>.12);
+ const cheeks=longest(head.filter(p=>Math.abs(p.xyz[0])>.3&&p.xyz[1]<0)),muzzle=longest(head.filter(p=>p.xyz[2]<-.3));
+ assert.ok(cheeks>.08,'ruff '+cheeks);assert.ok(muzzle<.03,'muzzle '+muzzle);
+ const eye=(await coat('fox','EyeBlack')).points.filter(p=>p.xyz[0]>0).map(p=>p.xyz);
+ const middle=[0,1,2].map(k=>eye.reduce((sum,p)=>sum+p[k],0)/eye.length);
+ assert.ok(longest(around(head,middle,.045))<.005,'nothing grows over the eyes');
+ // sleeves are cloth: only the paws are furry
+ const sleeves=part('FoxBody').filter(p=>p.xyz[2]>.1);
+ assert.ok(sleeves.length>500);assert.equal(longest(sleeves),0);assert.ok(longest(part('FoxBody'))>.005);
+});
+test('the crew wear their coats under the cap, in the cruisers as well',async()=>{
+ for(const [name,material] of [['raccoon','Fur'],['raccoon_lite','Lite']]){
+  const {points,file}=await coat(name,material);
+  assert.ok(longest(points)>.06,name);
+  assert.ok(longest(points.filter(p=>p.xyz[1]>.19&&Math.abs(p.xyz[0])<.08))<.005,'nothing pokes through the cap');
+  assert.ok(file.materials.some(m=>m.name==='Cap'),'the cap can be given its crew\'s colour');
+  // a grey coat, a dark mask and white brows: the light copy once lost all three
+  const shades=points.map(p=>p.colour[0]);
+  assert.ok(shades.filter(c=>c>.02&&c<.05).length>20,name+' has a mask');
+  if(material==='Lite')assert.ok(shades.filter(c=>c<.015).length>20,'and black eyes');
+  assert.ok(shades.filter(c=>c>.7).length>20&&shades.filter(c=>c>.2&&c<.4).length>200,name+' is grey');
+ }
+});

@@ -10,6 +10,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import * as T from './gfx/textures.js';
 import * as Mo from './gfx/models.js';
+import { furLayers, furWind } from './gfx/fur.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
 import { makeWorkshop } from './gfx/workshop.js';
 import { makeFx } from './gfx/fx.js';
@@ -68,6 +69,7 @@ export function makeRenderer(canvas) {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (quality === 'auto' && phone) quality = 'phone';
   const compact = quality === 'phone';
+  const coat = { high: { near: 26, far: 12 }, auto: { near: 20, far: 8 }, low: { near: 14, far: 6 }, phone: { near: 12, far: 5 } }[quality] || { near: 20, far: 8 };
   T.TEX.compact = compact;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: phone ? 'default' : 'high-performance' });
   let lost=false, restoreTimer, recoveryPrompt=false;
@@ -600,6 +602,12 @@ export function makeRenderer(canvas) {
     if (state.tires > 0 && Math.random() < dt * 30) fx.scrape(state.x + (Math.random() < 0.5 ? -0.6 : 0.6), 0.1, 0.62, 0, 2);
     if ((state.damage || 0) > 0.45 && Math.random() < dt * 14 * state.damage) fx.smoke(state.x, 0.75, -0.8, state.damage - 0.3);
     const F = fox.userData;
+    // A thick coat when the camera is close, a light one while driving.
+    const near = arriving || /^(menu|stop|won)$/.test(mode);
+    furLayers('fox', near ? coat.near : coat.far);
+    furLayers('raccoon', near || state.mode !== 'patrol' ? coat.near : 0);
+    furLayers('raccoon_lite', state.objects.some(o => o.type === 'pursuer' && Math.abs(o.z) < 9) ? coat.far : 0);
+    furWind(reduce ? 0 : t, reduce ? 0 : speedT);
     F.head.rotation.x=restingPitch;
     F.head.rotation.z = -state.vx * 0.03 + Math.sin(t * 2) * 0.03;
     F.head.rotation.y = -state.vx * 0.05;
