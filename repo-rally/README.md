@@ -158,12 +158,13 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `radio.js` | What the repo crew says over the radio, and when. |
 | `tools/audio/` | The score and the scripts that turn it into REAPER sessions and MP3s. |
 | `assets/audio/` | Music stems, the one-shot sheet `effects.mp3` and `audio.json` (loop points and slices). |
+| `gfx/fur.js` | The coats on the fox and the crew: one instanced mesh of strand layers per coat, combed, blown back by speed, with more layers up close than while driving. |
 | `gfx/shaders.js` | Curved-world vertex patch, fresnel rim light, final color-grade pass. |
 | `gfx/models.js` | Loads the Blender-built vehicles, characters and scenery (crumple morphs, anchors, per-instance paint); procedural fallbacks and props; static-mesh batching. |
 | `tools/build_fleet.py`, `tools/autobody.py` | Blender scripts that model the road cars and export `assets/cars/*.glb`. |
 | `tools/build_cars.py` | Shared Blender helpers, the copter, barrier and spike strip. |
 | `assets/cars/` | The exported vehicles (about 34-55k triangles each; props 1-8k). |
-| `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs and exports `assets/chars/*.glb`. |
+| `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs, paints their colours and how long the coat is (`comb()`, kept in the U coordinate), and exports `assets/chars/*.glb`. |
 | `tools/build_district.py` | Blender source for the industrial blocks, streetlights, truss crossing, water tower and billboard in `assets/scenery/district.glb`. |
 | `tools/build_setpieces.py` | Blender source for the drawbridge, its towers and signals, the quay and the rolling gate in `assets/scenery/setpieces.glb`. |
 | `tools/build_scenery.py` | Blender script that builds the cottages, trees, pines, palms and clouds and exports `assets/scenery/scenery.glb`. |

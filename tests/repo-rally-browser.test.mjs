@@ -70,6 +70,9 @@ try{
  const start=await sample();
  assert.equal(start.mode,'patrol');
  assert.equal(start.crew.length,0,'nobody is after you yet');
+ // The fox keeps its coat on while driving; the crew's only grows when one is close enough to see.
+ const coats=await page.evaluate(()=>{const on=[];window.__rr.scene.traverse(o=>{if(o.name==='Coat'&&o.parent.visible)on.push(o.geometry.instanceCount);});return on;});
+ assert.ok(coats.filter(n=>n>=5).length>=3,'head, tail and paws: '+coats);
  await capture(mobile?'portrait':'pursuit');
 
  if(mobile)await page.locator('#mirror').hover();

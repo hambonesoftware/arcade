@@ -1,5 +1,6 @@
 // Procedural models: rounded, chunky, toy-like. Geometries and materials are cached and shared.
 import * as THREE from 'three';
+import { growFur } from './fur.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -288,6 +289,7 @@ async function loadChars() {
           o.material = furs.get(o.material);
         }
       });
+      growFur(name, root, rim[name] || rim.raccoon);
       CHARS[name] = root;
     } catch (e) { console.warn(`[chars] ${name}.glb unavailable, using the procedural model`, e); }
   }));

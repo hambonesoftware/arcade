@@ -7,6 +7,8 @@
 # decimated, and painted with vertex colors from position (white muzzle, dark ear tips, the
 # raccoon's mask). Faces are decals placed by ray-casting onto the head.
 #
+# comb() also paints how long the coat is at every point, which gfx/fur.js grows into hair.
+#
 # Same axes as build_cars.py: +X right, +Y forward, +Z up. The fox's parts sit exactly where
 # the game's driver rig expects them (seat, steering wheel); node names the game animates:
 # Head (with child Sprout), Tail, ScarfTail, FoxBody; RaccoonHead with material 'Cap'.
@@ -115,6 +117,28 @@ def paint(ob, fn, fur_names=('Fur',)):
     return ob
 
 
+LONGEST = 0.2  # the coat length that U = 1 stands for; the same number as in gfx/fur.js
+
+
+def comb(ob, fn, fur_names=('Fur',)):
+    """Coat length from position, stored in the U coordinate of the fur faces; 0 elsewhere."""
+    me = ob.data
+    while me.uv_layers:                    # nothing here is textured: this is the only channel
+        me.uv_layers.remove(me.uv_layers[0])
+    uv = me.uv_layers.new(name='UVMap')
+    fur = {i for i, m in enumerate(me.materials) if m and m.name.split('.')[0] in fur_names}
+    for p in me.polygons:
+        for li in p.loop_indices:
+            n = fn(me.vertices[me.loops[li].vertex_index].co) if p.material_index in fur else 0.0
+            uv.data[li].uv = (max(0.0, min(1.0, n / LONGEST)), 0.0)
+    return ob
+
+
+def near(p, x, y, z):
+    """Distance to a point and its mirror image."""
+    return Vector((abs(p.x) - x, p.y - y, p.z - z)).length
+
+
 # ---------------------------------------------------------------- face decals
 def on_face(head, x, z, direction=(0, -1, 0)):
     d = Vector(direction).normalized()
@@ -150,11 +174,6 @@ def mouth(head, z, width, m, r=0.0065):
     return tube('mouth', m, pts, r)
 
 
-def blush(head, x, z, m):
-    loc, nrm = on_face(head, x, z, (-0.45 if x > 0 else 0.45, -1, 0))
-    return align_to(sphere('blush', m, (0, 0, 0), 1.0, scale=(0.055, 0.035, 0.008), seg=16, rings=6), nrm, loc + nrm * 0.002)
-
-
 def ear(name, m, loc, side, r1, h, flat, lean, back=0.12):
     bpy.ops.mesh.primitive_cone_add(vertices=14, radius1=r1, radius2=r1 * 0.12, depth=h, location=(0, 0, h / 2))
     ob = bpy.context.view_layer.objects.active
@@ -178,7 +197,7 @@ def build_fox():
     fur = fur_mat()
     black = mat('EyeBlack', '#17141a', rough=0.08, coat=1.0)
     shine = mat('EyeShine', '#ffffff', rough=0.2, emit=1.5)
-    pink = mat('Blush', '#ff9db2', rough=0.7)
+    pink = lin('#ff8fa0')
     inner = mat('EarInner', '#ffe1c8', rough=0.8)
     nose = mat('Nose', '#241a1c', rough=0.15, coat=1.0)
     scarf = mat('Scarf', '#5cbf4f', rough=0.85)
@@ -203,7 +222,8 @@ def build_fox():
         parts.append(ear('earIn', inner, (sx * 0.185, 0.0, 0.23), sx, 0.085, 0.24, 0.32, 0.36))
     for sx in (-1, 1):
         parts += eye(head, sx * 0.135, 0.03, black, shine)
-        parts.append(blush(head, sx * 0.235, -0.07, pink))
+    eye_at, _ = on_face(head, 0.135, 0.03)
+    cheek_at, _ = on_face(head, 0.235, -0.07)
     loc, nrm = on_face(head, 0, -0.05)
     parts.append(align_to(sphere('nose', nose, (0, 0, 0), 1.0, scale=(0.05, 0.034, 0.032), seg=16, rings=8), nrm, loc - nrm * 0.006))
     parts.append(mouth(head, loc.z - 0.055, 0.042, nose))
@@ -212,8 +232,18 @@ def build_fox():
     def head_col(p):
         w = sstep(-0.0, -0.06, p.z) * sstep(-0.17, -0.06, p.y)
         c = mix(orange, white, w)
+        c = mix(c, pink, 0.75 * sstep(0.085, 0.03, near(p, *cheek_at)))
         return mix(c, dark, sstep(0.45, 0.51, p.z))
     paint(head, head_col)
+
+    def head_coat(p):
+        n = 0.052 + 0.055 * sstep(0.05, -0.1, p.z) * sstep(0.17, 0.3, abs(p.x))   # a ruff on the cheeks
+        inside = sstep(-0.075, -0.045, p.y + (p.z - 0.2) * 0.12)                     # of the ears: nearly bare
+        n = n + (0.024 - 0.021 * inside - n) * sstep(0.24, 0.3, p.z) * sstep(0.06, 0.12, abs(p.x))
+        n = n + (0.014 - n) * sstep(0.17, 0.27, p.y)                                # muzzle
+        n *= sstep(0.05, 0.13, near(p, *eye_at)) * sstep(0.03, 0.075, near(p, *loc))
+        return n * (0.25 + 0.75 * sstep(0.03, 0.08, (p - Vector((0, loc.y, loc.z - 0.055))).length))
+    comb(head, head_coat)
 
     # Sprout on top, its own node so it can sway.
     top, _ = ray(head, (0, 0, 2), (0, 0, -1))
@@ -274,6 +304,7 @@ def build_fox():
             bparts.append(sphere('aglet', cord, pts[-1], 0.016, seg=10, rings=6))
     body = join(bparts, 'FoxBody')
     paint(body, body_col)
+    comb(body, lambda p: 0.02 * sstep(0.1, 0.07, min((p - h).length for h in hands)))
 
     # Scarf tail streaming behind, pivoting at the knot.
     st = [rbox('scarfA', scarf, (0.14, 0.4, 0.035), (0, -0.18, 0), r=0.016),
@@ -289,6 +320,7 @@ def build_fox():
                          ('ball', (0.31, -0.31, 0.62), 0.07)], res=0.012, tris=2500)
     tail.data.materials.append(fur)
     paint(tail, lambda p: mix(orange, white, sstep(0.46, 0.54, p.z)))
+    comb(tail, lambda p: 0.05 + 0.085 * sstep(0.02, 0.2, p.z))
     tail.location = (0.12, -0.58, 0.55)
     return dict(objs=[body, head, sprout, scarf_tail, tail], center=(0, -0.15, 0.95), size=1.3)
 
@@ -342,8 +374,18 @@ def build_raccoon():
         c = mix(c, light, max(brow, cheek, chin))
         c = mix(c, dark, mask)
         return mix(c, light, muzzle)
+    eye_at, _ = on_face(head, 0.12, 0.035)
     head = join(parts, 'RaccoonHead')
     paint(head, col)
+
+    def coat(p):
+        n = 0.036 + 0.05 * sstep(0.02, -0.07, p.z) * sstep(0.16, 0.3, abs(p.x))     # cheek ruffs
+        n = n + (0.012 - n) * sstep(0.13, 0.22, p.y)                                 # muzzle
+        n *= sstep(0.06, 0.12, near(p, *eye_at)) * sstep(0.03, 0.07, (p - loc).length)
+        n *= 0.25 + 0.75 * sstep(0.03, 0.08, (p - Vector((0, loc.y, loc.z - 0.05))).length)
+        n *= sstep(0.16, 0.1, p.z)                                                    # pressed flat by the cap
+        return max(n, 0.018 * sstep(0.12, 0.09, near(p, 0.215, -0.06, 0.4)))          # ears
+    comb(head, coat)
 
     # Repo crew cap: dome, front brim, button and a badge. Material 'Cap' is recolored per crew.
     bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.3, location=(0, -0.04, 0.15))
@@ -423,6 +465,9 @@ def build_lite():
             apply_mods(ob)
         me = ob.data
         used = me.materials[me.polygons[0].material_index]
+        furry = bool(used) and used.name.split('.')[0] == 'Fur'
+        if not furry:
+            comb(ob, lambda p: 0.0)
         cap = bool(used) and used.name.split('.')[0] == 'Cap'
         tint = [m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3] if m and m.use_nodes else (1, 1, 1) for m in me.materials]
         old = me.color_attributes[0] if me.color_attributes else None
@@ -432,7 +477,7 @@ def build_lite():
             t = tint[p.material_index] if tint else (1, 1, 1)
             for li in p.loop_indices:
                 c = read(li, me.loops[li].vertex_index)
-                cols[li] = tuple(a * b for a, b in zip(c, t)) if not old else c
+                cols[li] = c if furry else tuple(t)   # eyes, nose and badge keep their own colour
         for a in list(me.color_attributes):
             me.color_attributes.remove(a)
         layer = me.color_attributes.new(name='Col', type='FLOAT_COLOR', domain='CORNER')
@@ -442,11 +487,12 @@ def build_lite():
         ob['cap'] = cap
     caps = [o for o in parts if o['cap']]
     head = join([o for o in parts if not o['cap']], 'Head')
-    m = bpy.data.materials.new('Lite')
-    m.use_nodes = True
-    m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .9
-    c = m.copy()
-    c.name = 'Cap'
+    for old in list(bpy.data.materials):   # so the new cap is 'Cap', the name the game tints
+        bpy.data.materials.remove(old)
+    m = fur_mat('Lite', .9)                # reads 'Col', which puts it in the file as COLOR_0
+    c = bpy.data.materials.new('Cap')
+    c.use_nodes = True
+    c.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .9
     keep = [head] + ([join(caps, 'CapLite')] if caps else [])
     for ob, mm in zip(keep, (m, c)):
         ob.data.materials.append(mm)
@@ -459,7 +505,7 @@ def build_lite():
     for o in keep:
         o.select_set(True)
     path = os.path.join(OUT, 'raccoon_lite.glb')
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True)
     print('[chars] raccoon_lite -> %d tris' % sum(len(p.vertices) - 2 for o in keep for p in o.data.polygons))
 
 
