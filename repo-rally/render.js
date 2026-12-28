@@ -426,7 +426,9 @@ export function makeRenderer(canvas) {
     const zone = zoneAt(state.distance);
     const profile = roadProfile(state.distance);
     const shade=.55*viaductShade(state.distance);
-    const parked=mode==='stop'&&state.rally?.result&&!state.rally.result.missed;
+    const parked=(mode==='stop'||mode==='won')&&state.rally?.result&&!state.rally.result.missed;
+    // the menu and the results leave room for their panel: beside it, or above it in portrait
+    const showcase=mode==='menu'||mode==='won';
     const inside=workshop(state,parked);
     const covered = underDeck(state.distance,state.x) ? 1 : Math.max(shade,tunnelDepth(state.distance),inside);
     const heatT = clamp01(state.heat / 5);
@@ -609,6 +611,7 @@ export function makeRenderer(canvas) {
 
     // Camera trails lateral changes without pulling the kart off narrow screens.
     if(camera.view?.enabled)camera.clearViewOffset();
+    const beside=()=>camera.setViewOffset(W,H,W<H?0:Math.min(W*.225,224),W<H?Math.min(H*.235,190):0,W,H);
     if (arriving) {
       frameArrival(camera,F.head,arrivalTime,W<H,reduce);
     } else if(parked){
@@ -616,16 +619,26 @@ export function makeRenderer(canvas) {
       camera.position.set(bay+3.05,1.56+profile[0]*Math.sign(bay)*.416,portrait?-5.6:-4.35);
       camera.lookAt(bay,1.19+profile[0]*Math.sign(bay)*.416,0);
       camera.fov=portrait?76:48;
-      camera.setViewOffset(W,H,portrait?0:Math.min(W*.225,224),portrait?Math.min(H*.235,190):0,W,H);
+      beside();
     } else if (mode === 'stop') {
       camera.position.set(state.x,2.45,8);
       camera.lookAt(state.x,1.52,0);
       camera.fov=W<H?77:47;
     } else if (mode === 'won') {
-      const a = t * 0.45;
-      camera.position.set(state.x + Math.sin(a) * 5, 2.0, Math.cos(a) * 5);
-      camera.lookAt(state.x, 0.9, 0);
-      camera.fov = 50;
+      // off the front corner, on the side with room, and between the walls of a side street
+      const side = state.u > 0 ? -1 : 1, a = 2.5 + (reduce ? 0 : Math.sin(t * 0.3) * 0.25), mid = state.x - state.u;
+      const x = state.x + side * Math.sin(a) * 5.2;
+      camera.position.set(state.route ? THREE.MathUtils.clamp(x, mid - 2.9, mid + 2.9) : x, 1.7, Math.cos(a) * 5.2);
+      camera.lookAt(state.x, 0.85, 0);
+      camera.fov = W < H ? 62 : 48;
+      beside();
+    } else if (mode === 'menu') {
+      // low and close off the front corner, drifting a little
+      const a = 2.45 + (reduce ? 0 : Math.sin(t * 0.16) * 0.32), far = W < H ? 6.4 : 5.4;
+      camera.position.set(Math.sin(a) * far, 1.35, Math.cos(a) * far);
+      camera.lookAt(0, 0.78, 0);
+      camera.fov = W < H ? 62 : 46;
+      beside();
     } else if (looking) {
       const far=W<H?6.55:6.05,sn=Math.sin(heading),cs=Math.cos(heading);
       camera.position.set(state.x-state.u*.15-far*sn,2.5,-far*cs);
@@ -653,6 +666,7 @@ export function makeRenderer(canvas) {
     const contacts=KU.wheels.filter(w=>w.position.z>0&&!state.air&&!(state.y>.05)).map(({position:{x,z}})=>
       [state.x+x*cs+z*sn,z*cs-x*sn]);
     fx.update(dt, state, zone.id, contacts, t);
+    fx.petals.visible = !showcase;          // this close, a drifting leaf fills the lens
     // tyre smoke off the rear wheels in a slide
     const skid = Math.max(slide, Math.abs(state.fish));
     if (skid > 0.35 && state.speed > 10 && Math.random() < dt * 40 * skid)
@@ -670,7 +684,7 @@ export function makeRenderer(canvas) {
     grade.uniforms.uHit.value = state.caughtFlash || 0;
     if (bloom) bloom.strength = 0.28 + heatT * 0.25;
 
-    grade.uniforms.showMirror.value=!looking&&!arriving&&mode!=='stop';
+    grade.uniforms.showMirror.value=!looking&&!arriving&&mode!=='stop'&&!showcase;
     if(grade.uniforms.showMirror.value&&(watching||frameNo%mirrorEvery===0))renderMirror(state,watching);
     // Keep the chase in the mirror: nothing behind the kart is drawn by the follow camera,
     // so no vehicle ever crosses the lens. Cars that pull alongside or ahead stay in view.

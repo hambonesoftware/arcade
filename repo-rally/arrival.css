@@ -54,6 +54,8 @@
 #arrival[data-shot=bill] .invoice,#arrival[data-shot=escape] .rallyTitle{display:block}
 #arrival .timeline{position:absolute;bottom:0;height:4px;width:100%;background:#ffe176;transform:scaleX(var(--progress));transform-origin:left}
 @media (orientation:portrait){
+ /* clear of the arcade's own link in the bottom left corner */
+ #arrival .speech{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 58px)}
  #arrival svg{width:149vw;top:46%}
  #arrival .postcard{background:linear-gradient(#78cbd7,#ffe8b2 calc(46% + 6vw),#18889b calc(46% + 7vw))}
  #arrival h1{top:18%;font-size:11vw}

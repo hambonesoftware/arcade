@@ -5,7 +5,7 @@ import {KART, COPS, TRAFFIC, LANES} from './vehicles.js';
 import {runSquad, driveUnit} from './squad.js';
 import {STRIKES, newDue, runDue, payIn, squeeze, letGo} from './pressure.js';
 import {crewFor, newWave, restful, runWave} from './waves.js';
-import {startManhunt, runManhunt, inBeam} from './manhunt.js';
+import {startManhunt, runManhunt, inBeam, watched} from './manhunt.js';
 import {runBridge, runGates, closingGate, roomAhead, holdBack, bridgeOf, fly, cutOff} from './setpieces.js';
 // Pure game state & rules. No DOM, no canvas.
 //
@@ -26,6 +26,7 @@ export const TOP=34, NITRO_TOP=48, BLOWN_TOP=23;
 // steering hard) cancels most of that carry, bleeds a little speed and refills nitro.
 // Hitting a barrier faster than WALL_HIT m/s costs speed.
 export const CORNER=.7, STEER=9.5, DRIFT_MIN=20, WALL_HIT=5;
+export const DEBT=9000;                    // what the cottage costs in free drive
 // The limit is 130 km/h: gas alone stays under it, nitro doesn't.
 export const SPEED_LIMIT=36;
 
@@ -54,12 +55,12 @@ export function newRun(carry={}){
   heat:carry.heat||1,mode:'patrol',bust:0,bustPeak:0,counted:0,how:null,evade:0,cool:0,bounty:0,
   due:carry.due||newDue(),strikes:carry.strikes||0,payments:carry.payments||0,missed:carry.missed||0,
   banked:carry.banked||0,takedowns:carry.takedowns||0,busts:carry.busts||0,escapes:carry.escapes||0,
-  debt:carry.debt??9000,coinsEarned:0,
+  debt:carry.debt??DEBT,coinsEarned:0,
   reinforce:5,roadblockT:14,bruiserT:22,copterT:0,trafficT:2,callT:0,sweepT:24,next:18,
   nextCool:(carry.distance||0)+70,nextBreaker:(carry.distance||0)+120,nextPost:(carry.distance||0)+130,post:0,
   wave:newWave(),gateNext:true,calm:false,cordon:null,noticed:0,hidden:false,y:0,vy:0,rise:0,air:false,
   tactic:'hunt',tacticT:10,slotT:0,attackT:2.5,pitT:6,boxed:false,fish:0,spinDir:0,spinT:0,
-  objects:[],time:0,pursuitT:0,peakHeat:1,spawns:true,
+  objects:[],time:0,played:carry.played||0,pursuitT:0,peakHeat:Math.max(carry.peakHeat||1,carry.heat||1),spawns:true,
   won:false,busted:false,impounded:false,hit:false,caughtFlash:0,
  };
  return state;
@@ -68,7 +69,7 @@ export function newRun(carry={}){
 // does most of the Heat: they know the kart now.
 export function nextRun(s){
  return newRun({debt:s.debt,banked:s.banked,takedowns:s.takedowns,busts:s.busts,escapes:s.escapes,distance:s.distance,
-  due:s.due,strikes:s.strikes,payments:s.payments,missed:s.missed,heat:Math.max(1,s.heat-1.5)});
+  due:s.due,strikes:s.strikes,payments:s.payments,missed:s.missed,played:s.played,peakHeat:s.peakHeat,heat:Math.max(1,s.heat-1.5)});
 }
 // Something gave you away. Whoever saw it comes after you; if it was a camera, a cruiser is sent.
 export function startChase(s,cause,events=[],unit=null){
@@ -309,7 +310,7 @@ export function advance(s,dt,input){
  const inp=typeof input==='number'?{steer:input}:input||{};
  const events=[];
  const lvl=Math.min(5,Math.floor(s.heat));
- s.time+=dt;
+ s.time+=dt;s.played+=dt;
 
  // --- the kart: steering against the bend, handbrake drift, gas (automatic unless coasting), brake, nitro
  const blown=s.tires>0;
@@ -539,7 +540,7 @@ export function advance(s,dt,input){
    o.used=true;
    if(s.mode==='cooldown'){
     // not with a light on you, or somebody right behind
-    if(cops.some(c=>c.role==='search'&&(inBeam(s,c)||Math.abs(c.z)<16)))events.push({kind:'hideFail',o});
+    if(watched(s,cops))events.push({kind:'hideFail',o});
     else{s.hidden=true;events.push({kind:'hide',o});}
    }
    else if(s.mode==='pursuit'){

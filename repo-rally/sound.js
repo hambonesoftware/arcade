@@ -33,7 +33,7 @@ const remember={get(){try{return localStorage.getItem(KEY);}catch{return null;}}
 export function installSound(button){
  const Audio=window.AudioContext||window.webkitAudioContext;
  const touch=matchMedia('(pointer:coarse)').matches;
- let ctx,v,music,sprite,table,on=false,failed=false;
+ let ctx,v,music,sprite,table,on=false,failed=false,held=false;
  const box=newGearbox();
  if(!Audio)button.hidden=true;
 
@@ -124,7 +124,7 @@ export function installSound(button){
  async function turn(next){
   if(failed)return;
   try{
-   if(next){if(!ctx)build();await ctx.resume();}
+   if(next){if(!ctx)build();if(!held)await ctx.resume();}
    on=next;show();
    v?.master.setTargetAtTime(on?LEVEL:0,ctx.currentTime,.05);
    if(!on){globalThis.speechSynthesis?.cancel();setTimeout(()=>{if(!on)ctx?.suspend();},300);}
@@ -146,8 +146,15 @@ export function installSound(button){
  }
  document.addEventListener('visibilitychange',()=>{
   if(!ctx||!on)return;
-  if(document.hidden)ctx.suspend();else ctx.resume();
+  if(document.hidden)ctx.suspend();else if(!held)ctx.resume();
  });
+ // Everything stops where it is while the game is paused, and picks up from there.
+ function hold(next){
+  held=next;
+  if(held)globalThis.speechSynthesis?.cancel();
+  if(!ctx||!on)return;
+  if(held)ctx.suspend();else if(!document.hidden)ctx.resume();
+ }
 
  // --- the crew on the radio: squelch, voice where the device has one built in, squelch
  // Touch devices get the caption and the squelch only: speech on iOS can cut the game's own sound.
@@ -170,7 +177,7 @@ export function installSound(button){
  let wasBoost=false;
  function frame(s,mode,slow,dt,rain=0){
   const change=shiftGears(box,s.speed,dt,s.nitroOn);
-  if(!on||!ctx||document.hidden)return box.gear;
+  if(!on||!ctx||held||document.hidden)return box.gear;
   const t=ctx.currentTime,set=(p,x,k=.05)=>p?.setTargetAtTime(x,t,k);
   const live=mode==='play'?1:0,rev=box.rpm/REDLINE,tape=slow?.62:1;
   const fear=dread(s,mode);
@@ -207,7 +214,7 @@ export function installSound(button){
   return box.gear;
  }
  return {
-  frame,speak,heartbeat,tick,
+  frame,speak,heartbeat,tick,hold,
   event(e){const h=on&&HITS[e.kind]?.(e);if(h)hit(h[0],h[1]);},
   get debug(){return {on,state:ctx?.state,song:music?.name||null,sprite:!!sprite,gear:box.gear,rpm:box.rpm,ctx,v};},
  };

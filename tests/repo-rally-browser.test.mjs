@@ -46,6 +46,10 @@ try{
   const s=window.__repoRally.state;
   return {distance:s.distance,speed:s.speed,mode:s.mode,crew:s.objects.filter(o=>o.type==='pursuer'&&o.role!=='parked').map(o=>o.z),camera:window.__rr.camera.position.z};
  });
+ // The menu comes first: both ways to play are one press away.
+ assert.ok(await page.locator('#menu').isVisible());
+ assert.equal(await page.locator('[data-start="free"]').isVisible(),true);
+ if(mobile)await page.locator('[data-start="rally"]').tap();else await page.keyboard.press('Enter');
  const opening=page.locator('#arrival');
  assert.ok(await opening.isVisible());
  assert.equal(await opening.evaluate(el=>getComputedStyle(el).position),'absolute');
@@ -92,6 +96,19 @@ try{
   await page.click('#sound');
   await page.waitForSelector('#sound[aria-pressed=false]');
  }
+ // Pause holds everything still, on a button or a key.
+ if(mobile)await page.locator('#pauseBtn').tap();else await page.keyboard.press('p');
+ await page.waitForSelector('#pause:not([hidden])');
+ const held=await sample();
+ await page.waitForTimeout(400);
+ assert.equal((await sample()).distance,held.distance);
+ if(mobile)await page.locator('#resume').tap();else await page.keyboard.press('Escape');
+ await page.waitForFunction(d=>window.__repoRally.state.distance>d,held.distance);
+ // The arcade adds its own link in the bottom left corner. No control may sit under it.
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#hud button')].filter(b=>{
+  const r=b.getBoundingClientRect();
+  return r.width&&r.left<90&&r.bottom>innerHeight-53;
+ }).map(b=>b.id)),[]);
  const assist=page.locator('#assist');
  assert.equal(await assist.getAttribute('aria-pressed'),String(mobile));
  await assist.click();
@@ -166,6 +183,13 @@ try{
    },zone,{timeout:10000});
   }
  }
+ // Paying it off shows the results, and Play again starts a new run.
+ await page.evaluate(()=>{const s=window.__repoRally.state;s.objects=[];s.spawns=false;s.mode='cooldown';s.debt=5;s.bounty=50;s.hidden=true;s.cordon={from:s.distance,at:s.distance+300,left:9};});
+ await page.waitForSelector('#results:not([hidden])');
+ assert.match(await page.locator('#resultRows').innerText(),/Your time\s+\d+:\d\d\.\d/);
+ await page.waitForTimeout(500);
+ if(mobile)await page.locator('#again').tap();else await page.click('#again');
+ await page.waitForFunction(()=>window.__repoRally.mode==='play'&&window.__repoRally.state.debt>14000&&window.__repoRally.state.distance<200);
  if(process.env.RALLY_RESTORE){
   await page.evaluate(async()=>{
    const canvas=document.querySelector('#world');
