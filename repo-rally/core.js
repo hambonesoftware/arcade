@@ -1,5 +1,5 @@
 import {steerCar,settleBody} from './handling.js';
-import {bypassAt, underDeck, passingWidth, tunnelAt, viaductAt, curvature, CHUNK, LIMIT, HALF, STREET_LIMIT, streetAt, routeLine, routeSlope,
+import {LAP,bypassAt, underDeck, passingWidth, tunnelAt, viaductAt, curvature, CHUNK, LIMIT, HALF, STREET_LIMIT, streetAt, routeLine, routeSlope,
  routeCurve, roadBounds, chooseRoute, apart, plainRoad, toBridge, BRIDGE} from './route.js';
 import {KART, COPS, TRAFFIC, LANES} from './vehicles.js';
 import {runSquad, driveUnit} from './squad.js';
@@ -36,7 +36,7 @@ export const ZONES=[
  {id:'cliff',name:'Cliffside Museum Loop',sky:['#5f9fd6','#f2d9b0'],grass:'#8a8270',road:['#b7aa94','#aa9d87'],edge:'#55504a'},
  {id:'airport',name:'Airport Runway',sky:['#6fb8e0','#dfe9ef'],grass:'#7f8f78',road:['#555a5e','#4b4f52'],edge:'#e8e040'},
 ];
-const ZONE_LEN=480;
+const ZONE_LEN=LAP/ZONES.length;
 export function zoneAt(distance){
  return ZONES[Math.floor(Math.max(0,distance)/ZONE_LEN)%ZONES.length];
 }
@@ -322,7 +322,7 @@ export function advance(s,dt,input){
   s.spinT+=dt;
   if(s.stun<=0){if(s.spinT<.6)events.push({kind:'pitSaved'});s.spinDir=0;s.fish*=.4;}
  }
- const grip=(blown?.6:1)*(s.stun>0?.35:1);
+ const grip=(blown?.6:1)*(s.stun>0?.35:1)*(1+.08*(s.parts?.tyres||0));
  // Start a drift with the handbrake, or by braking while steering hard at speed.
  if(!s.drift&&s.speed>DRIFT_MIN&&s.stun<=0&&Math.abs(steer)>.3&&(inp.drift||(inp.brake&&Math.abs(steer)>.6))){
   s.drift=Math.sign(steer);s.driftT=0;s.driftLet=0;events.push({kind:'driftStart'});
@@ -359,13 +359,13 @@ export function advance(s,dt,input){
  }
  s.braking=!!inp.brake||!!(inp.drift&&s.drift);
  s.nitroOn=!!inp.nitro&&s.nitro>.02&&s.stun<=0&&!inp.brake;
- if(s.nitroOn)s.nitro=Math.max(0,s.nitro-dt*.3);else s.nitro=Math.min(1,s.nitro+dt*.03);
+ if(s.nitroOn)s.nitro=Math.max(0,s.nitro-dt*.3/(1+.2*(s.parts?.nitro||0)));else s.nitro=Math.min(1,s.nitro+dt*.03);
  if(s.drift&&s.speed>24)s.nitro=Math.min(1,s.nitro+dt*.08*s.slide);
  const top=blown?BLOWN_TOP:s.nitroOn?NITRO_TOP:TOP;
  let acc;
- if(inp.brake)acc=-26*s.brakePressure*(1-.24*s.wetness);
+ if(inp.brake)acc=-26*s.brakePressure*(1-.24*s.wetness)*(1+.15*(s.parts?.brakes||0));
  else if(s.speed<top)acc=s.nitroOn?(top-s.speed)*.5+9:
-   ((top-s.speed)*.5+1.2)*s.throttle*(1-.09*s.wetness)-4*(1-s.throttle);
+   ((top-s.speed)*.5+1.2)*s.throttle*(1-.09*s.wetness)*(1+.12*(s.parts?.engine||0))-4*(1-s.throttle);
  else acc=(top-s.speed)*.9-4*(1-s.throttle);
  if(s.drift&&!inp.brake)acc=inp.drift?Math.min(acc,-4):acc*.45;   // a slide scrubs speed
  if(s.stun>0)acc=Math.min(acc,-3);

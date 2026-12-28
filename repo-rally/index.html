@@ -156,20 +156,93 @@ body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{
 body.looking #controls{display:none}
 #toast.hint{top:max(24%,92px);white-space:normal;width:max-content;max-width:85vw;text-align:center;font:700 clamp(12px,1.5vw,15px) system-ui;color:#fff3cf;-webkit-text-stroke:0;background:#131c1bc9;border-radius:16px;padding:6px 14px}
 @media(max-width:600px) and (orientation:portrait){#toast.hint{top:max(24%,calc(112px + 19vw))}}
-#leg{position:absolute;left:max(18px,env(safe-area-inset-left));top:112px;padding:9px 14px;background:#102627e8;border-radius:12px;border-left:4px solid #80fcd6;font:800 14px system-ui;font-variant-numeric:tabular-nums}
-#leg span,#leg small{display:block}#legTurn{color:#8afad9;font-size:16px}#legClock{color:#fbe7b1;font-size:12px}
-#leg.near{border-color:#ffc550}#leg.near #legTurn{color:#ffda6b}
+#leg{--cue:#8bffda;position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);color:#f5fff6;background:#0a2528f5;border:2px solid var(--cue);border-radius:16px;box-shadow:0 4px 12px #0006;padding:9px 16px;white-space:nowrap;font:700 15px system-ui;font-variant-numeric:tabular-nums}
+#leg:not([hidden]){display:flex;align-items:center;gap:14px}
+#leg svg{width:52px;height:52px;fill:var(--cue);transform:rotate(-45deg)}
+#leg[data-side=right]{flex-direction:row-reverse;text-align:right}
+#leg[data-side=right] svg{transform:rotate(45deg)}
+#leg[data-phase=gate] svg{transform:none}
+#leg[data-phase=lane]{--cue:#ffda76}
+#leg[data-phase=exit]{--cue:#142b28;color:#142b28;background:#ffda61;border-color:#fff5bc}
+#legTurn,#legDistance{font:900 clamp(21px,2.3vw,32px)/1.14 system-ui;color:var(--cue)}
+#legDistance{font-variant-numeric:tabular-nums;margin-left:12px}
+#legName{display:inline-block;margin-top:3px}
+#legClock{opacity:.82}
+#nextTurn{color:#9bffdc;font:800 17px system-ui;margin:0 0 14px;text-shadow:0 1px 5px black}
+.guided #mirror{width:min(32vw,390px)}
+.guided #leg{left:auto;right:calc(50% + min(16vw,195px) + 12px);transform:none}
+body.guided.watching #mirror{width:min(32vw,390px)}
+.guided #heatBox{top:calc(max(14px,env(safe-area-inset-top)) + min(7.1vw,80px) + 28px)}
+.guided #leaf,.guided #heatLabel,.guided.patrol #heatBox,.guided.approach #controls,.guided.approach #radio{display:none}
+.guided #radio{top:calc(max(14px,env(safe-area-inset-top)) + min(7.1vw,80px) + 92px)}
+.guided.patrol #gap:not(.close){display:none}
+.guided.approach #toast:not(.bad),.guided.approach #banner,.guided.approach #dueBox:not(.soon):not(.last),.guided.approach #gear{display:none}
+.guided.approach #toast.bad{font-size:clamp(13px,2vw,20px);top:max(23%,82px)}
+.guided.approach #debtBox{opacity:.74}
 #stop{position:absolute;z-index:4;inset:0;background:linear-gradient(#101c230a,#071519cc);color:#fff7d6;text-align:center;padding:0 12px 8vh}
 #stop:not([hidden]){display:flex;align-items:center;justify-content:flex-end;flex-direction:column}
 #stopTitle{font:1000 clamp(30px,6vw,60px) system-ui;letter-spacing:-.04em;text-shadow:0 3px 8px #102321;margin:0}
 #stopResult{font:700 clamp(15px,2vw,19px) system-ui;margin:8px auto 18px;max-width:460px;text-shadow:0 1px 5px black}
 #depart{font:900 17px system-ui;border:none;background:#92f7cc;color:#123b34;padding:14px 25px;border-radius:40px;cursor:pointer}
-@media(max-width:800px),(max-height:500px){
- #leg{left:max(9px,env(safe-area-inset-left));top:calc(max(9px,env(safe-area-inset-top)) + 65px);font-size:12px;padding:5px 9px}
- #legTurn{font-size:13px}#legClock{font-size:11px}
+@media(max-width:900px),(max-height:500px){
+ #leg{top:max(9px,env(safe-area-inset-top));padding:6px 10px;border-radius:12px;font-size:12px}
+ #leg:not([hidden]){gap:7px}
+ #leg svg{width:36px;height:36px}
+ #legTurn,#legDistance{font-size:clamp(16px,2.6vw,22px)}
+ #legDistance{margin-left:7px}
+ .guided #mirror{top:max(9px,env(safe-area-inset-top));width:32vw}
+ .guided #leg{right:calc(66% + 8px)}
+ .guided #heatBox{top:calc(max(9px,env(safe-area-inset-top)) + 6.5vw + 23px)}
+ .guided #gap{font-size:9px;padding:3px 5px}
 }
-@media(max-width:550px) and (orientation:portrait){
- #leg{top:max(9px,env(safe-area-inset-top));right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 7px;font-size:11px;text-align:center}
+@media(max-width:730px),(orientation:portrait){
+ #leg{padding:6px 9px;font-size:12px}
+ #legTurn,#legDistance{font-size:clamp(16px,5.5vw,22px)}
+ .guided #mirror,body.guided.watching #mirror{top:max(9px,env(safe-area-inset-top));width:min(54vw,300px)}
+ .guided #leg{right:auto;left:50%;transform:translateX(-50%);top:calc(max(9px,env(safe-area-inset-top)) + min(16.62vw,93px) + 24px)}
+ .guided #heatBox{top:max(9px,env(safe-area-inset-top));max-width:20vw;padding:4px}
+ .guided #heatName{font-size:10px;overflow-wrap:anywhere}
+ .guided #heatStars{letter-spacing:0}
+ .guided #radio{top:calc(max(9px,env(safe-area-inset-top)) + min(16.62vw,93px) + 100px)}
+ .guided #debtBox{top:max(9px,env(safe-area-inset-top));padding:4px;max-width:20vw}
+ .guided #bountyRow,.guided #debtLabel{font-size:8px}
+ .guided #debtAmount{font-size:13px}
+ .guided #dueBox{top:calc(max(9px,env(safe-area-inset-top)) + min(16.62vw,93px) + 96px);width:98px}
+ .guided #toast{top:37%}
+ .guided.approach #toast.bad{top:32%}
+}
+@media(max-width:730px) and (orientation:landscape){
+ .guided #mirror,body.guided.watching #mirror{width:32vw}
+ .guided #leg{top:max(9px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));transform:none;padding:5px;max-width:32vw}
+ #leg svg{width:23px;height:26px}
+ #legTurn,#legDistance{font-size:14px}
+ #legDistance{display:block;margin:0}
+ #legName,#legClock{font-size:10px}
+ .guided #heatBox{top:calc(max(9px,env(safe-area-inset-top)) + 70px)}
+ .guided #dueBox{top:calc(max(9px,env(safe-area-inset-top)) + 53px)}
+}
+#stop:not([hidden]){align-items:flex-end;justify-content:center;padding:12px max(3vw,env(safe-area-inset-right));background:linear-gradient(90deg,#07151900 25%,#041112b8)}
+#workshop{width:min(410px,44vw);max-height:100%;overflow:auto;pointer-events:auto;text-align:left;padding:20px;color:#fff9e4;border:1px solid #9be8c46b;border-radius:20px;background:linear-gradient(130deg,#153738f7,#081b1df7);box-shadow:0 10px 48px #0006}
+#stopTitle{font-size:clamp(24px,3vw,36px)}
+#stopResult,#nextTurn{font-size:14px;margin:6px 0 12px}
+#upgrades:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:16px 0}
+#upgrades strong{grid-column:1/-1;text-transform:uppercase;color:#ffda78;font:800 12px system-ui;letter-spacing:.09em}
+#upgrades button{cursor:pointer;font:800 15px system-ui;padding:12px 6px;text-align:left;border-radius:10px;color:#fff;background:#20494a;border:1px solid #77e5c8}
+#upgrades button small{display:block;font:600 12px system-ui;color:#ade9d7;margin-top:3px}
+#upgrades button:disabled{opacity:.56;cursor:default}
+#upgrades button.fitted,#upgrades button:enabled:hover{opacity:1;background:#316856;border-color:#ffd575}
+#depart{width:100%;font-size:16px;padding:12px 4px}
+@media(orientation:portrait){
+ #stop:not([hidden]){align-items:center;justify-content:flex-end;background:linear-gradient(#07151900 25%,#041112b8);padding:8px 10px max(12px,env(safe-area-inset-bottom))}
+ #workshop{width:min(100%,440px);padding:14px}
+}
+@media(max-height:520px),(max-width:380px){
+ #workshop{padding:10px}
+ #upgrades:not([hidden]){margin:7px 0;gap:5px}
+ #upgrades button{font-size:13px;padding:6px}
+ #upgrades button small{font-size:11px}
+ #nextTurn,#stopResult{font-size:12px;margin:4px 0}
+ #depart{font-size:14px;padding:9px 4px}
 }
 </style>
 <script>
@@ -254,7 +327,7 @@ body.looking #controls{display:none}
 </section>
 <div id="danger"></div>
 <div id="hud">
- <div id="leg" hidden><b id="legName"></b><span id="legTurn"></span><small id="legClock"></small></div>
+ <div id="leg" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 1 45 23H31V46H17V23H3Z"/></svg><div><span id="legTurn" aria-live="polite"></span><span id="legDistance"></span><br><b id="legName"></b><small id="legClock"></small></div></div>
  <button type="button" id="mirror" aria-label="Hold to look back" title="Hold to look back"><span id="gap"></span></button>
  <div id="heatBox" class="chip">
   <svg id="leaf" viewBox="0 0 58 70" aria-hidden="true">
@@ -299,7 +372,9 @@ body.looking #controls{display:none}
 </div>
 <div id="flash"></div>
 <section id="stop" role="dialog" aria-labelledby="stopTitle" hidden>
- <h2 id="stopTitle"></h2><p id="stopResult"></p><button id="depart" type="button"></button>
+ <div id="workshop"><h2 id="stopTitle"></h2><p id="stopResult"></p>
+ <div id="upgrades" aria-live="polite"></div>
+ <p id="nextTurn"></p><button id="depart" type="button"></button></div>
 </section>
 <div id="loading"><h1>Repo Rally</h1><div class="spin"></div><div id="loadMsg">Loading the island…</div><button type="button" onclick="location.reload()">Try again</button></div>
 <script type="importmap">

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as T from './textures.js';
 import { M, glow, geo, mk, cyl, rbox, district, makeRock, makeFruitTree, makeHayBale, makePlane, makeUmbrella, makeRunwayLight } from './models.js';
 import { wetRoad } from './weather.js';
-import { CHUNK, HALF, LAP, GORE, SLIP, SLIP_WIDTH, STREET_HALF, streetAt, slipAt, routeLine, routeSlope } from '../route.js';
+import { CHUNK, HALF, STREETS, LAP, GORE, SLIP, SLIP_WIDTH, STREET_HALF, streetAt, slipAt, routeLine, routeSlope } from '../route.js';
 
 const STEPS = 12, KIND = { plaza: 'alley', beach: 'pier', orchard: 'farm', cliff: 'quarry', airport: 'apron' };
 const cube = () => geo('street-unit', () => new THREE.BoxGeometry());
@@ -133,17 +133,41 @@ export function makeStreets(chevrons, shopSigns) {
     const gate=tAt(-CHUNK/2)===street.length/2;
     if(gate){
       const z=-CHUNK/2;
+      // Close the gables around the two shutter openings, including the
+      // curved shoulders of the aircraft hangar and the barn's roof peak.
+      const endWall=geo('garage-end-'+kind,()=>{
+        const outline=new THREE.Shape();
+        const w=kind==='apron'?6.4:kind==='farm'?4.8:4.09;
+        outline.moveTo(-w,0);
+        outline.lineTo(-3.45,0);outline.lineTo(-3.45,3.5);
+        outline.lineTo(3.45,3.5);outline.lineTo(3.45,0);outline.lineTo(w,0);
+        if(kind==='apron'){
+          outline.lineTo(w,.9);
+          outline.absarc(0,.9,w,0,Math.PI,false);
+        }else if(kind==='farm'){
+          outline.lineTo(w,4.64);outline.lineTo(0,7);outline.lineTo(-w,4.64);
+        }else{
+          outline.lineTo(w,5.1);outline.lineTo(-w,5.1);
+        }
+        outline.closePath();
+        return new THREE.ExtrudeGeometry(outline,{depth:.2,bevelEnabled:false}).translate(0,0,-.1);
+      });
+      const panels=M({alley:'#743d32',pier:'#326975',farm:'#993a2b',quarry:'#625e53',apron:'#607b8a'}[kind]);
+      for(const end of [-1,1])at(z+end*10.83,0,mk(endWall,panels));
       // The farm and airfield already have a barn and hangar around this bay.
       if(kind!=='farm'&&kind!=='apron'){
         const cladding=kind==='alley'?brick():kind==='pier'?planks():tin();
-        box(cladding,z-3,0,5.56,8.3,1.1,13);
+        box(cladding,z,0,5.56,8.3,1.1,22);
+        const fascia=M(kind==='pier'?'#277a83':kind==='alley'?'#813b2a':'#49595f');
+        box(fascia,z+10.85,0,5.3,8.6,2.2,.5);
+        box(steel,z+10.85,0,6.47,9,.21,.9);
         for(const edge of [-1,1]){
-          box(cladding,z-3,edge*3.88,2.5,.45,5,13);
-          for(const dz of [-8,-4,0,3]){
+          for(let i=-3;i<=3;i++)box(cladding,z+i*3.14,edge*3.88,2.5,.45,5,3.16);
+          for(const dz of [-10,-5,0,5,10]){
             box(steel,z+dz,edge*3.55,2.45,.22,4.9,.32);
             box(glow('#ffcb80',2.6),z+dz,edge*3.4,2.3,.12,.85,.19,false);
           }
-          box(steel,z-3,edge*3.45,4.72,.24,.4,13);
+          box(steel,z,edge*3.45,4.72,.24,.4,22);
         }
         for(const dz of [-7,-2,2])box(glow('#ffe5ae',2),z+dz,0,4.58,3.2,.09,.22,false);
       }
@@ -151,14 +175,35 @@ export function makeStreets(chevrons, shopSigns) {
         const map=T.labelTex(street.hideout.toUpperCase(),'#103536','#a5ffde',640,120);
         return new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.95});
       });
+      // A drive-through workshop. Keep all fittings outside the tyre corridor.
+      const accent=M(['#bd4435','#238989','#c87827','#55799a','#c3a33c'][street.id-1]);
+      const rubber=M('#161c21'),lamp=glow('#fff2c4',3);
+      const tyre=geo('spare-tyre',()=>new THREE.TorusGeometry(.34,.125,7,20).rotateX(Math.PI/2));
       for(const edge of [-1,1]){
-        box(steel,z,edge*3.57,1.99,.25,3.98,.34);
-        box(beacon,z+.2,edge*3.57,1.85,.11,3.7,.08,false);
-        for(let i=0;i<4;i++)box(beacon,z+3+i*2.7,edge*3.19,.05,.11,.04,1.9,false);
+        box(steel,z+10,edge*3.65,2.1,.3,4.2,.5);
+        box(beacon,z+10.3,edge*3.56,2,.11,4,.08,false);
+        for(const dz of [-8,-3,3,8]){
+          box(steel,z+dz,edge*3.67,2.15,.26,4.3,.3);
+          box(lamp,z+dz,edge*3.49,2.45,.09,2.35,.16,false);
+          box(accent,z+dz,edge*3.63,.56,.36,1.12,.39);
+        }
+        box(steel,z,edge*3.52,4.22,.32,.3,20);
+        box(beacon,z,edge*3.14,.052,.085,.045,20,false);
+        box(M('#db9a29'),z,edge*1.36,.04,.1,.025,6,false);
+        for(const dz of [-5,5]){
+          box(accent,z+dz,edge*3.8,.75,.8,1.5,2.4);
+          box(steel,z+dz,edge*3.77,1.53,.85,.1,2.5);
+          for(let i=0;i<5;i++)box(M('#cacacd'),z+dz,edge*3.38,.3+i*.24,.06,.05,1.94,false);
+          for(let i=0;i<4;i++)at(z+dz+1.9,edge*3.85,mk(tyre,rubber,0,0,0),0,.16+i*.26);
+        }
       }
-      box(steel,z,0,3.58,7.4,1,.33);
-      box(beacon,z,0,3,7.4,.07,.36,false);
-      at(z+.19,0,mk(geo('safe-sign',()=>new THREE.PlaneGeometry(4.95,.9)),plaque,0,0,0,{cast:false}),0,3.58);
+      for(const dz of [-8,-3,3,8]){
+        box(steel,z+dz,0,4.28,7.3,.24,.3);
+        box(lamp,z+dz,0,4.1,4.9,.1,.2,false);
+      }
+      box(steel,z+10,0,4.05,7.6,1.16,.44);
+      box(beacon,z+10,0,3.44,7.4,.07,.46,false);
+      at(z+11.15,0,mk(geo('safe-sign',()=>new THREE.PlaneGeometry(5.5,1)),plaque,0,0,0,{cast:false}),0,4.05);
       for(let i=0;i<16;i++)for(let row=0;row<2;row++)
         box((i+row)%2?M('#16252a'):M('#fff1c4'),z+row*.41,(i-7.5)*.41,.037,.41,.024,.41,false);
     }
@@ -268,7 +313,6 @@ export function makeStreets(chevrons, shopSigns) {
         }
         for (const end of [-1, 1]) { box(trim, z + end * L / 2, 0, 4.7, 9.6, 0.3, 0.3); box(red, z + end * (L / 2 - 0.1), 0, 5.5, 5.4, 1.5, 0.2); }
         for (const dz of [-7, 0, 7]) at(z + dz, 0, mk(cyl(0.16, 0.2, 0.34, 10), glow('#ffc877', 4.5), 0, 0, 0, { cast: false }), 0, 4.35);
-        for (let i = 0; i < 6; i++) at(-3 - i * 3.6, (i % 2 ? 1 : -1) * 4.05, makeHayBale(R), R() * 3);
       } else for (let z = -4; z > -CHUNK; z -= 6) {
         if (!alone(z, 4)) continue;
         for (const s of wide(z) ? [-1, 1] : [1]) if (R() < 0.8) at(z, s * (STREET_HALF + 3.6 + R() * 1.5), R() < 0.3 ? makeHayBale(R) : makeFruitTree(R), R() * 6);
@@ -318,7 +362,7 @@ export function makeStreets(chevrons, shopSigns) {
   function warmup() {
     const g = new THREE.Group();
     for (const street of [1, 2, 3, 4, 5]) for (const k of [0, 2, 4]) {
-      const s = near(Math.floor([240, 600, 1080, 1680, 2160][street - 1] / CHUNK) + k);
+      const s = near(Math.floor(STREETS[street - 1].start / CHUNK) + k);
       if (s) s.dress(g, T.rng(street * 7 + k));
     }
     return g;

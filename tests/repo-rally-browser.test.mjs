@@ -103,17 +103,38 @@ try{
  const placeAt=(distance,route,x)=>page.evaluate(({distance,route,x})=>{
   Object.assign(window.__repoRally.state,{distance,route,x,u:0,vx:0,speed:25,objects:[],spawns:false,next:distance+110});
  },{distance,route,x});
- await placeAt(280,0,0);
+ await placeAt(510,0,0);
+ await page.waitForSelector('#leg[data-phase="lane"][data-side="left"]');
+ assert.ok(await page.evaluate(()=>{
+  const a=document.querySelector('#leg').getBoundingClientRect();
+  const b=document.querySelector('#mirror').getBoundingClientRect();
+  const arrows=window.__rr.scene.getObjectByName('Hideout arrows');
+  return (a.left>=b.right||a.bottom<=b.top||a.right<=b.left||a.top>=b.bottom)&&arrows.visible&&arrows.geometry.drawRange.count>0;
+ }));
+ await placeAt(601,0,-4);
+ await page.waitForSelector('#leg[data-phase="exit"]');
+ assert.equal(await page.locator('#legDistance').textContent(),'NOW');
+ await placeAt(664,0,0);
  await page.waitForSelector('#stop:not([hidden])');
  assert.equal(await page.locator('#stopTitle').textContent(),'Missed the exit');
+ assert.ok(await page.locator('#upgrades').isHidden());
  await page.click('#depart');
- await placeAt(346,1,-24);
+ await placeAt(730,1,-24);
  await page.waitForSelector('#stop:not([hidden])');
  assert.equal(await page.locator('#stopTitle').textContent(),'Cannery Loft');
+ assert.ok(await page.evaluate(()=>{
+  const shop=window.__rr.scene.getObjectByName('Workshop');
+  return shop.visible&&['Entry shutter','Exit shutter'].every(name=>shop.getObjectByName(name).scale.y===1);
+ }));
+ await page.locator('[data-part="tyres"]').click();
+ assert.equal(await page.locator('#upgrades button:enabled').count(),0);
  await capture(mobile?'stop-landscape':'stop-desktop');
  await page.click('#depart');
- await page.waitForFunction(()=>window.__repoRally.state.distance>348);
+ await page.waitForFunction(()=>window.__repoRally.state.distance>732);
+ assert.ok(await page.evaluate(()=>window.__rr.scene.getObjectByName('Exit shutter').scale.y<.01));
+ assert.equal(await page.evaluate(()=>window.__repoRally.state.parts.tyres),1);
  assert.match(await page.locator('#legName').textContent(),/Tidepool Pier/);
+ assert.equal(await page.locator('#leg').getAttribute('data-side'),'right');
  for(const name of ['Far Chase','Hood','Close Chase']){
   if(mobile)await page.locator('#view').tap();
   else await page.keyboard.press('v');
@@ -128,11 +149,17 @@ try{
  // immediately, including when the route wraps back to the industrial district.
  if(!mobile){
   await page.evaluate(()=>{window.__repoRally.state.rally=null;});
+  await placeAt(717,1,-24);
+  await page.waitForFunction(()=>window.__repoRally.state.distance>=732);
+  assert.ok(await page.evaluate(()=>{
+   const shop=window.__rr.scene.getObjectByName('Workshop');
+   return shop.visible&&['Entry shutter','Exit shutter'].every(name=>shop.getObjectByName(name).scale.y<.01);
+  }));
   for(const [i,zone] of ['beach','orchard','cliff','airport','plaza'].entries()){
    await page.evaluate(distance=>{
     const s=window.__repoRally.state;
     s.distance=distance;s.next=distance+100;s.objects=[];
-   },(i+1)*480+15);
+   },(i+1)*960+15);
    await page.waitForFunction(id=>{
     const roads=window.__rr.scene.getObjectsByProperty('name','Road_'+id);
     return roads.some(m=>m.parent.position.z>=0 && m.parent.position.z<24 && m.material.roughnessMap);

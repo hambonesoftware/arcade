@@ -7,7 +7,7 @@ import {bridgeOf,gapOf} from './setpieces.js';
 import {CLOSING} from './manhunt.js';
 import {makeRenderer} from './render.js';
 import {arrival} from './arrival.js';
-import {rallyStart,depart,driveLeg,routeHint,destination} from './rally.js';
+import {rallyStart,depart,driveLeg,routeHint,destination,parts,installPart} from './rally.js';
 import {views} from './camera.js';
 const $=id=>document.getElementById(id);
 const canvas=$('world');
@@ -40,6 +40,7 @@ function cycleView(){
 showView();
 viewBtn.onclick=()=>{cycleView();viewBtn.blur();};
 let state=new URLSearchParams(location.search).has('free')?newRun():depart(rallyStart());
+document.body.classList.toggle('guided',!!state.rally);
 let last=0,mode='play',keys=new Set(),pointer=null,drag=0,curZone=zoneAt(0).id;
 let slow=0;            // real seconds of slow motion left (takedown cam)
 let watch=0;           // real seconds the mirror stays enlarged, to watch a breaker come down
@@ -58,6 +59,7 @@ const KEYMAP={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowdown:'
 document.addEventListener('keydown',e=>{
  const k=KEYMAP[e.key.toLowerCase()];
  if(mode==='stop'){
+  if(e.target.closest?.('#upgrades'))return;
   if(!e.repeat&&['Enter','Space'].includes(e.code)){e.preventDefault();leaveStop();}
   return;
  }
@@ -128,7 +130,7 @@ function chatter(dt){
  clock+=dt;
  const chased=state.mode==='pursuit';
  // The first few seconds on the road: say how a chase starts.
- if(!greeted&&clock>1.2){greeted=true;if(!chased)toast(state.rally?"Find the hideout • Take the glowing left exit":fmt(state.due.amount)+' due in '+clockText(state.due.total)+' • Nitro past a cruiser or camera to start a chase','hint',5500);}
+ if(!greeted&&clock>1.2){greeted=true;if(!chased&&!state.rally)toast(fmt(state.due.amount)+' due in '+clockText(state.due.total)+' • Nitro past a cruiser or camera to start a chase','hint',5500);}
  const tunnel=!!tunnelAt(state.distance)||underDeck(state.distance,state.x);
  if(tunnel&&!inTunnel&&chased)radio('tunnel');
  inTunnel=tunnel;
@@ -163,19 +165,46 @@ function continueRun(){
  seed();mode='play';$('bustedOverlay').style.display='none';heatSaid=Math.floor(state.heat);
 }
 $('bustedOverlay').addEventListener('click',continueRun);
+function garage(){
+ const {missed,installed}=state.rally.result;
+ const tray=$('upgrades');
+ tray.hidden=!!missed;
+ tray.replaceChildren();
+ if(missed)return;
+ const prompt=document.createElement('strong');
+ const fitted=parts.find(p=>p.id===installed);
+ prompt.textContent=fitted?fitted.name+' installed · Level '+state.parts[installed]:
+  parts.every(p=>state.parts[p.id]===3)?'All parts fully upgraded':'Choose one free upgrade';
+ tray.append(prompt);
+ for(const {id,name,gain} of parts){
+  const level=state.parts[id]||0;
+  const b=document.createElement('button'),detail=document.createElement('small');
+  b.type='button';b.dataset.part=id;b.disabled=!!installed||level===3;
+  b.classList.toggle('fitted',id===installed);
+  b.textContent=name+' · '+level+'/3';
+  detail.textContent=id===installed?'✓ Installed':level===3?'Max level':gain;
+  b.append(detail);
+  b.onclick=()=>{
+   if(installPart(state,id)){garage();$('depart').focus({preventScroll:true});}
+  };
+  tray.append(b);
+ }
+}
 function showStop(){
  const {target,result,save}=state.rally;
  const {missed,paid,fast}=result;
  mode='stop';
+ garage();
  $('hud').style.visibility='hidden';
  $('hud').inert=true;
  keys.clear();drag=0;pointer=null;slow=watch=0;
  $('stopTitle').textContent=missed?'Missed the exit':target.hideout;
  $('stopResult').textContent=missed?'Take '+target.name+' on the '+(target.side<0?'left.':'right.'):
-  !save.leg?'You found the first hideout. Beat the clock for 500 extra acorns.':
+  !save.leg?'Beat the clock for 500 extra acorns.':
   result.lap?'Island loop complete in '+(save.elapsed+state.time).toFixed(1)+'s · '+(save.fast+Number(fast))+'/5 on time · '+fmt(paid)+' paid off':
   (fast?'Beat the clock! ':'Safe inside. ')+state.time.toFixed(2)+'s / '+target.par+'s · '+fmt(paid)+' paid off';
  const next=destination(result.save);
+ $('nextTurn').textContent=(next.side<0?'↖ Left exit':'Right exit ↗')+' · '+(next.turn-result.save.from)+' m · '+next.name;
  $('depart').textContent=(missed?'Retry':'Race to')+' '+next.hideout+' ›';
  $('stop').hidden=false;
  $('depart').focus({preventScroll:true});
@@ -397,14 +426,21 @@ function loop(now){
  $('heatStars').innerHTML='<b>'+'★'.repeat(lvl)+'</b>'+'★'.repeat(5-lvl);
  $('heatBox').className='chip'+(heatPct>.6&&state.mode==='pursuit'?' hot':'');
  $('debtAmount').textContent=fmt(state.debt);
- $('leg').hidden=!state.rally||mode!=='play';
- if(state.rally&&mode==='play'){
+ $('leg').hidden=!state.rally||mode!=='play'||opening.active;
+ if(!$('leg').hidden){
   const {target,save}=state.rally;
-  $('legName').textContent=(save.leg?((save.leg-1)%5+1)+'/5 · ':'')+target.hideout;
-  $('legTurn').textContent=routeHint(state);
-  $('legClock').textContent=save.leg?state.time.toFixed(1)+' / '+target.par+'s':'Find shelter';
-  $('leg').classList.toggle('near',target.turn-state.distance<95);
+  const {phase,side,action,distance}=routeHint(state);
+  const leg=$('leg');
+  if(leg.dataset.phase!==phase)leg.dataset.phase=phase;
+  if(leg.dataset.side!==side)leg.dataset.side=side;
+  if($('legTurn').textContent!==action)$('legTurn').textContent=action;
+  if($('legDistance').textContent!==distance)$('legDistance').textContent=distance;
+  $('legName').textContent=target.hideout;
+  $('legClock').textContent=save.leg?' · '+(state.time>target.par?'Over par':Math.ceil(target.par-state.time)+'s'):'';
+  document.body.classList.toggle('approach',phase!=='preview');
  }
+ else document.body.classList.remove('approach');
+ document.body.classList.toggle('patrol',state.mode==='patrol');
  $('bountyAmount').textContent=fmt(state.bounty);
  $('bountyRow').classList.toggle('live',state.bounty>0);
  drawPressure(real);drawSeal();

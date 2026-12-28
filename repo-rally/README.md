@@ -14,9 +14,21 @@ opening in the browser smoke test.
 **Hideout rally.** Follow the mint lights into Cannery Alley on the left. The
 checkered line under Cannery Loft starts a five-leg time trial. Race to Tidepool
 Pier, Cider Barn, Slate Hollow and Hangar Five, then return to Cannery Loft.
-The arrow counts down to the turn first, then to the gate. Press Enter or tap
+The full circuit is 4.8 km. The first left exit is 624 m from the start.
+The arrow beside the mirror (below it in portrait) previews the exit, then tells you which lane to take
+at least five seconds before the turn at a steady speed. Follow the mint
+arrows on the road when the exit opens. The distance switches to the
+hideout once you're through the fork. Press Enter or tap
 the destination button to leave a hideout. A missed exit lets you retry from
-the last stop with the balance you had there.
+the last stop with your current balance.
+
+**Garage.** Follow the sign through the raised shutter and cross the checkered
+line. Both shutters close while you choose a part. The exit opens when you
+depart. In free drive you can pass straight through the workshop.
+At each successful stop you can fit one free part before leaving. Each
+level adds 12% engine acceleration, 8% steering grip, 20% nitro duration or
+15% braking force, depending on the part. Each part has three levels. Upgrades
+stay on the car through missed turns and busts until the run ends.
 
 Each timed leg pays 1,000 acorns off your cottage, plus 500 for beating the
 clock. A complete circuit pays another 1,500. Take shelter during cooldown

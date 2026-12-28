@@ -11,17 +11,53 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import * as T from './gfx/textures.js';
 import * as Mo from './gfx/models.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
+import { makeWorkshop } from './gfx/workshop.js';
 import { makeFx } from './gfx/fx.js';
 import { makeWeather, cloudDome, reflection, useReflection } from './gfx/weather.js';
 import { makeBridge, updateBridge, makeGateModel, updateGate, makeBeams } from './gfx/setpieces.js';
 import { bridgeOf, deckAt } from './setpieces.js';
 import { BRIDGE, underDeck, roadProfile, tunnelDepth, tunnelAt, viaductShade, routeLine, routeSlope } from './route.js';
 import { drivingCamera } from './camera.js';
+import { guideX } from './rally.js';
 import { zoneAt } from './core.js';
 import { frameArrival } from './arrival.js';
 
 const FOG = { plaza: '#b79a74', beach: '#b9ad8e', orchard: '#bd9f70', cliff: '#a9a696', airport: '#b3a98f' };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+// Paint one strip of chevrons in road coordinates. The same vertex shader
+// banks and bends them with the asphalt. Traffic still occludes the paint.
+function makeDirections(scene){
+  const geo=new THREE.BufferGeometry();
+  const pos=new THREE.BufferAttribute(new Float32Array(12*12*3),3);
+  geo.setAttribute('position',pos);
+  const paint=new THREE.MeshBasicMaterial({color:0x65ffcb,side:THREE.DoubleSide,
+    transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1,depthWrite:false});
+  const marks=new THREE.Mesh(geo,paint);
+  marks.name='Hideout arrows';
+  marks.layers.set(SCENERY_LAYER);
+  marks.frustumCulled=false;
+  marks.visible=false;
+  scene.add(marks);
+  return (s,enabled)=>{
+    const target=s.rally?.target;
+    marks.visible=!!(enabled&&target&&s.distance>target.turn-180);
+    if(!marks.visible)return;
+    let i=0;
+    const point=(d,x)=>pos.setXYZ(i++,guideX(target,d)+x,.047,s.distance-d);
+    // Anchor tips to the track, never to the moving car.
+    const first=Math.max(-108,Math.ceil((s.distance-target.turn+3)/9)*9);
+    for(let t=first;t<108&&target.turn+t<s.distance+95;t+=9){
+      const d=target.turn+t;
+      for(const x of [-.98,.98]){
+        point(d,0);point(d-2.6,x);point(d-4,x);
+        point(d,0);point(d-4,x);point(d-1.4,0);
+      }
+    }
+    geo.setDrawRange(0,i);
+    pos.needsUpdate=true;
+  };
+}
 
 export function makeRenderer(canvas) {
   const params = new URLSearchParams(location.search);
@@ -68,6 +104,8 @@ export function makeRenderer(canvas) {
   T.TEX.aniso = Math.min(compact ? 2 : Infinity, renderer.capabilities.getMaxAnisotropy());
 
   const scene = new THREE.Scene();
+  const directions=makeDirections(scene);
+  const workshop=makeWorkshop(scene);
   const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 1500);
   camera.layers.enable(SCENERY_LAYER);
   scene.fog = new THREE.Fog(FOG.plaza, 46, 300);
@@ -388,7 +426,9 @@ export function makeRenderer(canvas) {
     const zone = zoneAt(state.distance);
     const profile = roadProfile(state.distance);
     const shade=.55*viaductShade(state.distance);
-    const covered = underDeck(state.distance,state.x) ? 1 : Math.max(shade,tunnelDepth(state.distance));
+    const parked=mode==='stop'&&state.rally?.result&&!state.rally.result.missed;
+    const inside=workshop(state,parked);
+    const covered = underDeck(state.distance,state.x) ? 1 : Math.max(shade,tunnelDepth(state.distance),inside);
     const heatT = clamp01(state.heat / 5);
     const speedT = clamp01((state.speed - 14) / 28);
 
@@ -404,7 +444,7 @@ export function makeRenderer(canvas) {
     sun.intensity = (3.1 - heatT * 0.7)*(1-.8*covered);
     // a little more fill between the walls of a side street
     street += ((state.route ? Math.min(1, Math.abs(state.x) / 20) : 0) - street) * (1 - Math.exp(-4 * dt));
-    hemi.intensity=1.62+.45*covered+1.15*street;
+    hemi.intensity=1.62+.45*covered+1.15*street+inside*1.2;
     fogCol.lerp(tmpC.set(FOG[zone.id]).lerp(new THREE.Color('#e9946c'), heatT * 0.6), Math.min(1, dt * 1.2));
     scene.fog.color.copy(fogCol);
     scene.fog.far = 264 - 86*weather.rain - (zone.id==='cliff'?35:0);
@@ -517,7 +557,8 @@ export function makeRenderer(canvas) {
     });
 
     // player
-    player.position.set(state.x, 0, 0);
+    const bay=parked?routeLine(state.route,state.distance):state.x;
+    player.position.set(bay, 0, 0);
     // On a rising leaf the nose lifts with it; in the air it follows the flight.
     const deck = bridge ? deckAt(bridge, -bridge.z) : 0, onLeaf = bridge?.lift && deck !== null && Math.abs(bridge.z) < BRIDGE.leaf ? Math.sign(bridge.z) * bridge.lift : 0;
     const tilt = state.air ? Math.atan2(state.vy, Math.max(12, state.speed)) * .8 : onLeaf;
@@ -567,8 +608,15 @@ export function makeRenderer(canvas) {
     F.sprout.rotation.z = Math.sin(t * 7) * 0.2;
 
     // Camera trails lateral changes without pulling the kart off narrow screens.
+    if(camera.view?.enabled)camera.clearViewOffset();
     if (arriving) {
       frameArrival(camera,F.head,arrivalTime,W<H,reduce);
+    } else if(parked){
+      const portrait=W<H;
+      camera.position.set(bay+3.05,1.56+profile[0]*Math.sign(bay)*.416,portrait?-5.6:-4.35);
+      camera.lookAt(bay,1.19+profile[0]*Math.sign(bay)*.416,0);
+      camera.fov=portrait?76:48;
+      camera.setViewOffset(W,H,portrait?0:Math.min(W*.225,224),portrait?Math.min(H*.235,190):0,W,H);
     } else if (mode === 'stop') {
       camera.position.set(state.x,2.45,8);
       camera.lookAt(state.x,1.52,0);
@@ -612,6 +660,7 @@ export function makeRenderer(canvas) {
 
     weather.update(arriving?0:dt, state, camera, covered);
     clouds.uniforms.uTime.value = t; clouds.uniforms.uStorm.value = weather.rain * 0.9;
+    directions(state,mode==='play'&&!looking);
     updateTrack(scene,profile);
     grade.uniforms.uHood.value = view==='Hood'&&!looking;
     grade.uniforms.uBlur.value = reduce ? 0 : speedT * .094 + state.boost * .045 + kick * .03;
@@ -625,7 +674,7 @@ export function makeRenderer(canvas) {
     if(grade.uniforms.showMirror.value&&(watching||frameNo%mirrorEvery===0))renderMirror(state,watching);
     // Keep the chase in the mirror: nothing behind the kart is drawn by the follow camera,
     // so no vehicle ever crosses the lens. Cars that pull alongside or ahead stay in view.
-    for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=arriving?arrivalTime>=10.5:looking?o.z<4:o.z>-2.7;
+    for(const [o,obj] of pool)if(VEHICLE.has(o.type)&&obj.visible)obj.visible=!parked&&(arriving?arrivalTime>=10.5:looking?o.z<4:o.z>-2.7);
     if(looking){
       const fog=scene.fog;
       scene.fog=rearFog;
