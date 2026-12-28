@@ -213,5 +213,5 @@ export function makeFx(scene) {
   function setPointScale(s) { dust.mat.uniforms.uScale.value = s; sparks.mat.uniforms.uScale.value = s; }
 
   for (const p of pd) resetPetal(p, true);
-  return { update, burstDebris, burstSparkle, setPointScale, smoke, scrape };
+  return { petals, update, burstDebris, burstSparkle, setPointScale, smoke, scrape };
 }

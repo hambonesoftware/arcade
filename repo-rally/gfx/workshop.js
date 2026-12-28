@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {M,glow,mk,geo,cyl,bakeStatic} from './models.js';
 import {streetAt,routeLine} from '../route.js';
+import {tailed} from '../rally.js';
 
 // One reusable interior follows the active street. Both ends have their own
 // shutter so the service bay can close without blocking a through driver.
@@ -118,7 +119,7 @@ export function makeWorkshop(scene){
   // Retract into the lintel, including clearance for the trailing camera.
   const open=THREE.MathUtils.smoothstep(d,-55,-24);
   for(const [i,door] of shutters.entries()){
-   const amount=parked?0:i===1&&s.rally?.target.id===street.id&&d<0?0:open;
+   const amount=parked?0:i===1&&s.rally?.target.id===street.id&&d<0&&!tailed(s)?0:open;
    door.scale.y=1-.999*amount;
    door.position.y=3.58*amount;
   }

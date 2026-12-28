@@ -19,6 +19,9 @@ export function inBeam(s,c){
  return far>0&&far<BEAM.reach&&Math.abs((c.u??c.x)+Math.tan(beamAim(s,c))*far-s.u)<BEAM.near+far*BEAM.spread+KART.w*.4;
 }
 
+// Somebody would see you duck out of sight: a light is on you, or a cruiser is right there.
+export const watched=(s,cops)=>cops.some(c=>c.role==='search'&&!c.apart&&!c.wrecked&&(inBeam(s,c)||Math.abs(c.z)<16));
+
 // They have lost you. Everyone who was after you starts looking instead, one lane each.
 export function startManhunt(s,lvl){
  const [far,time]=SEAL[clamp(lvl,1,5)],at=nextPlain(s.distance+far,12);

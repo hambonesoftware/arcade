@@ -27,8 +27,6 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);font-weight:900;font-size:34px;color:#eaffb0;-webkit-text-stroke:2px rgba(30,40,20,.85);paint-order:stroke fill;text-shadow:0 4px 10px rgba(0,0,0,.45);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.bad{color:#ffb199;-webkit-text-stroke-color:rgba(70,10,0,.9)}
 #toast.good{color:#ffe27a}
-#winOverlay{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,40,10,.35),rgba(10,20,5,.8));display:none;flex-direction:column;align-items:center;justify-content:center;font-size:56px;font-weight:900;color:#dfffb0;-webkit-text-stroke:3px rgba(20,40,10,.9);paint-order:stroke fill}
-#winOverlay small{font-size:18px;-webkit-text-stroke:0;color:#fff3cf;margin-top:8px}
 #loading{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff3cf;background:radial-gradient(ellipse at center,#36522a,#1c2e18 70%);transition:opacity .4s}
 #loading h1{margin:0;font-size:34px;font-weight:900;color:#dfffb0;-webkit-text-stroke:2px rgba(20,40,10,.9);paint-order:stroke fill}
 #loading .spin{width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,243,207,.2);border-top-color:#ffcf4a;animation:spin .9s linear infinite}
@@ -96,6 +94,7 @@ body.looking #mirror{border-color:transparent;box-shadow:none}body.looking #gap{
 #bustedOverlay{pointer-events:auto;position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at center,rgba(60,10,6,.45),rgba(20,4,2,.85));color:#fff3cf;text-align:center;cursor:pointer;font-weight:800}
 #bustedOverlay h2{margin:0;font-size:clamp(48px,10vw,88px);font-weight:900;color:#ff6a4a;-webkit-text-stroke:3px rgba(40,6,0,.95);paint-order:stroke fill}
 #bustedOverlay p{margin:0;font-size:17px}
+#bustedOverlay #bustMenu{margin-top:0;padding:8px 20px;background:none;color:#ffe2a6;text-decoration:underline;text-underline-offset:4px;font-size:15px}#bustMenu[hidden]{display:none}
 #bustedOverlay button{margin-top:10px;font:inherit;font-size:17px;font-weight:900;padding:12px 26px;border:0;border-radius:14px;background:#ffcf4a;color:#2a2410;cursor:pointer}
 
 /* --- the payment clock, strikes, and the crew closing in --- */
@@ -244,6 +243,72 @@ body.guided.watching #mirror{width:min(32vw,390px)}
  #nextTurn,#stopResult{font-size:12px;margin:4px 0}
  #depart{font-size:14px;padding:9px 4px}
 }
+/* --- menu, pause and results: the garage's panel, standing beside the car or under it --- */
+.sheet{position:absolute;z-index:4;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:12px max(3vw,env(safe-area-inset-right));background:linear-gradient(90deg,#07151900 25%,#041112b8)}
+.sheet[hidden]{display:none}
+#pause{justify-content:center;background:#07151999}
+.panel{width:min(410px,46vw);max-height:100%;overflow:auto;padding:20px;color:#fff9e4;border:1px solid #9be8c46b;border-radius:20px;background:linear-gradient(130deg,#153738f7,#081b1df7);box-shadow:0 10px 48px #0006}
+.panel h1{margin:0;font:italic 1000 clamp(32px,4.4vw,50px)/1 system-ui;letter-spacing:-.045em;text-transform:uppercase;color:#ffdc62;paint-order:stroke fill;-webkit-text-stroke:.09em #0d2b26}
+.panel h2{margin:0;font:1000 clamp(24px,3vw,36px)/1.05 system-ui;letter-spacing:-.04em}
+.panel p{margin:8px 0 14px;font:600 14px/1.4 system-ui;color:#cfeee2}
+.panel button{display:block;width:100%;margin-top:9px;padding:12px 15px;text-align:left;font:700 14px/1.35 system-ui;cursor:pointer;color:#fff;background:#20494a;border:1px solid #77e5c8;border-radius:14px;touch-action:manipulation}
+.panel button b{display:block;font:900 19px/1.2 system-ui}
+.panel button span{display:block;margin-top:2px;color:#bfeadc}
+.panel button small{display:block;margin-top:5px;font:800 12px system-ui;color:#ffda78;font-variant-numeric:tabular-nums}
+.panel button small:empty{display:none}
+.panel button:hover{background:#316856}
+.panel button:focus-visible,#depart:focus-visible{outline:3px solid #ffda78;outline-offset:2px}
+.panel .go{background:#92f7cc;color:#123b34;border-color:#92f7cc}
+.panel .go span{color:#1f5a4c}.panel .go small{color:#0d4a3c}
+.panel .go:hover{background:#b4ffde}
+#resume,#again,.pair button{text-align:center}
+.pair{display:flex;gap:9px}
+.panel .keys{margin:14px 0 0;font-size:12px;color:#9fcabd}
+#resultRows{margin:12px 0 14px}
+#resultRows div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid #9be8c433}
+#resultRows dt{font:600 14px system-ui;color:#bfeadc}
+#resultRows dd{margin:0;text-align:right;font:900 17px system-ui;font-variant-numeric:tabular-nums}
+#resultRows small{margin-left:9px;font:700 12px system-ui;color:#9fcabd}#resultRows small.best{color:#ffda78}
+@media(pointer:coarse){.panel .keys{display:none}}
+#pauseBtn{position:absolute;pointer-events:auto;touch-action:manipulation;cursor:pointer;display:flex;align-items:center;justify-content:center;width:38px;height:34px;padding:0;color:#fff3cf;border-radius:99px;
+ left:calc(max(12px,env(safe-area-inset-left)) + 334px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
+#pauseBtn svg{width:17px;height:17px}
+@media(pointer:fine) and (max-width:480px){#pauseBtn{left:calc(max(12px,env(safe-area-inset-left)) + 246px)}}
+#leg.hot{--cue:#ffb199;border-color:#ff8a6a;background:#3a100af5}
+#leg.hot[data-phase=exit]{--cue:#ffd9c9;color:#fff}
+/* The arcade puts its "Arcade" link in the bottom left corner: 78 by 42, 10 px in. Nothing of
+   ours may sit under it, above all not a pedal. */
+@media(pointer:coarse){
+ #pauseBtn{width:44px;height:42px;left:calc(max(12px,env(safe-area-inset-left)) + 100px)}
+ #pauseBtn svg{width:20px;height:20px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ #brakeBtn{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
+ #meter{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 140px)}
+ #sound,#view{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 166px)}
+ #assist,#pauseBtn{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 216px)}
+ #count{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 162px)}
+}
+@media(pointer:coarse) and (orientation:landscape){
+ #brakeBtn{left:calc(max(10px,env(safe-area-inset-left)) + 90px)}
+ /* low enough to leave the radio its corner */
+ #sound{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
+ #assist{left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 100px)}
+ #view,#pauseBtn{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 98px)}
+ #pauseBtn{left:calc(max(12px,env(safe-area-inset-left)) + 222px)}
+}
+@media(orientation:portrait){
+ .sheet{align-items:flex-end;justify-content:center;background:linear-gradient(#07151900 25%,#041112b8);padding:8px 10px calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
+ #pause{align-items:center}
+ .panel{width:min(100%,440px);padding:16px}
+ #stop:not([hidden]){padding-bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
+}
+@media(max-height:520px){
+ .panel{padding:12px 14px}
+ .panel p{margin:5px 0 7px;font-size:13px}
+ .panel button{margin-top:6px;padding:8px 13px;font-size:13px}.panel button b{font-size:17px}
+ #resultRows{margin:5px 0 7px}#resultRows div{padding:2px 0}#resultRows dd{font-size:15px}
+}
 </style>
 <script>
 // Plain script: runs even when the game modules can't, so a phone never just shows a blank page.
@@ -359,7 +424,8 @@ body.guided.watching #mirror{width:min(32vw,390px)}
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
   <span aria-live="polite">Close Chase</span>
  </button>
- <div id="controls">← → steer · ↓ brake · X coast · ↑ / Shift nitro · Space drift · V camera · C or mirror to look back · M sound</div>
+ <button type="button" class="chip" id="pauseBtn" title="Pause (P or Esc)" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+ <div id="controls">← → steer · ↓ brake · X coast · ↑ / Shift nitro · Space drift · V camera · C or mirror to look back · M sound · P pause</div>
  <div id="meter" data-mode="pursuit"><span class="bust">BUSTED</span><div class="bar bust"><div class="fill" id="bustFill"></div></div><div class="bar"><div class="fill" id="evadeFill"></div></div><span id="evadeLabel">EVADE</span></div>
  <canvas id="radar" width="160" height="160" aria-hidden="true"></canvas>
  <button type="button" class="pedal" id="brakeBtn" aria-label="Brake">BRAKE</button>
@@ -367,14 +433,33 @@ body.guided.watching #mirror{width:min(32vw,390px)}
  <div id="count" aria-hidden="true"></div>
  <div id="banner"><b></b><small></small></div>
  <div id="toast"></div>
- <div id="winOverlay">DEBT PAID OFF!<small>The island is yours. For now.</small></div>
- <div id="bustedOverlay" role="dialog" aria-label="Busted"><h2>BUSTED!</h2><div id="bustStrikes" aria-label="Strikes"></div><p>Impound fee <b id="bustFine">0</b> added to your debt</p><p>Bounty lost: <b id="bustLost">0</b></p><p id="bustNote"></p><button type="button">Back on the road</button></div>
+ <div id="bustedOverlay" role="dialog" aria-label="Busted"><h2>BUSTED!</h2><div id="bustStrikes" aria-label="Strikes"></div><p>Impound fee <b id="bustFine">0</b> added to your debt</p><p>Bounty lost: <b id="bustLost">0</b></p><p id="bustNote"></p><button type="button" id="bustGo">Back on the road</button><button type="button" id="bustMenu" hidden>Main menu</button></div>
 </div>
 <div id="flash"></div>
 <section id="stop" role="dialog" aria-labelledby="stopTitle" hidden>
  <div id="workshop"><h2 id="stopTitle"></h2><p id="stopResult"></p>
  <div id="upgrades" aria-live="polite"></div>
  <p id="nextTurn"></p><button id="depart" type="button"></button></div>
+</section>
+<section id="menu" class="sheet" role="dialog" aria-labelledby="menuTitle" hidden>
+ <div class="panel"><h1 id="menuTitle">Repo Rally</h1>
+ <p>Pay off Cottage No. 7 before the repo crew takes your car.</p>
+ <button type="button" class="go" data-start="rally"><b>Hideout Rally</b><span>Race between five hideouts. Shake off the crew before you pull in.</span><small id="best-rally"></small></button>
+ <button type="button" data-start="free"><b>Free Drive</b><span>No stops and no exits to catch. Just you, the island and the crew.</span><small id="best-free"></small></button></div>
+</section>
+<section id="pause" class="sheet" role="dialog" aria-labelledby="pauseTitle" hidden>
+ <div class="panel"><h2 id="pauseTitle">Paused</h2>
+ <p id="pauseInfo"></p>
+ <button type="button" class="go" id="resume"><b>Resume</b></button>
+ <div class="pair"><button type="button" id="restart">Start over</button><button type="button" data-menu>Main menu</button></div>
+ <p class="keys">← → steer · ↓ brake · ↑ / Shift nitro · Space drift · V camera · C look back · M sound</p></div>
+</section>
+<section id="results" class="sheet" role="dialog" aria-labelledby="resultsTitle" hidden>
+ <div class="panel"><h2 id="resultsTitle">Debt paid off!</h2>
+ <p>The island is yours. For now.</p>
+ <dl id="resultRows"></dl>
+ <button type="button" class="go" id="again"><b>Play again</b></button>
+ <div class="pair"><button type="button" data-menu>Main menu</button></div></div>
 </section>
 <div id="loading"><h1>Repo Rally</h1><div class="spin"></div><div id="loadMsg">Loading the island…</div><button type="button" onclick="location.reload()">Try again</button></div>
 <script type="importmap">

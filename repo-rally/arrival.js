@@ -8,19 +8,20 @@ const beats=[
  [17,'escape','Fox','Hang on, little button.'],
 ];
 
+// Nothing plays until begin(): the menu comes first, and whoever starts a run asks for it.
 export function arrival(){
  const root=document.querySelector('#arrival'),hud=document.querySelector('#hud');
  const key='repo-rally-arrival-v1';
  const option=new URLSearchParams(location.search).get('intro');
  let seen=false;
  try{seen=sessionStorage.getItem(key)==='yes';}catch{}
- let active=option==='1'||(!seen&&option!=='0'),time=0;
+ let active=false,time=0,shown=false;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const car={type:'pursuer',kind:'nephew',role:'parked',closeup:true,x:-2.75,z:-12,
    hp:1,maxHp:1,speed:0,vx:0,l:2.3,route:0};
  function finish(){
   if(!active)return;
-  active=false;
+  active=false;seen=true;
   root.hidden=true;
   hud.inert=false;
   hud.style.visibility='';
@@ -42,14 +43,19 @@ export function arrival(){
   root.style.setProperty('--progress',time/duration);
   root.style.setProperty('--sail',reduced?'0px':(time-2)*28+'px');
  }
- if(active){
+ function begin(debt){
+  // once per tab, unless the address asks for it (?intro=1) or for none of it (?intro=0)
+  active=option==='1'?!shown:!seen&&option!=='0';
+  if(!active)return;
+  shown=true;time=0;
+  root.querySelector('.invoice b').textContent=debt.toLocaleString('en-US')+' acorns';
   hud.inert=true;
   hud.style.visibility='hidden';
   root.hidden=false;
   root.querySelector('button').onclick=finish;
   update(0);
  }
- return {get active(){return active;},get time(){return time;},car,update,finish};
+ return {get active(){return active;},get time(){return time;},car,begin,update,finish};
 }
 
 // Camera coordinates in metres, relative to the parked convertible.

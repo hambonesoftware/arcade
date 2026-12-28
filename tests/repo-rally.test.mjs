@@ -1,5 +1,6 @@
 import {test} from 'node:test';
-import {depart,driveLeg,rallyStart,routeHint,guideX,installPart,parts} from '../repo-rally/rally.js';
+import {depart,driveLeg,rallyStart,routeHint,guideX,installPart,parts,goBack,heatAt,legTime,tailed,PAY,COOL,RALLY_DEBT} from '../repo-rally/rally.js';
+import {loadBest,record,timeText} from '../repo-rally/records.js';
 import {steerCar} from '../repo-rally/handling.js';
 import {drivingCamera,views,verticalFov} from '../repo-rally/camera.js';
 import assert from 'node:assert/strict';
@@ -167,6 +168,87 @@ test('missing the turn retries from the last hideout with its saved balance',()=
  assert.equal(retry.rally.target.id,2);
 });
 const cop=(s,extra)=>{const c=s.objects.find(o=>o.type==='pursuer');Object.assign(c,extra);return c;};
+
+// Just short of the second hideout, on its street, with one unit behind.
+function atTheDoor(mode){
+ const s=depart(driveToGate(rallyStart()).rally.result.save),{target}=s.rally;
+ s.spawns=false;s.route=target.id;s.distance=target.gate-3;s.x=routeLine(s.route,s.distance);s.speed=30;s.time=20;
+ startChase(s,'known');cop(s,{z:-20,x:s.x,route:s.route,speed:30});
+ if(mode==='cooldown')startManhunt(s,2);
+ return s;
+}
+const oneSecond=s=>{const events=[];for(let i=0;i<60&&!s.rally.result;i++)events.push(...driveLeg(s,1/60,{}));return events;};
+test('with the crew on you a hideout will not stop you: the chase runs on into the next leg',()=>{
+ const s=atTheDoor('pursuit'),before=s.bounty;
+ assert.ok(tailed(s));
+ const passed=oneSecond(s).find(e=>e.kind==='passed');
+ assert.equal(passed.name,'Tidepool Pier');assert.equal(passed.next,'Cider Barn');
+ assert.equal(s.rally.result,null);
+ assert.equal(s.mode,'pursuit');assert.ok(s.objects.some(o=>o.type==='pursuer'),'still behind you');
+ assert.equal(s.rally.target.id,3);assert.equal(s.rally.save.leg,2);
+ assert.ok(s.speed>20);assert.equal(s.banked,0);
+ assert.ok(s.bounty>=before+PAY.shut,'what it would have paid rides on getting away');
+ assert.ok(legTime(s)<1.1,'the clock starts again for the next hideout');
+ // a bust sends you back to the one you passed, not to the one you last stopped at
+ const back=depart(goBack(s,1.5),s);
+ assert.equal(back.distance,s.rally.save.from);assert.equal(back.rally.target.id,3);
+});
+test('missing an exit does not shake off a chase, and never lowers the Heat',()=>{
+ const hot=depart(driveToGate(rallyStart()).rally.result.save),{target}=hot.rally;
+ hot.spawns=false;hot.distance=target.turn+GORE-2;hot.speed=30;startChase(hot,'known');hot.heat=3.8;
+ assert.ok(oneSecond(hot).some(e=>e.kind==='passed'));
+ assert.equal(hot.rally.result,null);assert.equal(hot.mode,'pursuit');assert.ok(hot.heat>=3.8);
+ const calm=depart(driveToGate(rallyStart()).rally.result.save);
+ calm.spawns=false;calm.distance=target.turn+GORE-2;calm.speed=30;calm.heat=3.8;calm.time=25;
+ oneSecond(calm);
+ assert.ok(calm.rally.result.missed);
+ const retry=depart(calm.rally.result.save,calm);
+ assert.ok(retry.heat>3.7);
+ assert.ok(retry.rally.save.elapsed>=25,'the time you wasted still counts towards the loop');
+});
+test('slip in while they search and it banks the bounty, unless they can see you do it',()=>{
+ const s=atTheDoor('cooldown');
+ cop(s,{z:-60,wait:0});s.bounty=700;
+ assert.ok(!tailed(s));
+ const debt=s.debt;oneSecond(s);
+ assert.equal(s.rally.result.bonus,700);assert.equal(s.escapes,1);
+ assert.equal(debt-s.debt,s.rally.result.paid);assert.ok(s.rally.result.paid>=700+PAY.leg);
+ const seen=atTheDoor('cooldown');
+ cop(seen,{z:-12,x:seen.x,wait:0});
+ assert.ok(tailed(seen));
+ assert.ok(oneSecond(seen).some(e=>e.kind==='passed'));assert.equal(seen.banked,0);
+});
+test('every hideout makes the crew hungrier, and a clean stop only cools it down to that',()=>{
+ assert.equal(heatAt(0),1);
+ for(let leg=1;leg<12;leg++){assert.ok(heatAt(leg)>=2,'they know the kart');assert.ok(heatAt(leg+1)>=heatAt(leg));assert.ok(heatAt(leg)<=4);}
+ assert.ok(heatAt(6)>=3,'closing gates by the second loop');
+ assert.equal(heatAt(1,4.5),4.5);
+ const s=depart(driveToGate(rallyStart()).rally.result.save);
+ s.spawns=false;s.heat=4.5;s.route=2;s.distance=s.rally.target.gate-3;s.x=routeLine(2,s.distance);s.speed=20;
+ oneSecond(s);
+ assert.ok(Math.abs(s.rally.result.save.heat-(4.5-COOL))<.05);
+ assert.equal(depart(rallyStart()).debt,RALLY_DEBT);
+});
+test('the run clock keeps going through stops, busts and retries',()=>{
+ const s=driveToGate(rallyStart());
+ const next=depart(s.rally.result.save,s);
+ assert.equal(next.played,s.played);assert.ok(next.played>10);
+ const free=newRun();free.played=90;free.peakHeat=4;free.heat=2;
+ assert.equal(nextRun(free).played,90);assert.equal(nextRun(free).peakHeat,4);
+});
+test('best times are kept only when beaten, and survive odd storage',()=>{
+ const kept={},store={getItem:k=>kept[k]??null,setItem:(k,v)=>{kept[k]=v;}},best=loadBest(store);
+ assert.deepEqual(best,{});
+ assert.deepEqual(record(store,best,'rally','run',372.44),{isBest:true,before:null});
+ assert.deepEqual(record(store,best,'rally','run',400),{isBest:false,before:372.44});
+ assert.deepEqual(record(store,best,'rally','loop',150),{isBest:true,before:null});
+ assert.deepEqual(record(store,best,'free','run',0),{isBest:false,before:null});
+ assert.deepEqual(loadBest(store),{rally:{run:372.44,loop:150}});
+ const broken={getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');}};
+ assert.deepEqual(loadBest(broken),{});assert.ok(record(broken,{},'free','run',60).isBest);
+ assert.deepEqual(loadBest({getItem:()=>'{"rally":{"run":"fast"},"free":7}'}),{});
+ assert.equal(timeText(372.44),'6:12.4');assert.equal(timeText(59.96),'1:00.0');
+});
 
 test('a run opens with nobody after you, and staying under the limit keeps it that way',()=>{
  const s=free(200);

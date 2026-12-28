@@ -5,7 +5,14 @@ chased down an island road by a raccoon tycoon's repo crew while trying to pay o
 
 ![Pursuit](screenshots/pursuit.png)
 
-**Opening.** The 20-second Acorn Island scene plays once per tab. Use Skip intro,
+**Menu.** Pick Hideout Rally or Free Drive. Your best run and best island loop are kept in the
+browser and shown there. `?rally` or `?free` in the address skips the menu.
+
+**Pause.** Press P or Esc, or tap the pause button, to stop everything, including the payment clock.
+From there you can start over or go back to the menu. The game also pauses when you switch away
+from its tab or app.
+
+**Opening.** The 20-second Acorn Island scene plays once per tab, after the menu. Use Skip intro,
 Escape, Enter, Space or a driving key to jump into the game. Add `?intro=1` to
 replay the scene or `?intro=0` to go straight to the road. The cinematic cruiser
 doesn't affect the chase, debt or timer. Set `RALLY_INTRO=1` to watch the full
@@ -20,7 +27,16 @@ at least five seconds before the turn at a steady speed. Follow the mint
 arrows on the road when the exit opens. The distance switches to the
 hideout once you're through the fork. Press Enter or tap
 the destination button to leave a hideout. A missed exit lets you retry from
-the last stop with your current balance.
+the last hideout you reached with your current balance, Heat and lap time.
+
+**Hideouts and the crew.** You can't stop with the crew on you. Reach a hideout in the middle of a
+chase, by either road, and you drive on past: the next hideout becomes the target, everybody stays
+behind you, and 500 acorns (plus the loop bonus, if it closed a loop) join the bounty you have to
+get away with. Once they have lost you and are searching, you can slip inside, which counts as an escape
+and banks the bounty, as long as no searchlight is on you and no cruiser is right there. Every
+hideout you reach makes the crew hungrier: Heat starts the next leg at 2 or more and climbs with each
+one, so the second loop brings closing gates and heavy units. A clean stop cools it by three
+quarters of a level, down to that.
 
 **Garage.** Follow the sign through the raised shutter and cross the checkered
 line. Both shutters close while you choose a part. The exit opens when you
@@ -31,10 +47,8 @@ level adds 12% engine acceleration, 8% steering grip, 20% nitro duration or
 stay on the car through missed turns and busts until the run ends.
 
 Each timed leg pays 1,000 acorns off your cottage, plus 500 for beating the
-clock. A complete circuit pays another 1,500. Take shelter during cooldown
-to bank your bounty. If the crew still has you in sight, you lose the unbanked
-bounty. The next leg starts without pursuers, but they remember your heat.
-Use `?free` for the original continuous drive.
+clock. A complete circuit pays another 1,500. The cottage costs 15,000 in the rally and 9,000 in
+Free Drive, the original continuous run with no stops.
 
 **Controls.** Gas is automatic. Hold X to coast. ← → / A·D steer (or drag on touch), ↓ / S brakes, ↑ / W / Shift
 fires nitro, **Space** is the handbrake for drifting, and holding **C** or the rearview mirror looks
@@ -142,6 +156,7 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
 | `handling.js` | Steering, slip, traction, pedal response and body motion. |
 | `rally.js` | Hideout destinations, timed legs, checkpoints and rewards. |
+| `records.js` | Best times, kept in the browser. |
 | `core.js` | Game state and rules, including what starts a chase. No DOM. |
 | `pressure.js` | The payment clock, strikes, how fast you get Busted, and how frightening it should feel. |
 | `waves.js` | The rhythm of a chase: hit, lull, radio warning, harder hit, and who comes with each. |

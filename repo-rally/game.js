@@ -7,7 +7,8 @@ import {bridgeOf,gapOf} from './setpieces.js';
 import {CLOSING} from './manhunt.js';
 import {makeRenderer} from './render.js';
 import {arrival} from './arrival.js';
-import {rallyStart,depart,driveLeg,routeHint,destination,parts,installPart} from './rally.js';
+import {rallyStart,depart,driveLeg,routeHint,destination,parts,installPart,goBack,legTime,tailed} from './rally.js';
+import {loadBest,record,timeText} from './records.js';
 import {views} from './camera.js';
 const $=id=>document.getElementById(id);
 const canvas=$('world');
@@ -39,18 +40,25 @@ function cycleView(){
 }
 showView();
 viewBtn.onclick=()=>{cycleView();viewBtn.blur();};
-let state=new URLSearchParams(location.search).has('free')?newRun():depart(rallyStart());
-document.body.classList.toggle('guided',!!state.rally);
-let last=0,mode='play',keys=new Set(),pointer=null,drag=0,curZone=zoneAt(0).id;
+// 'rally' stops at the hideouts; 'free' is one long drive. The menu picks, or the address can
+// (?rally, ?free).
+const asked=new URLSearchParams(location.search);
+// Some private windows throw on any use of storage.
+let storage={getItem:()=>null,setItem(){}};
+try{storage=localStorage;}catch{}
+const best=loadBest(storage);
+let kind=asked.has('free')?'free':'rally',runLoop=null;
+const fresh=()=>kind==='free'?newRun():depart(rallyStart());
+let state=fresh();
+let last=0,mode='menu',keys=new Set(),pointer=null,drag=0,curZone=zoneAt(0).id;
 let slow=0;            // real seconds of slow motion left (takedown cam)
 let watch=0;           // real seconds the mirror stays enlarged, to watch a breaker come down
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.resize(w,h);}
 window.addEventListener('resize',resize);resize();
 function seed(){for(let z=10;z<70;z+=9)row(state,z);state.next=72;}
-seed();
 const opening=arrival();
-const parked=opening.active?{...state,speed:0,objects:[opening.car]}:null;
-document.addEventListener('visibilitychange',()=>{last=0;});
+let parked=null;          // the car standing still, for the menu and the opening
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden)pause();});
 
 // --- input: steer with arrows / A D / drag, brake with down / S, nitro with Shift / up / W,
 // handbrake drift with Space, change camera with V, look back with C (or hold the mirror)
@@ -61,6 +69,12 @@ document.addEventListener('keydown',e=>{
  if(mode==='stop'){
   if(e.target.closest?.('#upgrades'))return;
   if(!e.repeat&&['Enter','Space'].includes(e.code)){e.preventDefault();leaveStop();}
+  return;
+ }
+ if(['menu','paused','won'].includes(mode)){
+  // A key still held down from driving must not press the button that just appeared.
+  if(e.repeat){e.preventDefault();return;}
+  if(mode==='paused'&&(e.code==='Escape'||e.code==='KeyP')){e.preventDefault();resume();}
   return;
  }
  if(opening.active){
@@ -74,10 +88,11 @@ document.addEventListener('keydown',e=>{
   if(!e.repeat&&mode==='play')cycleView();
   return;
  }
+ if((e.code==='Escape'||e.code==='KeyP')&&mode==='play'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();pause();return;}
  if(k){keys.add(k);if(e.key.startsWith('Arrow'))e.preventDefault();}
  // not on a key you were still holding when they got you
- if((e.key==='Enter'||e.code==='Space')&&mode==='busted'){e.preventDefault();if(!e.repeat)continueRun();return;}
- if(e.code==='Space'&&e.target!==$('sound')&&e.target!==assistBtn&&e.target!==viewBtn){e.preventDefault();keys.add('drift');}
+ if((e.key==='Enter'||e.code==='Space')&&mode==='busted'&&e.target!==$('bustMenu')){e.preventDefault();if(!e.repeat)continueRun();return;}
+ if(e.code==='Space'&&e.target!==$('sound')&&e.target!==assistBtn&&e.target!==viewBtn&&e.target!==$('pauseBtn')){e.preventDefault();keys.add('drift');}
 });
 document.addEventListener('keyup',e=>{
  const k=KEYMAP[e.key.toLowerCase()];if(k)keys.delete(k);
@@ -104,7 +119,11 @@ function holdButton(el,key){
 holdButton($('mirror'),'look');
 holdButton($('brakeBtn'),'brake');
 holdButton($('nitroBtn'),'nitro');
-window.addEventListener('blur',()=>{keys.clear();held.clear();drag=0;pointer=null;last=0;});
+function letGoOfEverything(){
+ keys.clear();held.clear();drag=0;pointer=null;last=0;
+ for(const id of ['mirror','brakeBtn','nitroBtn'])$(id).classList.remove('down');
+}
+window.addEventListener('blur',letGoOfEverything);
 function input(){
  return {assist,throttle:keys.has('coast')?0:1,wetness:renderer.wetness,steer:clamp((keys.has('right')?1:0)-(keys.has('left')?1:0)+drag,-1,1),brake:keys.has('brake'),nitro:keys.has('nitro'),drift:keys.has('drift')};
 }
@@ -153,18 +172,87 @@ function showBusted(e){
  $('bustFine').textContent=fmt(e.fine);$('bustLost').textContent=fmt(e.lost);
  $('bustNote').textContent=out?`Run over: ${state.payments} payment${state.payments===1?'':'s'} made, ${fmt(state.banked)} paid off, ${state.takedowns} cop${state.takedowns===1?'':'s'} wrecked`
   :e.strikes===STRIKES-1?'One more and the car is impounded. Make a payment on time to clear a strike.':'Three strikes and the car is impounded.';
- box.querySelector('button').textContent=out?'Start a new run':'Back on the road';
+ $('bustGo').textContent=out?'Play again':'Back on the road';$('bustMenu').hidden=!out;
  box.style.display='flex';
 }
 const fmt=n=>Math.max(0,Math.round(n)).toLocaleString();
 function continueRun(){
  // a moment to read it, so a stray tap or key doesn't skip the screen
  if(mode!=='busted'||performance.now()-bustedAt<700)return;
- if(state.rally)state=depart(state.impounded?rallyStart():{...state.rally.save,debt:state.debt,heat:Math.max(1,state.heat-1.5)},state.impounded?null:state);
- else state=state.impounded?newRun():nextRun(state);
+ if(state.impounded){begin(kind);return;}
+ state=state.rally?depart(goBack(state,Math.max(1,state.heat-1.5)),state):nextRun(state);
  seed();mode='play';$('bustedOverlay').style.display='none';heatSaid=Math.floor(state.heat);
 }
 $('bustedOverlay').addEventListener('click',continueRun);
+$('bustMenu').addEventListener('click',e=>{e.stopPropagation();if(performance.now()-bustedAt>=700)toMenu();});
+
+// --- the menu, pause and results
+const SHEETS=['menu','pause','results'];
+let sheetAt=0;
+function showSheet(id){
+ for(const other of SHEETS)$(other).hidden=other!==id;
+ $('hud').inert=!!id;
+ // pausing leaves the road and its gauges in view behind the panel
+ $('hud').style.visibility=id&&id!=='pause'?'hidden':'';
+ sheetAt=performance.now();
+ if(id)$(id).querySelector('.go').focus({preventScroll:true});
+}
+// A tap or key meant for the road shouldn't press a button that has only just appeared.
+const settled=()=>performance.now()-sheetAt>=450;
+const bestText=k=>[best[k]?.run&&'Best run '+timeText(best[k].run),best[k]?.loop&&'Best loop '+timeText(best[k].loop)].filter(Boolean).join(' · ');
+function begin(next){
+ kind=next;state=fresh();runLoop=null;
+ document.body.classList.toggle('guided',!!state.rally);renderer.reframe();
+ $('bustedOverlay').style.display='none';$('stop').hidden=true;$('banner').className='';$('radio').classList.remove('show');$('toast').style.opacity=0;
+ letGoOfEverything();seed();
+ slow=watch=flashT=clock=0;statusT=11;greeted=inTunnel=boxed=false;heatSaid=1;curZone=zoneAt(state.distance).id;
+ mode='play';showSheet(null);sound.hold(false);
+ opening.begin(state.debt);
+ parked=opening.active?{...state,speed:0,objects:[opening.car]}:null;
+}
+function toMenu(){
+ state=fresh();parked={...state,speed:0,objects:[]};mode='menu';
+ $('bustedOverlay').style.display='none';
+ letGoOfEverything();sound.hold(false);
+ for(const k of ['rally','free'])$('best-'+k).textContent=bestText(k);
+ showSheet('menu');
+}
+function pause(){
+ if(mode!=='play'||opening.active||state.won||state.busted)return;
+ mode='paused';letGoOfEverything();sound.hold(true);
+ $('pauseInfo').textContent=(kind==='free'?'Free Drive':'Hideout Rally')+' · '+timeText(state.played)+' · '+fmt(state.debt)+' acorns to go';
+ showSheet('pause');
+}
+function resume(){
+ if(mode!=='paused')return;
+ mode='play';last=0;showSheet(null);sound.hold(false);
+}
+function showResults(){
+ mode='won';letGoOfEverything();
+ const run=record(storage,best,kind,'run',state.played),rows=[
+  ['Your time',timeText(state.played),run.isBest?'New best!':'Best '+timeText(run.before)]];
+ if(runLoop)rows.push(['Fastest loop',timeText(runLoop.time),runLoop.isBest?'New best!':'Best '+timeText(best.rally.loop)]);
+ rows.push(['Cops wrecked',state.takedowns],['Clean escapes',state.escapes],['Times busted',state.busts],['Top Heat',Math.min(5,Math.floor(state.peakHeat))+' of 5']);
+ $('resultRows').replaceChildren(...rows.map(([name,value,note])=>{
+  const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+  dt.textContent=name;dd.textContent=value;
+  if(note){const small=document.createElement('small');small.textContent=note;small.classList.toggle('best',note==='New best!');dd.append(small);}
+  row.append(dt,dd);return row;
+ }));
+ showSheet('results');
+}
+// A loop of the island counts for the record even if the run doesn't end well.
+function loopDone(time){
+ const {isBest}=record(storage,best,'rally','loop',time);
+ if(!runLoop||time<runLoop.time)runLoop={time,isBest:isBest||!!runLoop?.isBest};
+ return isBest;
+}
+for(const b of document.querySelectorAll('[data-start]'))b.onclick=()=>begin(b.dataset.start);
+for(const b of document.querySelectorAll('[data-menu]'))b.onclick=()=>{if(settled())toMenu();};
+$('again').onclick=()=>{if(settled())begin(kind);};
+$('restart').onclick=()=>begin(kind);
+$('resume').onclick=resume;
+$('pauseBtn').onclick=pause;
 function garage(){
  const {missed,installed}=state.rally.result;
  const tray=$('upgrades');
@@ -192,7 +280,7 @@ function garage(){
 }
 function showStop(){
  const {target,result,save}=state.rally;
- const {missed,paid,fast}=result;
+ const {missed,paid,fast,bonus}=result;
  mode='stop';
  garage();
  $('hud').style.visibility='hidden';
@@ -200,9 +288,10 @@ function showStop(){
  keys.clear();drag=0;pointer=null;slow=watch=0;
  $('stopTitle').textContent=missed?'Missed the exit':target.hideout;
  $('stopResult').textContent=missed?'Take '+target.name+' on the '+(target.side<0?'left.':'right.'):
-  !save.leg?'Beat the clock for 500 extra acorns.':
-  result.lap?'Island loop complete in '+(save.elapsed+state.time).toFixed(1)+'s · '+(save.fast+Number(fast))+'/5 on time · '+fmt(paid)+' paid off':
-  (fast?'Beat the clock! ':'Safe inside. ')+state.time.toFixed(2)+'s / '+target.par+'s · '+fmt(paid)+' paid off';
+  !save.leg?'Beat the clock for 500 extra acorns. You can’t stop with the crew on you, so lose them first.':
+  (bonus?'You hid from the crew! ':'')+
+  (result.lap?'Island loop in '+timeText(result.lapTime)+(loopDone(result.lapTime)?', your best yet':'')+' · '+(save.fast+Number(fast))+'/5 on time':
+  (fast?'Beat the clock! ':'Safe inside. ')+result.time.toFixed(1)+'s / '+target.par+'s')+' · '+fmt(paid)+' paid off';
  const next=destination(result.save);
  $('nextTurn').textContent=(next.side<0?'↖ Left exit':'Right exit ↗')+' · '+(next.turn-result.save.from)+' m · '+next.name;
  $('depart').textContent=(missed?'Retry':'Race to')+' '+next.hideout+' ›';
@@ -216,12 +305,13 @@ function leaveStop(){
  $('hud').style.visibility='';
  $('hud').inert=false;
  keys.clear();last=0;mode='play';curZone=zoneAt(state.distance).id;
- heatSaid=1;boxed=inTunnel=false;
+ heatSaid=Math.floor(state.heat);boxed=inTunnel=false;
  seed();
 }
 $('depart').onclick=leaveStop;
 
 const SAY={
+ passed:e=>e.lap?null:['CAN’T STOP — LOSE THEM FIRST'+(e.bounty?'  +'+e.bounty:''),'bad',1700],
  bypass:()=>['BYPASS!  +NITRO','good',950],
  takedown:e=>[(e.cause==='breaker'?'CRUSHED! +':'TAKEDOWN! +')+e.bounty,'good',1300],
  break:e=>[e.chased?'PURSUIT BREAKER!':'TIMBER!','good',1300],
@@ -375,7 +465,7 @@ function loop(now){
   // Pull away from the curb after the final shot. Skipping keeps the rolling start.
   if(!opening.active)state.speed=0;
  }
- slow=Math.max(0,slow-real);watch=Math.max(0,watch-real);
+ if(mode!=='paused'){slow=Math.max(0,slow-real);watch=Math.max(0,watch-real);}
  const dt=real*(slow>0?.35:1);
  if(!opening.active&&mode==='play'&&!state.won){
   const events=[];
@@ -399,10 +489,11 @@ function loop(now){
    if(e.kind==='overdue'){flashT=Math.max(flashT,.7);banner('PAYMENT MISSED','+'+fmt(e.interest)+' interest, and Heat is up','bad',3200);}
    if(e.kind==='spotted'&&e.cause!=='overdue')banner(e.cause==='speeding'?'CHASE ON!':'SPOTTED!',{speeding:'You flew past a parked repo cruiser',camera:'The speed camera called it in',
     rammed:'You hit a repo cruiser',crash:'A repo cruiser saw that crash',known:'They know that kart',found:'Their light picked you out',sealed:'Too slow — the road is sealed',smashed:'They heard that gate go'}[e.cause]||'The repo crew is on you','bad');
-   if(e.kind==='won'){mode='won';$('winOverlay').style.display='flex';}
-   if(e.kind==='won'&&state.rally?.result?.lap){
-    const {save,result}=state.rally;
-    $('winOverlay').querySelector('small').textContent='Island loop · '+(save.elapsed+state.time).toFixed(1)+'s · '+(save.fast+Number(result.fast))+'/5 on time';
+   if(e.kind==='passed'&&e.lap)banner('ISLAND LOOP '+timeText(e.lapTime),(loopDone(e.lapTime)?'Your best yet! ':'')+'+'+fmt(e.bounty)+' if you can lose them','',3200);
+   if(e.kind==='won'){
+    const {result}=state.rally||{};
+    if(result?.lap)loopDone(result.lapTime);
+    showResults();
    }
    if(e.kind==='crash'||e.kind==='spiked')flashT=Math.max(flashT,.6);
    if(e.kind==='wall')flashT=Math.max(flashT,Math.min(.6,e.impact*.05));
@@ -435,8 +526,10 @@ function loop(now){
   if(leg.dataset.side!==side)leg.dataset.side=side;
   if($('legTurn').textContent!==action)$('legTurn').textContent=action;
   if($('legDistance').textContent!==distance)$('legDistance').textContent=distance;
-  $('legName').textContent=target.hideout;
-  $('legClock').textContent=save.leg?' · '+(state.time>target.par?'Over par':Math.ceil(target.par-state.time)+'s'):'';
+  const hot=tailed(state),spent=legTime(state);
+  leg.classList.toggle('hot',hot);
+  $('legName').textContent=hot?'Lose them first':target.hideout;
+  $('legClock').textContent=save.leg&&!hot?' · '+(spent>target.par?'Over par':Math.ceil(target.par-spent)+'s'):'';
   document.body.classList.toggle('approach',phase!=='preview');
  }
  else document.body.classList.remove('approach');
@@ -461,7 +554,8 @@ function loop(now){
  if(document.body.classList.contains('watching')!==watch>0){document.body.classList.toggle('watching',watch>0);renderer.reframe();}
  try{
   if(opening.active)renderer.render(parked,dt,'arrival',false,false,opening.time);
-  else renderer.render(state,mode==='stop'?0:dt,mode,looking,watch>0,0,view);
+  else if(mode==='menu')renderer.render(parked,real,mode,false,false,0,view);
+  else renderer.render(state,mode==='stop'||mode==='paused'?0:dt,mode,looking,watch>0,0,view);
  }catch(error){
   // A driver can reset mid-compile before the contextlost event is dispatched.
   if(!renderer.interrupted)throw error;
@@ -470,5 +564,6 @@ function loop(now){
  if(!loop.shown){loop.shown=true;window.__rrReady?.();}
  requestAnimationFrame(loop);
 }
+if(asked.has('free')||asked.has('rally'))begin(kind);else toMenu();
 requestAnimationFrame(loop);
 window.__repoRally={get state(){return state},get mode(){return opening.active?'arrival':mode},get audio(){return sound.debug},keys,continueRun,radio};
