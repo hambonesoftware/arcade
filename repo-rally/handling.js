@@ -41,6 +41,6 @@ export function settleBody(s,dt,acc){
  const pitch=clamp(acc*.0027,-.068,.046);
  s.pitchRate+=dt*((pitch-s.pitch)*138-s.pitchRate*17);
  s.pitch+=s.pitchRate*dt;
- s.rollRate+=dt*((s.lateralG*.079-s.roll)*112-s.rollRate*15);
+ s.rollRate+=dt*((s.lateralG*.079*(1-.15*(s.parts?.suspension||0))-s.roll)*112-s.rollRate*15);
  s.roll+=s.rollRate*dt;
 }

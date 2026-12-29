@@ -18,18 +18,24 @@ replay the scene or `?intro=0` to go straight to the road. The cinematic cruiser
 doesn't affect the chase, debt or timer. Set `RALLY_INTRO=1` to watch the full
 opening in the browser smoke test.
 
-**Hideout rally.** Follow the mint lights into Cannery Alley on the left. The
+**Hideout rally.** Follow the lights into Cannery Alley on the left. The
 checkered line under Cannery Loft starts a five-leg time trial. Race to Tidepool
 Pier, Cider Barn, Slate Hollow and Hangar Five, then return to Cannery Loft.
-The full circuit is 4.8 km. The first left exit is 624 m from the start.
+The full circuit is 13.44 km. Each timed leg covers 2,688 m with an 87-second
+par. At 120 km/h that takes about 81 seconds. The first left exit is 624 m
+from the start, before timing begins. Best times are stored separately from
+the old 4.8 km course.
 The arrow beside the mirror (below it in portrait) previews the exit, then tells you which lane to take
-at least five seconds before the turn at a steady speed. Follow the mint
+at least five seconds before the turn at a steady speed. Follow the pavement
 arrows on the road when the exit opens. The distance switches to the
 hideout once you're through the fork. Press Enter or tap
 the destination button to leave a hideout. A missed exit lets you retry from
 the last hideout you reached with your current balance, Heat and lap time.
 
-**Hideouts and the crew.** You can't stop with the crew on you. Reach a hideout in the middle of a
+**Hideouts and the crew.** Mint means the garage is clear. Amber means the crew is
+searching and you can stop if you stay out of sight. Red means you're being
+chased or watched. The pavement arrows disappear and the turn panel tells you
+to keep going or drive through. Reach a hideout in the middle of a
 chase, by either road, and you drive on past: the next hideout becomes the target, everybody stays
 behind you, and 500 acorns (plus the loop bonus, if it closed a loop) join the bounty you have to
 get away with. Once they have lost you and are searching, you can slip inside, which counts as an escape
@@ -41,10 +47,37 @@ quarters of a level, down to that.
 **Garage.** Follow the sign through the raised shutter and cross the checkered
 line. Both shutters close while you choose a part. The exit opens when you
 depart. In free drive you can pass straight through the workshop.
-At each successful stop you can fit one free part before leaving. Each
-level adds 12% engine acceleration, 8% steering grip, 20% nitro duration or
-15% braking force, depending on the part. Each part has three levels. Upgrades
-stay on the car through missed turns and busts until the run ends.
+At each successful stop you can fit one free part before leaving. Tap a part to
+preview it. Drag or use the arrow keys to rotate the car. **Zoom** follows the
+part as you rotate. **Before** shows your current car from the same angle.
+Choose **After** to return to the preview, then **Fit** to install the part.
+Upgrades stay on the car through missed turns and busts until the run ends.
+
+Switch between **Body** and **Stripes** to choose paint. Colours are free,
+independent of the part allowance, and saved in this browser across runs.
+
+The comparison beside Fit uses a separate simulation at 60 steps per second
+with no traffic. Acceleration starts from rest unless stated. Braking starts
+at 100 km/h. The turn test measures lateral travel in 0.4 seconds from 90 km/h
+at 70% steering, in rain for the body kit. Signature cards describe their
+special rules. The four build bars track unlocked stages by category.
+
+Each hideout is its own trade, with its own room, its own mix of parts and one
+signature part sold nowhere else:
+
+| Garage | Parts | Signature part |
+|---|---|---|
+| Cannery Loft, engine builders | engine, exhaust, gearbox | **Dockside ram bar**: ram 60% harder and lose less speed |
+| Tidepool Pier, nitro and boost | nitro, turbo, tyres | **Riptide kit**: drifts refill nitro twice as fast |
+| Cider Barn, springs and rubber | suspension, tyres, engine | **Run-flat tyres**: spikes slow you for 5 s, not 16 s |
+| Slate Hollow, brakes and stealth | brakes, suspension, gearbox | **Blackout kit**: slip out of sight 40% faster |
+| Hangar Five, aero and airflow | aero, exhaust, nitro | **Radar scrambler**: speed cameras miss you and attack waves regroup 50% slower |
+
+The nine lines have three stages each, and every stage is a different part on the
+car: a cold-air box, then an open V8, then a supercharged one. Per stage: engine +12%
+acceleration, tyres +8% steering grip, nitro +20% boost time, brakes +15% force,
+suspension 15% less body roll, body kit +5% wet grip, turbo +10% boost thrust,
+gearbox +8% launch thrust, exhaust +6% high-rev thrust.
 
 Each timed leg pays 1,000 acorns off your cottage, plus 500 for beating the
 clock. A complete circuit pays another 1,500. The cottage costs 15,000 in the rally and 9,000 in
@@ -88,11 +121,16 @@ down across the road half a second later on whoever is chasing you, in slow moti
 enlarged so you can watch. Hedge hideouts grow over the shoulder too.
 
 **Road features.** The car follows the main road through banked curves and hills.
+Docklands has tight bends and gated freight crossings. Beach Highway opens into
+long sweeps. The orchard winds through a covered bridge, Cliffside climbs and
+descends through linked bends, and the airport straight crosses a runway under
+a passing plane. The freight roads and runway are scenery. Take the marked
+side streets to reach the garages.
 Steer onto a green chevron lane and pass under its gate to recharge up to 40% of the
-nitro tank and gain speed. The first bypass opens on the right in Docklands, the next
-on the left in the orchard and the last on the right at the airfield. Watch the radar
+nitro tank and gain speed. Look right in Docklands and on Beach Highway, left in the
+orchard and on Cliffside, then right at the airfield. Watch the radar
 for green lanes and blue tunnel sections. Tunnels interrupt helicopter tracking.
-The five steel truss crossings also give you a brief break from aerial tracking.
+The ten steel truss crossings also give you a brief break from aerial tracking.
 Ground crews can still follow you under cover. At racing speed, traffic arrives
 more frequently and slower pickups give you more opportunities to overtake.
 
@@ -150,12 +188,18 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 
 | File | Role |
 |---|---|
-| `route.js` | Centre line, banking, cover, passing lanes, bypasses and side streets for the 2,400 m loop. |
+| `route.js` | Centre line, banking, cover, passing lanes, bypasses and side streets for the 13,440 m loop. |
 | `gfx/streets.js` | The five side streets: pavement, crash barrels, exit signs and scenery. |
 | `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
+| `bench.js` | Repeatable performance tests for the garage. |
+| `gfx/lift.js` | Scissor tables supporting the car during wheel work. |
+| `gfx/workshop.js` | The garage you drive through, and its shutters. |
+| `gfx/showroom.js` | The baked room you shop in, its lamps, and how it lights and reflects the car. |
+| `gfx/parts.js` | Fits every upgrade to the car as a real part, and flies it in while you try it. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
 | `handling.js` | Steering, slip, traction, pedal response and body motion. |
 | `rally.js` | Hideout destinations, timed legs, checkpoints and rewards. |
+| `stock.js` | What each garage sells: the nine part lines, their stages and names, the five signature parts. |
 | `records.js` | Best times, kept in the browser. |
 | `core.js` | Game state and rules, including what starts a chase. No DOM. |
 | `pressure.js` | The payment clock, strikes, how fast you get Busted, and how frightening it should feel. |
@@ -177,6 +221,8 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `gfx/shaders.js` | Curved-world vertex patch, fresnel rim light, final color-grade pass. |
 | `gfx/models.js` | Loads the Blender-built vehicles, characters and scenery (crumple morphs, anchors, per-instance paint); procedural fallbacks and props; static-mesh batching. |
 | `tools/build_fleet.py`, `tools/autobody.py` | Blender scripts that model the road cars and export `assets/cars/*.glb`. |
+| `tools/build_parts.py` | Blender source for every upgrade (`assets/cars/parts.glb`) and the shop pictures (`assets/shop.webp`). |
+| `tools/build_showrooms.py`, `tools/showroom_kit.py` | Blender source for the five showrooms, and the tools that bake their light into `assets/showrooms/*.glb`. |
 | `tools/build_cars.py` | Shared Blender helpers, the copter, barrier and spike strip. |
 | `assets/cars/` | The exported vehicles (about 34-55k triangles each; props 1-8k). |
 | `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs, paints their colours and how long the coat is (`comb()`, kept in the U coordinate), and exports `assets/chars/*.glb`. |
@@ -271,6 +317,17 @@ dimensions change, update the half extents in `vehicles.js`.
 
 ## Scenery
 
+The garages are modelled around the parked camera (`EYES` in `tools/showroom_kit.py` and the parked
+view in `render.js` must match), so what it can't see is left out and nearby surfaces get the
+sharpest texture. Rebuild one room in about four minutes, or preview it in under one:
+
+```
+blender -b --factory-startup -P tools/build_showrooms.py -- plaza
+blender -b --factory-startup -P tools/build_showrooms.py -- plaza --preview <dir> --samples 3
+blender -b --factory-startup -P tools/build_parts.py                      # assets/cars/parts.glb
+blender -b --factory-startup -P tools/build_parts.py -- --icons <dir>     # then assets/shop.webp
+```
+
 Rebuild Docklands with `blender -b --factory-startup -P tools/build_district.py`, and the drawbridge
 and gate with the same command and `tools/build_setpieces.py` (add `-- --preview <dir>` for renders).
 The two road chunks that meet at the bridge stop halfway, so there is a real river under it.
@@ -350,9 +407,9 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
   radar, touch pedals, busted / escaped screens
 
 ## Deliberately not built yet
-- A true open island to roam freely: this is one loop with three bypasses and five side streets
+- A true open island to roam freely: this is one loop with five bypasses and five side streets
 - The 15-rival Blacklist and boss races
-- Kart customization, garages, house upgrades
+- Paint shop, a choice of cars, house upgrades
 - Pre-rendered villain-intro cutscenes
 
 ## Naming note

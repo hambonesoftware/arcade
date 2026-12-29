@@ -131,6 +131,11 @@ try{
   const arrows=window.__rr.scene.getObjectByName('Hideout arrows');
   return (a.left>=b.right||a.bottom<=b.top||a.right<=b.left||a.top>=b.bottom)&&arrows.visible&&arrows.geometry.drawRange.count>0;
  }));
+ await page.evaluate(()=>{Object.assign(window.__repoRally.state,{mode:'pursuit',evade:0});});
+ await page.waitForSelector('#leg[data-signal="blocked"]');
+ assert.equal(await page.locator('#legTurn').textContent(),'Keep going');
+ assert.equal(await page.evaluate(()=>window.__rr.scene.getObjectByName('Hideout arrows').visible),false);
+ await page.evaluate(()=>{window.__repoRally.state.mode='patrol';});
  await placeAt(601,0,-4);
  await page.waitForSelector('#leg[data-phase="exit"]');
  assert.equal(await page.locator('#legDistance').textContent(),'NOW');
@@ -146,13 +151,46 @@ try{
   const shop=window.__rr.scene.getObjectByName('Workshop');
   return shop.visible&&['Entry shutter','Exit shutter'].every(name=>shop.getObjectByName(name).scale.y===1);
  }));
- await page.locator('[data-part="tyres"]').click();
+ // Inside, the baked showroom stands in for the drive-through bay, and nothing outside is drawn.
+ await page.waitForFunction(()=>window.__rr.scene.getObjectByName('Showroom plaza')?.visible);
+ assert.equal(await page.locator('#upgrades button').count(),4);
+ assert.equal(await page.locator('#upgrades .signature b').textContent(),'Dockside ram bar');
+ assert.ok(await page.locator('#fit').isHidden());
+ // Trying a part on shows it on the car without spending the upgrade.
+ await page.locator('[data-part="exhaust"]').click();
+ await page.waitForFunction(()=>window.__repoRally.state.rally.fitTime===1&&window.__rr.scene.getObjectByName('Upgrades'));
+ assert.deepEqual(await page.evaluate(()=>window.__repoRally.state.parts),{});
+ await page.locator('[data-part="engine"]').click();
+ assert.equal(await page.locator('#fit').textContent(),'Fit cold-air box');
+ assert.match(await page.locator('#comparison').innerText(),/0–100 km/);
+ await page.click('[title="Lagoon blue"]');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('repo-rally-paint')),'Lagoon blue');
+ await page.click('#channel');
+ await page.click('[title="Honey gold"]');
+ assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('repo-rally-paint'),localStorage.getItem('repo-rally-stripes')]),['Lagoon blue','Honey gold']);
+ await page.click('#compare');
+ assert.ok(await page.locator('#fit').isDisabled());
+ assert.deepEqual(await page.evaluate(()=>window.__repoRally.state.parts),{});
+ await page.click('#compare');
+ assert.ok(await page.locator('#fit').isEnabled());
+ await page.click('#detail');
+ await page.waitForFunction(()=>window.__rr.camera.fov<30);
+ await page.click('#detail');
+ await page.waitForFunction(()=>window.__rr.camera.fov>40);
+ // Panel, buttons and cards all fit on the screen.
+ assert.ok(await page.evaluate(()=>{const r=document.querySelector('#workshop').getBoundingClientRect(),w=document.querySelector('#workshop');return r.top>=0&&r.bottom<=innerHeight&&w.scrollHeight<=w.clientHeight+1;}));
+ // The simulation is paused, but the camera should still lift for the engine.
+ await page.waitForFunction(()=>window.__rr.camera.position.y>1.65);
+ if(mobile)await page.locator('#fit').tap();
+ else await page.locator('#fit').press('Enter');
+ assert.equal(await page.evaluate(()=>window.__repoRally.mode),'stop');
+ assert.ok(await page.locator('#fit').isHidden());
  assert.equal(await page.locator('#upgrades button:enabled').count(),0);
  await capture(mobile?'stop-landscape':'stop-desktop');
  await page.click('#depart');
  await page.waitForFunction(()=>window.__repoRally.state.distance>732);
  assert.ok(await page.evaluate(()=>window.__rr.scene.getObjectByName('Exit shutter').scale.y<.01));
- assert.equal(await page.evaluate(()=>window.__repoRally.state.parts.tyres),1);
+ assert.equal(await page.evaluate(()=>window.__repoRally.state.parts.engine),1);
  assert.match(await page.locator('#legName').textContent(),/Tidepool Pier/);
  assert.equal(await page.locator('#leg').getAttribute('data-side'),'right');
  for(const name of ['Far Chase','Hood','Close Chase']){
@@ -179,7 +217,7 @@ try{
    await page.evaluate(distance=>{
     const s=window.__repoRally.state;
     s.distance=distance;s.next=distance+100;s.objects=[];
-   },(i+1)*960+15);
+   },(i+1)*2688+15);
    await page.waitForFunction(id=>{
     const roads=window.__rr.scene.getObjectsByProperty('name','Road_'+id);
     return roads.some(m=>m.parent.position.z>=0 && m.parent.position.z<24 && m.material.roughnessMap);

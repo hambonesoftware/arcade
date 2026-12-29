@@ -1,4 +1,4 @@
-import {BANK,centre,routeLine,routeSlope,roadBounds} from './route.js';
+import {centre,routeLine,routeSlope,roadBounds} from './route.js';
 
 export const views=['Close Chase','Far Chase','Hood'];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -25,7 +25,7 @@ export function drivingCamera(){
    pull=bob=lag=swing=pan=0;
    heading=roadYaw;
   }
-  const bank=profile[0]*BANK;
+  const bank=profile.bank;
   const ground=bank*clamp(s.x,-8,8);
   const ahead=reduce?20:16+speed*8+s.boost*3;
   const road=centre(profile,ahead);

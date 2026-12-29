@@ -1,5 +1,7 @@
 // Best times, kept in this browser. Lower is better. Pure apart from the storage handed in.
-const KEY='repo-rally-best-v1';
+// Keep records from the shorter course intact under the old key.
+import {LAP} from './route.js';
+const KEY='repo-rally-best-v1-'+LAP;
 const good=n=>Number.isFinite(n)&&n>0;
 export function loadBest(store){
  let saved=null;

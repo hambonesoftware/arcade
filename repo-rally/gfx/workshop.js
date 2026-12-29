@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import {M,glow,mk,geo,cyl,bakeStatic} from './models.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {streetAt,routeLine} from '../route.js';
-import {tailed} from '../rally.js';
+import {makeShowroom} from './showroom.js';
 
 // One reusable interior follows the active street. Both ends have their own
 // shutter so the service bay can close without blocking a through driver.
-export function makeWorkshop(scene){
+export function makeWorkshop(scene,beacon,renderer,pmrem){
  const bay=new THREE.Group();
  bay.name='Workshop';
  scene.add(bay);
@@ -13,7 +14,7 @@ export function makeWorkshop(scene){
  bay.add(shell);
  const metal=M('#b6c3cd',{metalness:.42,roughness:.36}),iron=M('#26323b');
  const wall=M('#485863'),black=M('#12171a'),red=M('#ec492e'),gold=M('#ffc147');
- const light=glow('#fff4d8',3.2),mint=glow('#71ffcd',2);
+ const light=glow('#fff4d8',3.2);
  const cube=geo('shop-unit',()=>new THREE.BoxGeometry());
  const box=(parent,mat,x,y,z,w,h,d,rot=0)=>{
   parent.add(mk(cube,mat,x,y,z,{s:[w,h,d],r:[0,0,rot],cast:false}));
@@ -89,7 +90,7 @@ export function makeWorkshop(scene){
   for(const z of [-5.45,0,5.45])rack(side,z);
   for(const z of [-10.55,10.55]){
    box(shell,iron,side*3.56,1.99,z,.23,4.24,.44);
-   box(shell,mint,side*3.41,1.8,z,.055,3.56,.1);
+   box(shell,beacon,side*3.41,1.8,z,.055,3.56,.1);
   }
  }
  const shutters=[];
@@ -110,19 +111,77 @@ export function makeWorkshop(scene){
   shutters.push(door);
  }
  bakeStatic(shell);
- return (s,parked)=>{
+ // Stream one district at a time. The base workshop stays usable offline or on a slow connection.
+ const kits=new Map(),loader=new GLTFLoader();
+ function load(zone){
+  if(kits.has(zone))return;
+  kits.set(zone,null);
+  loader.loadAsync(new URL('../assets/workshops/'+zone+'.glb',import.meta.url).href).then(({scene:kit})=>{
+   kit.name='Bay '+zone;
+   kit.visible=false;
+   bay.add(kit);
+   kits.set(zone,kit);
+  }).catch(e=>console.warn('Workshop unavailable',zone,e));
+ }
+ const lamps=[];
+ for(const z of [6,3,0,-3,-6]){
+  const strip=new THREE.Group(),lit=new THREE.MeshBasicMaterial({color:0xfff2d0});
+  for(const side of [-1,1]){
+   box(strip,iron,side*1.56,3.95,z,.43,.14,2.44);
+   box(strip,lit,side*1.56,3.86,z,.34,.05,2.33);
+  }
+  bay.add(strip);lamps.push(lit);
+ }
+ const canvas=document.createElement('canvas');
+ canvas.width=1024;canvas.height=256;
+ const label=new THREE.CanvasTexture(canvas);
+ label.colorSpace=THREE.SRGBColorSpace;
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(4.68,1.17),new THREE.MeshBasicMaterial({map:label}));
+ sign.position.set(0,2.46,.14);
+ shutters[1].add(sign);
+ const showroom=makeShowroom(bay,renderer,pmrem),strips=lamps.map(m=>bay.children.find(g=>g.children.some(c=>c.material===m)));
+ let last='';
+ function identify(street){
+  if(last===street.zone)return;
+  last=street.zone;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#101921';ctx.fillRect(0,0,1024,256);
+  ctx.fillStyle=['','#ff933c','#3af9dc','#ffc46b','#86dbff','#ff6c5d'][street.id];
+  ctx.fillRect(0,0,14,256);ctx.fillRect(1010,0,14,256);
+  ctx.textAlign='center';ctx.font='bold 44px sans-serif';
+  ctx.fillText('SERVICE   /   0'+street.id,512,70);
+  ctx.fillStyle='#fff7df';ctx.font='900 103px sans-serif';
+  ctx.fillText(street.hideout.toUpperCase(),512,196,940);
+  label.needsUpdate=true;
+ }
+ let room=null;
+ function update(s,parked,signal){
+  room=null;
+  const near=streetAt(s.distance,480);
+  if(near){load(near.street.zone);if(s.rally?.target.id===near.street.id)showroom.load(near.street.zone);}
   const here=streetAt(s.distance);
   bay.visible=!!here;
-  if(!here)return 0;
+  if(!here){showroom.show(null);return 0;}
   const {street,t}=here,d=t-street.length/2;
+  identify(street);
+  for(const [zone,kit] of kits)if(kit)kit.visible=zone===street.zone;
+  const sec=s.rally?.bayTime??3;
+  room=showroom.show(parked?street.zone:null,sec);
+  shell.visible=!room;shutters[0].visible=!room;
+  for(const g of strips)g.visible=!room;
+  if(room)for(const kit of kits.values())if(kit)kit.visible=false;
+  for(const [i,mat] of lamps.entries())mat.color.setScalar(parked? .04+2.1*THREE.MathUtils.smoothstep(sec,.28+i*.18,.38+i*.18):1.3);
   bay.position.set(routeLine(street.id,s.distance-d),0,d);
   // Retract into the lintel, including clearance for the trailing camera.
   const open=THREE.MathUtils.smoothstep(d,-55,-24);
   for(const [i,door] of shutters.entries()){
-   const amount=parked?0:i===1&&s.rally?.target.id===street.id&&d<0&&!tailed(s)?0:open;
+   // You come in by the second one, and it rolls down behind you. The way out stays shut
+   // while you're stopping here, unless they are on your tail and you have to go straight through.
+   const amount=parked?(i===1?1-THREE.MathUtils.smoothstep(sec,.16,1.04):0):i===0&&s.rally?.target.id===street.id&&d<0&&signal!=='blocked'?0:open;
    door.scale.y=1-.999*amount;
    door.position.y=3.58*amount;
   }
   return s.route===street.id?1-THREE.MathUtils.smoothstep(Math.abs(d),8,11):0;
- };
+ }
+ return {update,bay,get room(){return room;}};
 }

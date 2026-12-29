@@ -1,14 +1,15 @@
 // All distances are measured down the centre line. Keep collision simulation in
-// road coordinates, including on bends. One lap contains 200 sections of 24 m.
-export const LAP = 4800;
+// road coordinates, including on bends. One lap contains 560 sections of 24 m.
+export const LAP = 13440;
 export const CHUNK = 24;
 // Four 2.8 m lanes and shoulders. HALF is where the pavement ends, LIMIT how far the middle of
 // the kart can go before its side meets the barrier.
 export const HALF = 6.25, LIMIT = 5.6, SPUR = 3.25;
 const phase = d => ((d % LAP) + LAP) % LAP;
-const tunnels = [[144,192], [2952,3072]];
+export const RUNWAY=11724; // centre of the crossing
+const tunnels = [[144,192],[1992,2088],[5736,5784],[7248,7320],[8424,8544],[9912,10056]];
 // Each crossing occupies the middle eight metres of a road tile.
-const spans = [24,192,1728,3096,4032];
+const spans = [24,192,1608,3600,4752,6840,8568,10272,11232,12576];
 export function viaductAt(distance){
   const d=phase(distance);
   return spans.includes(d-d%CHUNK) && Math.abs(d%CHUNK-12)<=4;
@@ -26,32 +27,92 @@ export function tunnelDepth(distance) {
   return span ? Math.min(1,(d-span[0])/7,(span[1]-d)/7) : 0;
 }
 
-// Relative to the tangent under the car, so position and steering remain
-// continuous across section boundaries. The shader uses the same coefficients.
-export const TURN = 2*Math.PI/320, GRADE = 2*Math.PI/300;
-export const SWEEP = 20.8, RISE = 4.3, BANK = .052;
-export function roadProfile(distance) {
-  const turn=TURN*phase(distance)-1.33, grade=GRADE*phase(distance)+.48;
-  return [Math.sin(turn), Math.cos(turn), Math.sin(grade), Math.cos(grade)];
+// Hand-placed stations [metres, signed bend in 1/km, grade in percent].
+// A positive bend turns right. Leave the drawbridge and runway decks flat.
+const stations=[
+ // Docklands: freight yards, two square approaches and the cannery dogleg.
+ [0,0,0],[96,0,0],[148,-5,1],[207,-6,-2],[266,0,0],[312,0,0],
+ [359,7.7,2],[396,7.7,2],[448,0,-2],[496,-7,-1],[550,-5,0],
+ [624,7.7,1],[670,5,0],[708,0,0],[785,-7,0],[847,-2,-2],[922,0,0],
+ // Container yard, dock tunnel and the approach to the river.
+ [1000,5,1],[1090,5,1],[1190,-6,-1],[1260,-6,-1],[1340,0,0],
+ [1490,0,0],[1570,6.3,3],[1640,2,1],[1710,-6.5,-3],[1780,-3,-2],
+ [1900,0,0],[1980,0,-3],[2060,2,0],[2150,5,3],[2210,0,2],
+ [2290,-6,0],[2380,-4,0],[2460,1,-1],[2570,4,0],[2688,0,0],
+ // Coast: bridge approach, long open sweeps and a straight by the pier.
+ [2832,0,0],[2988,0,0],[3062,3.6,2],[3152,3.6,-2],[3232,0,0],
+ [3312,-6.9,0],[3382,0,0],[3462,6.4,0],[3532,2,0],[3600,0,1],
+ [3652,-3.2,1],[3712,-3.2,-2],
+ [3840,0,0],[4000,0,0],[4140,3.1,1],[4280,2,1],[4400,-2.7,-1],
+ [4550,-3.5,-1],[4660,0,0],[4910,0,0],[5050,4,2],[5160,1,0],[5290,-4,-2],
+ // Orchard: rolling S curves and a downhill approach to the farm.
+ [5520,0,0],[5580,3,4],[5640,6,6],[5700,0,-3],[5760,-6,-6],[5810,-3,-2],
+ [5870,5,4],[5920,3,4],[6000,-7.3,-3],[6070,0,0],[6150,6.8,0],
+ [6220,2,2],[6280,-5,5],[6360,4,-4],[6410,0,-3],
+ [6470,-3,5],[6560,5,1],[6640,4,-5],[6740,-5,-2],[6830,-2,3],
+ [6950,4,6],[7030,5,0],[7110,-3,-4],[7210,0,-2],[7340,0,1],
+ [7450,-5,5],[7550,-3,0],[7650,5,-5],[7740,3,-1],[7830,-5,3],
+ [7920,0,4],[8000,4,0],[8064,0,1],[8190,5,5],[8260,1,2],
+ // Cliffside: climb through the tunnel, then linked switchbacks.
+ [8352,-4,0],[8432,1,6],[8532,3,7],[8582,-6,3],[8627,-6,-4],[8688,7,0],
+ [8742,0,0],[8822,-7.4,0],[8882,-2,5],[8932,-7,7],[8982,-6,2],
+ [9052,8,-6],[9092,8,-8],[9162,-7.6,-5],[9222,-6.5,-3],
+ [9310,0,1],[9420,6.5,6],[9490,4,7],[9570,-7,3],[9650,-5,-4],
+ [9740,6,-7],[9820,3,-3],[9910,0,1],[10040,-3,5],[10130,-6,6],
+ [10210,5,2],[10290,6,-4],[10370,-6,-7],[10460,-5,-4],[10550,0,0],
+ [10640,4,2],[10752,0,0],
+ // Airport: taxiway kink, hangar loop and a long runway sprint.
+ [11040,0,0],[11140,0,0],[11190,-4,0],[11240,0,0],[11310,0,0],[11376,6.7,0],
+ [11430,0,0],[11500,-6.8,0],[11580,0,0],[11860,0,0],[11900,4,1],
+ [11950,-4,-1],[12000,0,0],
+ [12220,0,0],[12310,5,0],[12410,3,0],[12500,-5,0],[12610,0,0],
+ [12900,0,0],[13010,-4,1],[13120,0,0],[13210,4,-1],[13320,0,0],[LAP,0,0]
+];
+export const BANK=.052;
+const bends=new Float64Array(LAP+1),grades=new Float64Array(LAP+1);
+for(let j=1;j<stations.length;j++){
+ const [a,k,g]=stations[j-1],[b,l,h]=stations[j];
+ if(b<=a)throw new Error('Road stations out of order at '+b);
+ for(let d=a;d<b;d++){
+  const u=(d-a)/(b-a),w=u*u*(3-2*u);
+  bends[d]=(k+(l-k)*w)/1000;
+  grades[d]=(g+(h-g)*w)/100;
+ }
 }
-// Signed curvature of the centre line under the car (1/m): the second derivative of
-// centre().x at ahead=0. Positive bends toward +x, so a car going straight is
-// carried toward -x relative to the road.
-export function curvature(distance) {
-  return -SWEEP*TURN*TURN*Math.sin(TURN*phase(distance)-1.33);
+function sample(table,d){
+ const i=Math.floor(d);
+ return table[i]+(table[i+1]-table[i])*(d-i);
 }
-export function centre(profile, ahead) {
-  const [a,b,c,d]=profile;
-  const u=TURN*ahead, v=GRADE*ahead;
-  return {
-    x:SWEEP*(a*(Math.cos(u)-1)+b*(Math.sin(u)-u)),
-    y:RISE*(c*(Math.cos(v)-1)+d*(Math.sin(v)-v)),
-    bank:BANK*(a*Math.cos(u)+b*Math.sin(u))
-  };
+export const curvature=distance=>sample(bends,phase(distance));
+
+// Integrate once, padding both ends so the mirror and headlights cross
+// the lap seam continuously. Subtract the car's tangent in centre().
+const pad=200,count=LAP+2*pad+1;
+const x=new Float64Array(count),y=new Float64Array(count),slope=new Float64Array(count);
+for(let i=1;i<count;i++){
+ const d=i-pad;
+ slope[i]=slope[i-1]+curvature(d-.5);
+ x[i]=x[i-1]+(slope[i-1]+slope[i])*.5;
+ y[i]=y[i-1]+sample(grades,phase(d-.5));
+}
+function position(table,derivative,i){
+ const n=Math.floor(i),u=i-n;
+ return table[n]+u*(derivative[n]+u*.5*(derivative[n+1]-derivative[n]));
+}
+const vertical=Float64Array.from(slope,(_,i)=>grades[phase(i-pad)]);
+export function roadProfile(distance){
+ const i=phase(distance)+pad;
+ return {i,x:position(x,slope,i),y:position(y,vertical,i),
+  dx:sample(slope,i),dy:sample(vertical,i),bank:-curvature(distance)*BANK/.008};
+}
+export function centre(p,ahead){
+ const d=Math.max(-pad,Math.min(pad-1,ahead)),i=p.i+d;
+ return {x:position(x,slope,i)-p.x-d*p.dx,y:position(y,vertical,i)-p.y-d*p.dy,
+  bank:-curvature(i-pad)*BANK/.008};
 }
 
 // Optional paved spurs. Each has a one-section entry, straight and merge.
-const spurs = [[48,1],[1968,-1],[3888,1]];
+const spurs = [[48,1],[3912,1],[5568,-1],[10536,-1],[11088,1]];
 export function bypassAt(distance) {
   const d=phase(distance);
   for(const [start,side] of spurs){
@@ -63,7 +124,8 @@ export function bypassAt(distance) {
   return null;
 }
 // Passing lanes taper over one chunk at each end. A side of 0 opens both shoulders.
-const passing = [[24,144,-1],[1776,1872,-1],[2688,2760,0],[3984,4032,0]];
+const passing = [[24,144,-1],[1344,1488,0],[3648,3744,-1],[4704,4896,0],
+ [6288,6360,0],[7200,7248,-1],[9312,9408,0],[11184,11232,0],[12672,12864,0]];
 export function passingWidth(distance,side){
   const d=phase(distance);
   for(const [start,end,edge] of passing){
@@ -90,10 +152,10 @@ export const STREET_HALF = 3.4, STREET_LIMIT = 2.75;   // pavement edge, and how
 const TAPER = 84, OFFSET = 24, INNER = LIMIT - STREET_LIMIT;
 export const STREETS = [
   {id:1, name:'Cannery Alley', hideout:'Cannery Loft', zone:'plaza',   start:624,  side:-1, length:216},
-  {id:2, name:'The Boardwalk', hideout:'Tidepool Pier', zone:'beach',   start:1440,  side:1,  length:216},
-  {id:3, name:'Barn Track',    hideout:'Cider Barn', zone:'orchard', start:2400, side:1,  length:216},
-  {id:4, name:'Quarry Cut',    hideout:'Slate Hollow', zone:'cliff',   start:3216, side:-1, length:216},
-  {id:5, name:'Hangar Row',    hideout:'Hangar Five', zone:'airport', start:4176, side:-1, length:216},
+  {id:2, name:'The Boardwalk', hideout:'Tidepool Pier', zone:'beach',   start:3312,  side:1,  length:216},
+  {id:3, name:'Barn Track',    hideout:'Cider Barn', zone:'orchard', start:6000, side:1,  length:216},
+  {id:4, name:'Quarry Cut',    hideout:'Slate Hollow', zone:'cliff',   start:8688, side:-1, length:216},
+  {id:5, name:'Hangar Row',    hideout:'Hangar Five', zone:'airport', start:11376, side:-1, length:216},
 ];
 const smooth = u => u*u*(3-2*u);
 // Until here the turn-off and the outer lane are one piece of road; past it they are separate.
@@ -169,7 +231,7 @@ export function apart(routeA, distanceA, routeB, distanceB) {
 
 // The drawbridge between the Docklands and the beach: two leaves, `leaf` metres each, that meet
 // in the middle at `at`.
-export const BRIDGE = {at:1056, leaf:12};
+export const BRIDGE = {at:2928, leaf:12};
 // Metres to the middle of it; negative for the first stretch after it.
 export function toBridge(distance) {
   const d=BRIDGE.at-phase(distance);

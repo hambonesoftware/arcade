@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as T from './textures.js';
 import * as Mo from './models.js';
-import { CHUNK, HALF, SPUR, LAP, passingWidth, tunnelAt, viaductAt, bypassAt, curvature, BRIDGE } from '../route.js';
+import { CHUNK, HALF, SPUR, LAP, RUNWAY, passingWidth, tunnelAt, viaductAt, bypassAt, curvature, BRIDGE } from '../route.js';
 import { tunnelBay } from './tunnel.js';
 import { makeStreets } from './streets.js';
 import { wetRoad } from './weather.js';
@@ -89,7 +89,7 @@ function flowerGeo() {
 }
 
 
-export function makeWorld(scene) {
+export function makeWorld(scene,beacon) {
   // --- per-zone materials ---
   const mats = {};
   const {stone,surface} = T.pavement();
@@ -108,7 +108,7 @@ export function makeWorld(scene) {
     const map=T.labelTex(word,color,'#fff3d2',456,144);
     return new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.88});
   });
-  const streets = makeStreets(chevrons, shopSigns);
+  const streets = makeStreets(chevrons, shopSigns,beacon);
   const destinations = {plaza:'Docklands', beach:'Coast Hwy', orchard:'Orchard', cliff:'Cliffside', airport:'Airfield'};
   for (const z of ZONES) {
     const s = SPEC[z.id];
@@ -125,7 +125,7 @@ export function makeWorld(scene) {
       ground: new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }),
     };
   }
-  for(const id of ['plaza','cliff']){
+  for(const id of ['plaza','orchard','cliff']){
     const covered=wetRoad(mats[id].road.clone(),.55);      // dry under the roof, bar what cars carry in
     covered.envMapIntensity=.09;
     covered.emissiveMap=T.pools(id);
@@ -186,6 +186,13 @@ export function makeWorld(scene) {
   }
   // A distant roofline between the hills, with clustered towers and utility roofs.
   const block = Mo.geo('city-box',()=>new THREE.BoxGeometry());
+  const flyover=Mo.makePlane(T.rng(47));
+  flyover.name='Runway approach';
+  flyover.scale.setScalar(2.45);
+  flyover.rotation.set(.09,-Math.PI/2,-.09,'YXZ');
+  flyover.visible=false;
+  scene.add(flyover);
+  let flight=0;
   // A middle row of waterfront offices provides parallax between the shops
   // and skyline. Keep the ground floor at street scale.
   const offices=['#b18678','#748892','#b39e7e'].map(color=>Mo.M(color,{
@@ -294,6 +301,35 @@ export function makeWorld(scene) {
     const box = (material,x,y,z,w,h,d,cast=true) =>
       ch.props.add(Mo.mk(block,material,x,y,z,{s:[w,h,d],cast}));
     const steel=Mo.M('#465057'), cement=Mo.M('#999286'), yellow=Mo.M('#e6a031');
+    // Freight cross streets and a transverse runway. Keep the side roads
+    // closed to traffic while making a clear sightline across the course.
+    if(start===264||start===480||start+CHUNK/2===RUNWAY){
+      const runway=zoneId==='airport',paint=Mo.M('#f7ebce');
+      ch.curbs.visible=false;
+      ch.grass.count=ch.flowers.count=ch.bushes.count=ch.pebbles.count=0;
+      for(const side of [-1,1]){
+        box(Mo.M('#494b50'),side*(HALF+25),.005,-12,50,.035,runway?20:13,false);
+        for(const dz of [-1,1]){
+          box(paint,side*(HALF+25),.035,-12+dz*(runway?9:6),50,.02,.14,false);
+          const x=side*(HALF+.92),z=-12+dz*(runway?10:7);
+          if(runway){
+            for(let k=0;k<7;k++)box(Mo.glow('#7ad8ff',3),x+side*5*k,.15,z,.32,.28,.32,false);
+          }else{
+            box(steel,x,2.7,z,.23,5.4,.23);
+            box(steel,x-side*1.6,5.4,z,3.4,.2,.2);
+            box(steel,x-side*3,4.94,z,.56,1.22,.46);
+            box(Mo.glow('#78ffd5',3),x-side*3,4.59,z+.25,.32,.32,.06,false);
+          }
+        }
+        for(let k=0;k<8;k++){
+          box(yellow,side*(HALF+6),.062,-17.25+k*1.5,.24,.05,.8,false);
+          if(!runway)box(paint,side*(.4+.73*k),.029,-4,.42,.018,1.92,false);
+        }
+        if(!runway)box(cement,side*(HALF+6),.39,-12,.5,.74,12);
+      }
+      bakeProps(ch.props,ch.baked);
+      return;
+    }
     if(zoneId==='plaza'||zoneId==='beach'){
       const blocks=T.rng(430+start);
       for(const side of [-1,1]){
@@ -319,7 +355,25 @@ export function makeWorld(scene) {
       ch.grass.count=ch.flowers.count=ch.bushes.count=ch.pebbles.count=0;
       const entry=!tunnelAt(section*CHUNK-1);
       const exit=!tunnelAt((section+1)*CHUNK+1);
-      tunnelBay(ch.props,zoneId,entry,exit);
+      if(zoneId==='orchard'){
+        const oak=Mo.M('#82402a'),trim=Mo.M('#e3bb82');
+        for(const side of [-1,1]){
+          const x=side*(HALF+.48);
+          box(oak,x,.6,-12,.36,1.2,24);
+          box(oak,x,4.95,-12,.45,.8,24);
+          const roof=Mo.mk(block,Mo.M('#474f48'),side*3.66,6.23,-12,{s:[7.8,.28,24],r:[0,0,-side*.29]});
+          ch.props.add(roof);
+          for(let i=0;i<6;i++){
+            const z=-2-i*4;
+            box(trim,x,2.7,z+1.92,.32,5.4,.3);
+            ch.props.add(Mo.mk(block,oak,x,2.85,z,{s:[.26,.3,5.2],r:[i%2?.75:-.75,0,0]}));
+          }
+        }
+        for(const z of [-.3,-8,-16,-23.7]){
+          box(trim,0,5.1,z,14,.44,.3);
+          box(Mo.glow('#ffd87e',3),0,4.82,z,1.4,.15,.27,false);
+        }
+      }else tunnelBay(ch.props,zoneId,entry,exit);
       bakeProps(ch.props,ch.baked);
       return;
     }
@@ -553,6 +607,11 @@ export function makeWorld(scene) {
   }
 
   function update(distance, dt) {
+    const runway=RUNWAY-((distance%LAP+LAP)%LAP);
+    if(runway>130||runway< -24)flight=0;
+    else flight+=dt;
+    flyover.visible=runway<=130&&runway>=-24&&flight<4.8;
+    if(flyover.visible)flyover.position.set(-74+flight*37,6+flight*1.55,-runway);
     for (const ch of chunks) {
       const local = ((ch.phase - distance) % RING + RING) % RING;
       const gameZ = local - BEHIND - CHUNK; // nearest chunk always starts at or behind -BEHIND

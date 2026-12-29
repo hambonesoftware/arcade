@@ -20,7 +20,7 @@ function extent(d) {
   return { street, t, split, c, inner: HALF - 0.55, outer: Math.max(HALF + slipAt(d).width, on ? c + STREET_HALF : 0) };
 }
 
-export function makeStreets(chevrons, shopSigns) {
+export function makeStreets(chevrons, shopSigns,beacon) {
   const mats = {};
   const surface = (kind) => mats[kind] ??= wetRoad(new THREE.MeshStandardMaterial({
     name: 'Pavement', map: T.streetTex(kind), roughness: kind === 'farm' || kind === 'quarry' ? 1 : 0.72, envMapIntensity: 0.6 }),
@@ -129,7 +129,6 @@ export function makeStreets(chevrons, shopSigns) {
 
     // The turn-off itself: a sign over the slip lane, then the wedge.
     const steel = M('#465057');
-    const beacon=glow('#64ffcd',2);
     const gate=tAt(-CHUNK/2)===street.length/2;
     if(gate){
       const z=-CHUNK/2;

@@ -119,6 +119,22 @@ export function installSound(button){
   o.connect(g).connect(v.out);o.start(t);o.stop(t+.2);
  }
 
+ // Filtered air wrench bursts and the shutter motor, through the game's master bus.
+ function service(kind){
+  if(!on||!ctx||held||document.hidden)return;
+  const fit=kind!=='shutter',now=ctx.currentTime;
+  for(const offset of kind==='try'?[.03]:fit?[.04,.12,.2,.65,.73,.81]:[0,.85]){
+   const t=now+offset,d=fit?.06:offset?.16:.86;
+   const o=ctx.createOscillator(),g=ctx.createGain();
+   o.type=fit?'sawtooth':'triangle';
+   o.frequency.setValueAtTime(fit?480:offset?137:86,t);
+   o.frequency.exponentialRampToValueAtTime(fit?105:42,t+d);
+   g.gain.setValueAtTime(.0001,t);
+   g.gain.exponentialRampToValueAtTime(fit?.038:.11,t+.009);
+   g.gain.exponentialRampToValueAtTime(.0001,t+d);
+   o.connect(g).connect(v.out);o.start(t);o.stop(t+d);
+  }
+ }
  // --- switching on and off
  function show(){button.textContent=on?'Sound on':'Sound off';button.setAttribute('aria-pressed',String(on));}
  async function turn(next){
@@ -184,7 +200,7 @@ export function installSound(button){
   music?.update(s,mode,slow,fear);set(v.tunes,.85*(1-.72*fear),.15);
   const hz=box.rpm/120*tape;
   set(v.crank,hz,.02);set(v.crank2,hz,.02);
-  set(v.engine,live*(.018+.075*box.load**1.5*(.5+.5*rev)+.05*s.boost),.04);
+  set(v.engine,mode==='stop'&&!s.rally?.result?.missed ? .019:live*(.018+.075*box.load**1.5*(.5+.5*rev)+.05*s.boost),.04);
   set(v.tone,(240+rev*650+box.load**2*2600+s.boost*900)*tape,.04);
   set(v.intake,live*box.load**2*rev*.06);set(v.intakeTone,300+rev*1300);
   set(v.turbo,live*s.boost*.012);set(v.whistle,(2100+rev*2600)*tape);
@@ -214,7 +230,7 @@ export function installSound(button){
   return box.gear;
  }
  return {
-  frame,speak,heartbeat,tick,hold,
+  frame,speak,heartbeat,tick,hold,service,
   event(e){const h=on&&HITS[e.kind]?.(e);if(h)hit(h[0],h[1]);},
   get debug(){return {on,state:ctx?.state,song:music?.name||null,sprite:!!sprite,gear:box.gear,rpm:box.rpm,ctx,v};},
  };
