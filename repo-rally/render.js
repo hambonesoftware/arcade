@@ -462,7 +462,7 @@ export function makeRenderer(canvas) {
   const landed = (s) => { const down = wasAir && !s.air; wasAir = s.air; return down; };
   const driveView=drivingCamera();
   let street = 0, kick = 0, jolt = 0, prevNitro = false;
-  function render(state, dt, mode, looking=false, watching=false,arrivalTime=0,view='Close Chase') {
+  function render(state, dt, mode, looking=false, watching=false,arrivalTime=0,view='Close Chase',cameraDt=dt) {
     const arriving=mode==='arrival';
     adapt();
     t += dt;
@@ -476,6 +476,7 @@ export function makeRenderer(canvas) {
     beacon.color.set(signalColors[signal]);
     beacon.emissive.copy(beacon.color);
     const inside=workshop.update(state,parked,signal),room=workshop.room;
+    if(!parked)lean=above=0;
     const sec=parked?(state.rally.bayTime??3):3;
     const rollIn=Math.max(0,1-sec/1.1);
     const sweep=THREE.MathUtils.smoothstep(sec,.3,2.25);
@@ -679,13 +680,15 @@ export function makeRenderer(canvas) {
       const focus=state.rally.result.installed||state.rally.preview;
       // Lean in on the part you're trying, and look down into the engine bay or the cockpit.
       const floor=room?0:bank,step=reduce?999:4;
-      lean=THREE.MathUtils.damp(lean,focus?1:0,step,dt);
-      above=THREE.MathUtils.damp(above,['nitro','gearbox','engine','turbo','scrambler'].includes(focus)?1:0,step,dt);
+      lean=THREE.MathUtils.damp(lean,focus?1:0,step,cameraDt);
+      above=THREE.MathUtils.damp(above,['nitro','gearbox','engine','turbo','scrambler'].includes(focus)?1:0,step,cameraDt);
       // The rooms are built around this view: tools/showroom_kit.py has the same numbers.
       camera.position.set(bay+2.9*sweep-.72*close,floor+(portrait?1.35:1.2)+.8*close+above*.62,
         (portrait?-5.3:-4.1)-1.7*close);
       camera.lookAt(bay,floor+.78+.26*close,travelIn);
-      camera.fov=(portrait?63:47)-lean*(portrait?9:7);
+      // Keep a full side profile in frame during a phone preview, including wide kits.
+      const minFov=THREE.MathUtils.radToDeg(2*Math.atan(.37/camera.aspect));
+      camera.fov=portrait?Math.max(minFov,73-lean*6):Math.max(42,49-lean*5);
       if(sweep)camera.setViewOffset(W,H,portrait?0:Math.min(W*.225,224)*sweep,portrait?Math.min(H*.245,207)*sweep:0,W,H);
     } else if (mode === 'stop') {
       camera.position.set(state.x,2.45,8);

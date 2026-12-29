@@ -69,7 +69,8 @@ document.addEventListener('keydown',e=>{
  const k=KEYMAP[e.key.toLowerCase()];
  if(mode==='stop'){
   if(!e.repeat&&state.rally.bayTime<2.25&&['Enter','Space','Escape'].includes(e.code)){e.preventDefault();finishArrival();return;}
-  if(e.target.closest?.('#upgrades,#inspect'))return;
+  // A focused Fit button must get its native Enter/Space activation.
+  if(e.target.closest?.('#upgrades,#inspect,#fit'))return;
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();state.rally.orbit+=e.code==='ArrowLeft'?-.18:.18;return;}
   if(!e.repeat&&['Enter','Space'].includes(e.code)){e.preventDefault();leaveStop();}
   return;
@@ -623,7 +624,7 @@ function loop(now){
  try{
   if(opening.active)renderer.render(parked,dt,'arrival',false,false,opening.time);
   else if(mode==='menu')renderer.render(parked,real,mode,false,false,0,view);
-  else renderer.render(state,mode==='stop'||mode==='paused'?0:dt,mode,looking,watch>0,0,view);
+  else renderer.render(state,mode==='stop'||mode==='paused'?0:dt,mode,looking,watch>0,0,view,real);
  }catch(error){
   // A driver can reset mid-compile before the contextlost event is dispatched.
   if(!renderer.interrupted)throw error;

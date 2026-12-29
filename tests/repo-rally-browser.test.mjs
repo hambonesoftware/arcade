@@ -164,7 +164,11 @@ try{
  assert.equal(await page.locator('#fit').textContent(),'Fit cold-air box');
  // Panel, buttons and cards all fit on the screen.
  assert.ok(await page.evaluate(()=>{const r=document.querySelector('#workshop').getBoundingClientRect(),w=document.querySelector('#workshop');return r.top>=0&&r.bottom<=innerHeight&&w.scrollHeight<=w.clientHeight+1;}));
- await page.click('#fit');
+ // The simulation is paused, but the camera should still lift for the engine.
+ await page.waitForFunction(()=>window.__rr.camera.position.y>1.65);
+ if(mobile)await page.locator('#fit').tap();
+ else await page.locator('#fit').press('Enter');
+ assert.equal(await page.evaluate(()=>window.__repoRally.mode),'stop');
  assert.ok(await page.locator('#fit').isHidden());
  assert.equal(await page.locator('#upgrades button:enabled').count(),0);
  await capture(mobile?'stop-landscape':'stop-desktop');
