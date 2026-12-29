@@ -1,6 +1,7 @@
 import {roadProfile,centre,passingWidth,underDeck,bypassAt,tunnelAt,LIMIT,streetAt,slipAt,routeLine,STREET_LIMIT} from './route.js';
 import {newRun,nextRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
+import {measure} from './bench.js';
 import {garages,stockAt,offer,spec} from './stock.js';
 import {makeRadio} from './radio.js';
 import {dread,makeHeart,clockText,STRIKES} from './pressure.js';
@@ -70,7 +71,8 @@ document.addEventListener('keydown',e=>{
  if(mode==='stop'){
   if(!e.repeat&&state.rally.bayTime<2.25&&['Enter','Space','Escape'].includes(e.code)){e.preventDefault();finishArrival();return;}
   // A focused Fit button must get its native Enter/Space activation.
-  if(e.target.closest?.('#upgrades,#inspect,#fit'))return;
+  if(e.target.closest?.('#upgrades,#fit,#tools')&&!['ArrowLeft','ArrowRight'].includes(e.code))return;
+  if(e.target===inspect&&['Enter','Space'].includes(e.code))return;
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();state.rally.orbit+=e.code==='ArrowLeft'?-.18:.18;return;}
   if(!e.repeat&&['Enter','Space'].includes(e.code)){e.preventDefault();leaveStop();}
   return;
@@ -257,6 +259,54 @@ $('again').onclick=()=>{if(settled())begin(kind);};
 $('restart').onclick=()=>begin(kind);
 $('resume').onclick=resume;
 $('pauseBtn').onclick=pause;
+// Paint is cosmetic and persists independently of this run's parts.
+const colours={'Canyon red':'#ce161d','Lagoon blue':'#009ada','Honey gold':'#ffa827','Pine green':'#078363','Pearl white':'#f2f4ea','Graphite':'#303643'};
+const finishes={body:'Canyon red',stripes:'Pearl white'};
+let channel='body';
+const paintKey=key=>key==='body'?'repo-rally-paint':'repo-rally-stripes';
+function showPaint(){
+ const stripes=channel==='stripes';
+ $('channel').textContent=stripes?'Stripes':'Body';
+ $('channel').setAttribute('aria-pressed',String(stripes));
+ for(const b of $('paints').children)b.setAttribute('aria-pressed',String(b.title===finishes[channel]));
+}
+$('channel').onclick=()=>{channel=channel==='body'?'stripes':'body';showPaint();};
+for(const [name,hex] of Object.entries(colours)){
+ const b=document.createElement('button');
+ b.type='button';b.title=name;b.setAttribute('aria-label',name);b.style.setProperty('--paint',hex);
+ b.onclick=()=>{
+  finishes[channel]=name;
+  renderer.paint(hex,channel);
+  try{storage.setItem(paintKey(channel),name);}catch{}
+  showPaint();
+ };
+ $('paints').append(b);
+}
+for(const key of Object.keys(finishes)){
+ try{
+  const saved=storage.getItem(paintKey(key));
+  if(Object.hasOwn(colours,saved))finishes[key]=saved;
+ }catch{}
+ renderer.paint(colours[finishes[key]],key);
+}
+showPaint();
+function updateTools(){
+ const r=state.rally;
+ $('detail').setAttribute('aria-pressed',String(r.detail));
+ $('detail').textContent=r.detail?'Full car':'Zoom';
+ $('compare').hidden=!r.preview;
+ $('compare').setAttribute('aria-pressed',String(r.before));
+ $('compare').textContent=r.before?'After':'Before';
+}
+$('detail').onclick=()=>{state.rally.detail=!state.rally.detail;updateTools();};
+$('compare').onclick=()=>{
+ const r=state.rally;
+ r.before=!r.before;
+ r.fitTime=1;
+ updateTools();
+ $('fit').disabled=r.before;
+ $('fit').textContent=r.before?'Viewing current build':fitLabel(r.preview);
+};
 let spinStart;
 function finishArrival(){
  state.rally.bayTime=2.25;
@@ -276,10 +326,13 @@ inspect.onpointermove=e=>{
 inspect.onclick=e=>{if(!e.detail)state.rally.orbit+=Math.PI/3;};
 // Turn the car so you can see where the part goes.
 const FACE={engine:2.55,exhaust:3.0,turbo:2.75,tyres:.55,brakes:.55,suspension:.55,runflat:.55,aero:.35,nitro:2.2,gearbox:1.9,blackout:-.15,ram:-.25,riptide:.5,scrambler:2.4};
+function fitLabel(id){return 'Fit '+offer(id,state.parts[id]).name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());}
 function garage(){
  const {result,target,preview}=state.rally,{missed,installed}=result;
  const tray=$('upgrades');
- tray.hidden=inspect.hidden=$('spec').hidden=!!missed;
+ tray.hidden=inspect.hidden=$('tools').hidden=$('spec').hidden=!!missed;
+ $('comparison').hidden=!!missed||!preview&&!installed;
+ updateTools();
  $('fit').hidden=!!missed||!!installed||!preview;
  $('workshop').classList.toggle('missed',!!missed);
  $('depart').classList.toggle('second',!$('fit').hidden);
@@ -287,7 +340,7 @@ function garage(){
  if(missed)return;
  const stock=stockAt(target.id).map(id=>offer(id,state.parts[id]));
  const prompt=document.createElement('strong'),done=installed&&offer(installed,state.parts[installed]-1);
- prompt.textContent=done?done.name+' fitted':stock.every(o=>o.sold)?'You own everything we make':'Pick one. It’s on the house';
+ prompt.textContent=done?done.name+' fitted':stock.every(o=>o.sold)?'You own everything we make':'Choose one free upgrade';
  tray.append(prompt);
  for(const o of stock){
   const b=document.createElement('button'),level=state.parts[o.id]||0,shown=o.id===installed?offer(o.id,level-1):o;
@@ -295,8 +348,8 @@ function garage(){
   b.classList.toggle('signature',o.signature);b.classList.toggle('fitted',o.id===installed);
   b.setAttribute('aria-pressed',String(o.id===preview&&!installed));
   const add=(tag,cls,text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;b.append(e);return e;};
-  add('i','pic').style.backgroundPosition=(shown.icon%6)*20+'% '+Math.floor(shown.icon/6)*20+'%';
-  add('span','line',o.signature?'Only at '+target.hideout:o.line+(o.sold&&!installed?' · maxed out':' · stage '+shown.next));
+  add('i','pic').style.setProperty('--xy',(shown.icon%6)*20+'% '+Math.floor(shown.icon/6)*20+'%');
+  add('span','line',o.id===installed?'Installed':o.sold?'Owned':o.signature?'Exclusive':o.line+' / '+shown.next);
   add('b','',shown.name);
   add('small','',shown.effect);
   const pips=add('span','pips');
@@ -305,17 +358,30 @@ function garage(){
   tray.append(b);
  }
  const was=spec(state.parts),will=preview&&!installed?spec({...state.parts,[preview]:(state.parts[preview]||0)+1}):was;
- $('spec').replaceChildren(...was.map(([name,v],i)=>{
+ const label=document.createElement('strong');
+ label.textContent='BUILD PROGRESS   /   DRAG TO ROTATE';
+ $('spec').replaceChildren(label,...was.map(([name,v],i)=>{
   const row=document.createElement('div'),bar=document.createElement('i');
   row.textContent=name;bar.style.setProperty('--was',v);bar.style.setProperty('--will',will[i][1]);
   row.append(bar);return row;
  }));
- if(preview&&!installed)$('fit').textContent='Fit '+offer(preview,state.parts[preview]).name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
+ if(preview||installed){
+  const id=preview||installed,level=state.parts[id]||0;
+  const [metric,from]=measure(id,installed?{...state.parts,[id]:level-1}:state.parts);
+  const [,to]=measure(id,installed?state.parts:{...state.parts,[id]:level+1});
+  const line=[metric,from,to].map((text,i)=>{
+   const item=document.createElement(i===2?'b':'span');item.textContent=text;return item;
+  });
+  $('comparison').replaceChildren(...line);
+ }
+ $('fit').disabled=false;
+ if(preview&&!installed)$('fit').textContent=fitLabel(preview);
 }
 // Tap a part to see it on the car, then fit it.
 function tryOn(id){
- if(state.rally.result.installed||state.rally.preview===id)return;
+ if(state.rally.result.installed||state.rally.preview===id&&!state.rally.before)return;
  state.rally.preview=id;
+ state.rally.before=false;
  state.rally.fitTime=calm?1:0;
  state.rally.orbit=FACE[id]||0;
  sound.service('try');
@@ -324,6 +390,7 @@ function tryOn(id){
 }
 $('fit').onclick=()=>{
  const id=state.rally.preview;
+ if(state.rally.before)return;
  if(!installPart(state,id))return;
  state.rally.preview=null;
  state.rally.fitTime=calm?1:0;
@@ -334,6 +401,7 @@ function showStop(){
  const {target,result,save}=state.rally;
  const {missed,paid,fast,bonus}=result;
  mode='stop';
+ state.rally.before=state.rally.detail=false;
  state.rally.preview=null;
  state.rally.orbit=0;
  state.rally.bayTime=missed||calm?2.25:0;
@@ -345,7 +413,7 @@ function showStop(){
  keys.clear();drag=0;pointer=null;slow=watch=0;
  $('stopTitle').textContent=missed?'Missed the exit':target.hideout;
  $('stopResult').textContent=missed?'Take '+target.name+' on the '+(target.side<0?'left.':'right.'):
-  !save.leg?'Beat the clock for 500 extra acorns. You can’t stop with the crew on you, so lose them first.':
+  !save.leg?'Beat '+destination(result.save).par+' seconds for 500 extra acorns. Lose the crew to stop.':
   (bonus?'You hid from the crew! ':'')+
   (result.lap?'Island loop in '+timeText(result.lapTime)+(loopDone(result.lapTime)?', your best yet':'')+' · '+(save.fast+Number(fast))+'/5 on time':
   (fast?'Beat the clock! ':'Safe inside. ')+result.time.toFixed(1)+'s / '+target.par+'s')+' · '+fmt(paid)+' paid off';

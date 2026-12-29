@@ -162,6 +162,21 @@ try{
  assert.deepEqual(await page.evaluate(()=>window.__repoRally.state.parts),{});
  await page.locator('[data-part="engine"]').click();
  assert.equal(await page.locator('#fit').textContent(),'Fit cold-air box');
+ assert.match(await page.locator('#comparison').innerText(),/0–100 km/);
+ await page.click('[title="Lagoon blue"]');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('repo-rally-paint')),'Lagoon blue');
+ await page.click('#channel');
+ await page.click('[title="Honey gold"]');
+ assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('repo-rally-paint'),localStorage.getItem('repo-rally-stripes')]),['Lagoon blue','Honey gold']);
+ await page.click('#compare');
+ assert.ok(await page.locator('#fit').isDisabled());
+ assert.deepEqual(await page.evaluate(()=>window.__repoRally.state.parts),{});
+ await page.click('#compare');
+ assert.ok(await page.locator('#fit').isEnabled());
+ await page.click('#detail');
+ await page.waitForFunction(()=>window.__rr.camera.fov<30);
+ await page.click('#detail');
+ await page.waitForFunction(()=>window.__rr.camera.fov>40);
  // Panel, buttons and cards all fit on the screen.
  assert.ok(await page.evaluate(()=>{const r=document.querySelector('#workshop').getBoundingClientRect(),w=document.querySelector('#workshop');return r.top>=0&&r.bottom<=innerHeight&&w.scrollHeight<=w.clientHeight+1;}));
  // The simulation is paused, but the camera should still lift for the engine.

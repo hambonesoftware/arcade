@@ -57,7 +57,7 @@ export function fitParts(car,onChange=()=>{}){
   return g;
  }
  // `loose` is the part being fitted: it stays apart from the rest, so it can fly in.
- function build(levels,loose){
+ function build(levels,loose,service){
   for(const g of made)drop(g);
   made=[];groups={};
   const fixed=[];
@@ -77,10 +77,12 @@ export function fitParts(car,onChange=()=>{}){
    if(rim){const o=copy('Rim_'+rim,left);o.scale.set(...size);turning.push(o);}
    if(levels.runflat){const o=copy('Ring',left);o.scale.set(hw,r,r);turning.push(o);}
    // open rims show the disc; the stock wheel is solid, so an upgraded one sits just proud of it
-   if(rim||disc){
+   if(rim||disc||service){
     const o=copy('Disc_'+disc,left);
     o.scale.set(...size);o.position.x=rim?0:side*.015;
-    turning.push(o);
+    // While the wheel is off, keep the brake disc on the axle.
+    if(service)group(w,'Service disc',o);
+    else turning.push(o);
    }
    if(turning.length)group(spin,rim?'Upgrade tyres':'Upgrade hub',...turning);
    if(disc){const o=copy('Caliper_'+disc,left);o.scale.set(...size);o.position.x=rim?0:side*.015;group(w,'Upgrade brakes',o);}
@@ -92,26 +94,37 @@ export function fitParts(car,onChange=()=>{}){
   onChange();
  }
  const levelsOf=(state,parked)=>{
-  const fitted=state.parts||{},try_=parked&&!state.rally.result.installed&&state.rally.preview;
+  const fitted=state.parts||{},try_=parked&&!state.rally.before&&!state.rally.result.installed&&state.rally.preview;
   return try_?{...fitted,[try_]:(fitted[try_]||0)+1}:fitted;
  };
  // Returns how far the car is jacked up, and how low it sits.
  return (state,parked)=>{
   const levels=levelsOf(state,parked),r=state.rally;
   if(parked||Object.keys(levels).length)load();
-  const done=parked&&r.result.installed,active=done||(parked?r.preview:null),u=parked?Math.min(1,r.fitTime??1):1;
+  const done=parked&&r.result.installed,active=done||(parked&&!r.before?r.preview:null),u=parked?Math.min(1,r.fitTime??1):1;
   if(kit){
-   const loose=u<1&&!done?active:null,key=JSON.stringify(levels)+'|'+loose;
-   if(key!==built){built=key;moving=loose;build(levels,loose);}
+   const service=active==='suspension'||active==='brakes';
+   const loose=u<1&&!done?active:null,key=JSON.stringify(levels)+'|'+loose+'|'+service;
+   if(key!==built){built=key;moving=loose;build(levels,loose,service);}
   }
   const wheel=['tyres','brakes','suspension','runflat'].includes(active);
   // Springs and brakes sit behind the wheels, so those stay pulled out until you say yes.
   const smooth=THREE.MathUtils.smoothstep,hold=active==='suspension'?1:active==='brakes'?.75:0;
-  const off=!wheel?0:done?hold*(1-smooth(u,0,.6)):hold?hold*smooth(u,0,.5):Math.sin(Math.PI*u);
+  // Raise before unbolting. Reseat the hubs before lowering the deck.
+  const up=!wheel?0:done&&hold?1-smooth(u,.5,1):smooth(u,0,.28)*(hold?1:1-smooth(u,.75,1));
+  const off=!wheel?0:done&&hold?hold*(1-smooth(u,0,.48)):
+   smooth(u,.26,.52)*(hold||1-smooth(u,.55,.76));
   const home=1-THREE.MathUtils.smoothstep(u,0,.78);
-  for(const w of wheels)w.position.x=w.userData.stockX*(1+off*.49);
+  for(const w of wheels){
+   // Slide off the axle, then lower and park each wheel beside its hub.
+   const {spin,side}=w.userData,away=hold?smooth(off/hold,.5,1):0;
+   spin.position.set(side*.41*Math.min(1,off*2),-.32*away,Math.sign(w.position.z)*.69*away);
+  }
   if(moving&&groups[moving]){const [axis,far]=ENTER[moving];groups[moving].position[axis]=far*home;}
-  for(const g of groups.coils||[])g.visible=!!parked;
-  return {lift:off*.19,lower:(levels.suspension||0)*.012};
+  for(const g of groups.coils||[]){
+   g.visible=!!parked;
+   g.position.x=active==='suspension'?g.parent.userData.side*.41*off:0;
+  }
+  return {lift:up*.32,lower:(levels.suspension||0)*.012};
  };
 }

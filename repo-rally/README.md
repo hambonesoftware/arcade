@@ -48,9 +48,19 @@ quarters of a level, down to that.
 line. Both shutters close while you choose a part. The exit opens when you
 depart. In free drive you can pass straight through the workshop.
 At each successful stop you can fit one free part before leaving. Tap a part to
-try it on: it flies onto the car, the car turns to show it, and the spec sheet
-marks what you would gain. **Fit** keeps it. Upgrades stay on the car through
-missed turns and busts until the run ends.
+preview it. Drag or use the arrow keys to rotate the car. **Zoom** follows the
+part as you rotate. **Before** shows your current car from the same angle.
+Choose **After** to return to the preview, then **Fit** to install the part.
+Upgrades stay on the car through missed turns and busts until the run ends.
+
+Switch between **Body** and **Stripes** to choose paint. Colours are free,
+independent of the part allowance, and saved in this browser across runs.
+
+The comparison beside Fit uses a separate simulation at 60 steps per second
+with no traffic. Acceleration starts from rest unless stated. Braking starts
+at 100 km/h. The turn test measures lateral travel in 0.4 seconds from 90 km/h
+at 70% steering, in rain for the body kit. Signature cards describe their
+special rules. The four build bars track unlocked stages by category.
 
 Each hideout is its own trade, with its own room, its own mix of parts and one
 signature part sold nowhere else:
@@ -181,6 +191,8 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `route.js` | Centre line, banking, cover, passing lanes, bypasses and side streets for the 13,440 m loop. |
 | `gfx/streets.js` | The five side streets: pavement, crash barrels, exit signs and scenery. |
 | `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
+| `bench.js` | Repeatable performance tests for the garage. |
+| `gfx/lift.js` | Scissor tables supporting the car during wheel work. |
 | `gfx/workshop.js` | The garage you drive through, and its shutters. |
 | `gfx/showroom.js` | The baked room you shop in, its lamps, and how it lights and reflects the car. |
 | `gfx/parts.js` | Fits every upgrade to the car as a real part, and flies it in while you try it. |

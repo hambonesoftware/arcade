@@ -12,6 +12,7 @@ import * as T from './gfx/textures.js';
 import * as Mo from './gfx/models.js';
 import { furLayers, furWind } from './gfx/fur.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
+import {makeLift} from './gfx/lift.js';
 import {fitParts} from './gfx/parts.js';
 import { makeWorkshop } from './gfx/workshop.js';
 import { makeFx } from './gfx/fx.js';
@@ -62,6 +63,12 @@ function makeDirections(scene){
   };
 }
 
+const inspectionPoints={
+ engine:[0,.83,.98],turbo:[0,.84,.94],exhaust:[0,.32,1.75],
+ tyres:[.65,.31,-1.06],suspension:[.65,.46,-1.06],brakes:[.65,.31,-1.06],runflat:[.65,.31,-1.06],
+ nitro:[.25,.77,0],gearbox:[0,.64,-.08],aero:[0,.45,-1.15],ram:[0,.31,-1.8],
+ scrambler:[0,.93,.62],blackout:[0,.55,-1.35],riptide:[.7,.24,0]
+};
 export function makeRenderer(canvas) {
   const params = new URLSearchParams(location.search);
   let quality = params.get('q') || 'auto';
@@ -198,8 +205,11 @@ export function makeRenderer(canvas) {
   // The driver is half the size it was modelled at, sat in the left-hand seat of a full-size car.
   if (kart.userData.seat) { fox.position.copy(kart.userData.seat); fox.scale.setScalar(0.5); }
   const rig = new THREE.Group(), under = Mo.blobShadow(1.9, 4.1); rig.add(kart, fox); player.add(rig, under);
+  const raise=makeLift(player);
   const hardware=fitParts(kart,()=>{applyEnv(kart);indoors=null;});
   const playerPaint = kart.userData.body;
+  const stripes=new Set();
+  kart.traverse(o=>{if(o.material?.name==='PaintTrim')stripes.add(o.material);});
   // Deep metallic candy: most of what you see in it is the sky going by.
   if (playerPaint) { playerPaint.color.setRGB(0.62, 0.008, 0.012); playerPaint.metalness = 0.38; playerPaint.roughness = 0.3; playerPaint.clearcoatRoughness = 0.03; playerPaint.envMapIntensity = 1.1; }
   // The Blender wheel origins sit one rolling radius above the road.
@@ -458,6 +468,7 @@ export function makeRenderer(canvas) {
     }
   }
   let t = 0, envHeat = -1, frameNo = 0;
+  let orbit=0,detail=0;
   let climb = 0, lift = 0, wasAir = false, lean = 0, above = 0;
   const landed = (s) => { const down = wasAir && !s.air; wasAir = s.air; return down; };
   const driveView=drivingCamera();
@@ -476,7 +487,7 @@ export function makeRenderer(canvas) {
     beacon.color.set(signalColors[signal]);
     beacon.emissive.copy(beacon.color);
     const inside=workshop.update(state,parked,signal),room=workshop.room;
-    if(!parked)lean=above=0;
+    if(!parked)lean=above=orbit=detail=0;
     const sec=parked?(state.rally.bayTime??3):3;
     const rollIn=Math.max(0,1-sec/1.1);
     const sweep=THREE.MathUtils.smoothstep(sec,.3,2.25);
@@ -624,7 +635,13 @@ export function makeRenderer(canvas) {
     const slide = state.slide || 0;
     // In a drift the nose points further into the bend than the kart is travelling.
     // A PIT swings the tail round; it settles as the kart is caught.
-    rig.rotation.y = parked?(state.rally.orbit||0):heading - state.heading + state.fish * 1.05;
+    if(parked){
+      const delta=(state.rally.orbit||0)-orbit;
+      orbit+=Math.atan2(Math.sin(delta),Math.cos(delta))*(reduce?1:1-Math.exp(-9*cameraDt));
+      detail=THREE.MathUtils.damp(detail,state.rally.detail?1:0,reduce?999:7,cameraDt);
+    }
+    rig.rotation.y = parked?orbit:heading - state.heading + state.fish * 1.05;
+    raise(parked?tune.lift:0,rig.rotation.y,tune.lower);
     rig.rotation.z = state.roll;
     rig.rotation.x = parked?-.024*Math.sin(rollIn*Math.PI):state.pitch + climb;
     // Suspension follows the road, so stopping freezes the chassis over a bump.
@@ -683,13 +700,19 @@ export function makeRenderer(canvas) {
       lean=THREE.MathUtils.damp(lean,focus?1:0,step,cameraDt);
       above=THREE.MathUtils.damp(above,['nitro','gearbox','engine','turbo','scrambler'].includes(focus)?1:0,step,cameraDt);
       // The rooms are built around this view: tools/showroom_kit.py has the same numbers.
-      camera.position.set(bay+2.9*sweep-.72*close,floor+(portrait?1.35:1.2)+.8*close+above*.62,
+      camera.position.set(bay+2.9*sweep-.72*close,floor+(portrait?1.35:1.2)+.8*close+above*(.87+1.22*detail),
         (portrait?-5.3:-4.1)-1.7*close);
-      camera.lookAt(bay,floor+.78+.26*close,travelIn);
+      // Follow the selected component in car space as the turntable rotates.
+      const [x,y,z]=inspectionPoints[focus]||[0,.61,0];
+      const offset=lean*detail,sn=Math.sin(orbit),cs=Math.cos(orbit);
+      camera.lookAt(bay+offset*(x*cs+z*sn),floor+.78+.26*close+offset*(y-.78+tune.lift),travelIn+offset*(z*cs-x*sn));
       // Keep a full side profile in frame during a phone preview, including wide kits.
       const minFov=THREE.MathUtils.radToDeg(2*Math.atan(.37/camera.aspect));
-      camera.fov=portrait?Math.max(minFov,73-lean*6):Math.max(42,49-lean*5);
-      if(sweep)camera.setViewOffset(W,H,portrait?0:Math.min(W*.225,224)*sweep,portrait?Math.min(H*.245,207)*sweep:0,W,H);
+      const wheelView=['brakes','suspension','tyres','runflat'].includes(focus);
+      const framing=THREE.MathUtils.radToDeg(2*Math.atan((wheelView?.90:.78)/camera.aspect));
+      const wide=portrait?Math.max(minFov,73-lean*6):Math.max(framing,(H<=520?54:49)-lean*5);
+      camera.fov=THREE.MathUtils.lerp(wide,portrait?wide*.43:20,detail);
+      if(sweep)camera.setViewOffset(W,H,portrait?0:Math.min(W*(H<=520?.29:.22),310)*sweep,portrait?H*.278*sweep:H*.037*sweep,W,H);
     } else if (mode === 'stop') {
       camera.position.set(state.x,2.45,8);
       camera.lookAt(state.x,1.52,0);
@@ -778,6 +801,9 @@ export function makeRenderer(canvas) {
 
   window.__rr = { renderer, scene, camera, gtao, composer, quality, canFloat,
     get tier() { return tier; }, get benchMs() { return benchMs; }, get ratio() { return pixelRatio; }, weather };
-  return { resize, reframe, render, get interrupted() { return lost || renderer.getContext().isContextLost(); },
+  return { resize, reframe, render, paint(hex,channel){
+    if(channel==='stripes'){for(const m of stripes)m.color.set(hex);}
+    else playerPaint.color.set(hex);
+  }, get interrupted() { return lost || renderer.getContext().isContextLost(); },
     get rain() { return weather.rain; }, get wetness() { return Math.max(0,2*weather.damp-1); } };
 }

@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {measure} from '../repo-rally/bench.js';
 import {garages,stockAt,signatures,offer,spec} from '../repo-rally/stock.js';
 import {depart,driveLeg,rallyStart,routeHint,guideX,installPart,parts,goBack,heatAt,legTime,tailed,PAY,COOL,RALLY_DEBT} from '../repo-rally/rally.js';
 import {loadBest,record,timeText} from '../repo-rally/records.js';
@@ -197,6 +198,18 @@ test('signature parts do what the card says',()=>{
    Object.assign(c,{x:s.x,u:s.x,z:c.l+3,speed:12,hp:900,maxHp:900,stun:3});run(s,45,{steer:0});return [c.hp,s.speed];};
   const [hpA,vA]=hit(false),[hpB,vB]=hit(true);
   assert.ok(hpA<900,'hit');assert.ok(hpB<hpA,`${hpA} ${hpB}`);assert.ok(vB>vA,`${vA} ${vB}`);}
+});
+
+test('garage comparisons use repeatable drives without changing the fitted build',()=>{
+ for(const {id} of parts){
+  const levels=Object.freeze({});
+  const base=measure(id,levels);
+  assert.deepEqual(base,measure(id,levels));
+  const values=[0,1,2,3].map(n=>parseFloat(measure(id,{[id]:n})[1]));
+  const more=['nitro','tyres','aero'].includes(id);
+  assert.ok(values.slice(1).every((v,i)=>more?v>values[i]:v<values[i]),id);
+ }
+ for(const {id} of signatures)assert.notDeepEqual(measure(id,{}),measure(id,{[id]:1}));
 });
 
 test('all nine garage choices change the advertised driving behaviour',()=>{
