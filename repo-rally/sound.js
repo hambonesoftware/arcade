@@ -122,8 +122,8 @@ export function installSound(button){
  // Filtered air wrench bursts and the shutter motor, through the game's master bus.
  function service(kind){
   if(!on||!ctx||held||document.hidden)return;
-  const fit=kind==='fit',now=ctx.currentTime;
-  for(const offset of fit?[.04,.12,.2,.65,.73,.81]:[0,.85]){
+  const fit=kind!=='shutter',now=ctx.currentTime;
+  for(const offset of kind==='try'?[.03]:fit?[.04,.12,.2,.65,.73,.81]:[0,.85]){
    const t=now+offset,d=fit?.06:offset?.16:.86;
    const o=ctx.createOscillator(),g=ctx.createGain();
    o.type=fit?'sawtooth':'triangle';

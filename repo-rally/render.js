@@ -1,6 +1,6 @@
 // Renderer: owns the Three.js scene. Pure function of game state in -> pixels out.
 import * as THREE from 'three';
-import { GradeShader, bindTrack, updateTrack } from './gfx/shaders.js'; // must load first: patches the shared vertex chunk
+import { GradeShader, bindTrack, updateTrack, flatTrack } from './gfx/shaders.js'; // must load first: patches the shared vertex chunk
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
@@ -12,7 +12,7 @@ import * as T from './gfx/textures.js';
 import * as Mo from './gfx/models.js';
 import { furLayers, furWind } from './gfx/fur.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
-import {fitHardware} from './gfx/hardware.js';
+import {fitParts} from './gfx/parts.js';
 import { makeWorkshop } from './gfx/workshop.js';
 import { makeFx } from './gfx/fx.js';
 import { makeWeather, cloudDome, reflection, useReflection } from './gfx/weather.js';
@@ -110,7 +110,6 @@ export function makeRenderer(canvas) {
   const scene = new THREE.Scene();
   const directions=makeDirections(scene);
   const beacon=Mo.glow(signalColors.safe,2).clone();
-  const workshop=makeWorkshop(scene,beacon);
   const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 1500);
   camera.layers.enable(SCENERY_LAYER);
   scene.fog = new THREE.Fog(FOG.plaza, 46, 300);
@@ -138,6 +137,8 @@ export function makeRenderer(canvas) {
     reflector(verge, side*9,1,6, 2,10,3);
   }
   const pmrem = compact ? null : new THREE.PMREMGenerator(renderer);
+  const workshop=makeWorkshop(scene,beacon,renderer,pmrem);
+  let inRoom = false, indoors = null;              // the showroom whose reflections the car is wearing
   let envRT = compact ? {texture:T.mobileEnvironment()} : null, envEl = -1;
   const sunDir = new THREE.Vector3();
   function setSky(elev, heatT) {
@@ -197,7 +198,7 @@ export function makeRenderer(canvas) {
   // The driver is half the size it was modelled at, sat in the left-hand seat of a full-size car.
   if (kart.userData.seat) { fox.position.copy(kart.userData.seat); fox.scale.setScalar(0.5); }
   const rig = new THREE.Group(), under = Mo.blobShadow(1.9, 4.1); rig.add(kart, fox); player.add(rig, under);
-  const hardware=fitHardware(kart);
+  const hardware=fitParts(kart,()=>{applyEnv(kart);indoors=null;});
   const playerPaint = kart.userData.body;
   // Deep metallic candy: most of what you see in it is the sky going by.
   if (playerPaint) { playerPaint.color.setRGB(0.62, 0.008, 0.012); playerPaint.metalness = 0.38; playerPaint.roughness = 0.3; playerPaint.clearcoatRoughness = 0.03; playerPaint.envMapIntensity = 1.1; }
@@ -303,12 +304,12 @@ export function makeRenderer(canvas) {
     const rect=mirrorFrame.getBoundingClientRect();
     grade.uniforms.mirrorBox.value.set(rect.left/W,1-rect.bottom/H,rect.width/W,rect.height/H);
   }
-  const upside = canReflect ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 }) : null;
+  let upside = canReflect ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 }) : null;
   reflection.tMirror.value = upside?.texture || null;
   // Draw the scene standing on its head below the road. Turning the whole scene over also turns
   // the sun over with it, so the light falls the right way.
   function renderReflection() {
-    if (!upside || tier === 'lite') { reflection.uMirrorOn.value = 0; return; }
+    if (!canReflect || tier === 'lite') { reflection.uMirrorOn.value = 0; return; }
     const hidden = [], shadows = renderer.shadowMap.autoUpdate;
     for (const o of scene.children) if (o.visible && o.userData.noAO && !o.userData.sky && o !== sky) { o.visible = false; hidden.push(o); }
     world.setGround(false); camera.layers.disable(SCENERY_LAYER);
@@ -322,6 +323,42 @@ export function makeRenderer(canvas) {
     renderer.shadowMap.autoUpdate = shadows; reflection.uMirrorOn.value = 1;
     camera.layers.enable(SCENERY_LAYER); world.setGround(true);
     for (const o of hidden) o.visible = true;
+  }
+  // In a showroom nothing else exists: only the room, the car and its lights are drawn.
+  function clearStage() {
+    const away = [];
+    for (const o of scene.children) if (o.visible && !o.isLight && o !== player && o !== workshop.bay && o !== sun.target) { o.visible = false; away.push(o); }
+    return away;
+  }
+  // The car alone, on its head, for the polished floor. Cheap enough for any phone.
+  function mirrorCar() {
+    if (!upside) { upside = new THREE.WebGLRenderTarget(1, 1, { type: canFloat && !compact ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: 0 }); reflection.tMirror.value = upside.texture; resize(W, H); }
+    const bay = workshop.bay, shadows = renderer.shadowMap.autoUpdate, fog = scene.fog, background = scene.background;
+    bay.visible = under.visible = false; scene.fog = scene.background = null;
+    renderer.shadowMap.autoUpdate = false; reflection.uMirrorOn.value = 0;
+    scene.scale.y = -1;
+    const alpha = renderer.getClearAlpha(); renderer.setClearAlpha(0);
+    renderer.setRenderTarget(upside); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    renderer.setClearAlpha(alpha);
+    scene.scale.y = 1; scene.updateMatrixWorld(true);
+    bay.visible = under.visible = true; scene.fog = fog; scene.background = background;
+    renderer.shadowMap.autoUpdate = shadows; reflection.uMirrorOn.value = 1;
+  }
+  // The car takes the room's light: its key, its bounce, and what its paint reflects.
+  function dress(room) {
+    if (!room && inRoom) hemi.groundColor.set('#a28b72');
+    inRoom = !!room;
+    if (room) {
+      sun.color.set(room.key); sun.intensity = room.power * room.level;
+      sun.target.position.set(player.position.x, 0, 0);
+      sun.position.set(player.position.x + 4.2, 6.5, -5.2);
+      hemi.color.set(room.sky); hemi.groundColor.set(room.ground); hemi.intensity = room.fill * (.15 + .85 * room.level);
+    }
+    const look = room?.probe || null;
+    if (indoors === look) return;
+    if (!look) applyEnv(player);
+    else player.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) if (shiny(m) && m.envMap !== look.texture) { m.envMap = look.texture; m.needsUpdate = true; } });
+    indoors = look;
   }
   function resize(w, h) {
     W = w; H = h;
@@ -421,7 +458,7 @@ export function makeRenderer(canvas) {
     }
   }
   let t = 0, envHeat = -1, frameNo = 0;
-  let climb = 0, lift = 0, wasAir = false;
+  let climb = 0, lift = 0, wasAir = false, lean = 0, above = 0;
   const landed = (s) => { const down = wasAir && !s.air; wasAir = s.air; return down; };
   const driveView=drivingCamera();
   let street = 0, kick = 0, jolt = 0, prevNitro = false;
@@ -438,7 +475,7 @@ export function makeRenderer(canvas) {
     const signal=garageSignal(state);
     beacon.color.set(signalColors[signal]);
     beacon.emissive.copy(beacon.color);
-    const inside=workshop(state,parked,signal);
+    const inside=workshop.update(state,parked,signal),room=workshop.room;
     const sec=parked?(state.rally.bayTime??3):3;
     const rollIn=Math.max(0,1-sec/1.1);
     const sweep=THREE.MathUtils.smoothstep(sec,.3,2.25);
@@ -574,7 +611,7 @@ export function makeRenderer(canvas) {
     const bay=parked?routeLine(state.route,state.distance):state.x;
     const tune=hardware(state,parked);
     const travelIn=4.8*rollIn*rollIn;
-    player.position.set(bay,parked?.034:0,travelIn);
+    player.position.set(bay,parked&&!room?.034:0,travelIn);
     // On a rising leaf the nose lifts with it; in the air it follows the flight.
     const deck = bridge ? deckAt(bridge, -bridge.z) : 0, onLeaf = bridge?.lift && deck !== null && Math.abs(bridge.z) < BRIDGE.leaf ? Math.sign(bridge.z) * bridge.lift : 0;
     const tilt = state.air ? Math.atan2(state.vy, Math.max(12, state.speed)) * .8 : onLeaf;
@@ -639,12 +676,16 @@ export function makeRenderer(canvas) {
       const portrait=W<H;
       const bank=profile.bank*Math.sign(bay)*8;
       const close=1-sweep;
-      const focus=state.rally.result.installed;
-      const zoom=focus?Math.sin(Math.PI*(state.rally.fitTime??1)):0;
-      camera.position.set(bay+2.58*sweep-.72*close,bank+1.52+.52*close+(focus==='nitro'||focus==='gearbox'?zoom:0),
-        (portrait?-5.05:-3.86)-1.88*close);
-      camera.lookAt(bay,bank+.81+.26*close,travelIn);
-      camera.fov=(portrait?63:44)-zoom*6;
+      const focus=state.rally.result.installed||state.rally.preview;
+      // Lean in on the part you're trying, and look down into the engine bay or the cockpit.
+      const floor=room?0:bank,step=reduce?999:4;
+      lean=THREE.MathUtils.damp(lean,focus?1:0,step,dt);
+      above=THREE.MathUtils.damp(above,['nitro','gearbox','engine','turbo','scrambler'].includes(focus)?1:0,step,dt);
+      // The rooms are built around this view: tools/showroom_kit.py has the same numbers.
+      camera.position.set(bay+2.9*sweep-.72*close,floor+(portrait?1.35:1.2)+.8*close+above*.62,
+        (portrait?-5.3:-4.1)-1.7*close);
+      camera.lookAt(bay,floor+.78+.26*close,travelIn);
+      camera.fov=(portrait?63:47)-lean*(portrait?9:7);
       if(sweep)camera.setViewOffset(W,H,portrait?0:Math.min(W*.225,224)*sweep,portrait?Math.min(H*.245,207)*sweep:0,W,H);
     } else if (mode === 'stop') {
       camera.position.set(state.x,2.45,8);
@@ -702,13 +743,16 @@ export function makeRenderer(canvas) {
     clouds.uniforms.uTime.value = t; clouds.uniforms.uStorm.value = weather.rain * 0.9;
     directions(state,mode==='play'&&!looking,signal);
     updateTrack(scene,profile);
+    if(room)flatTrack();
+    dress(room);
     grade.uniforms.uHood.value = view==='Hood'&&!looking&&!parked;
     grade.uniforms.uBlur.value = reduce ? 0 : speedT * .094 + state.boost * .045 + kick * .03;
     grade.uniforms.uLines.value = reduce ? 0 : clamp01((state.speed - 28) / 18) * .55 + state.boost * .55;
-    grade.uniforms.uHeat.value = heatT;
+    grade.uniforms.uHeat.value = room ? 0 : heatT;
+    grade.uniforms.uClean.value = room?.clean || 0;
     grade.uniforms.uTime.value = t;
     grade.uniforms.uHit.value = state.caughtFlash || 0;
-    if (bloom) bloom.strength = 0.28 + heatT * 0.25;
+    if (bloom) { bloom.strength = 0.28 + (room ? 0 : heatT * 0.25); bloom.threshold = room?.glow || 1.15; }
 
     grade.uniforms.showMirror.value=!looking&&!arriving&&mode!=='stop'&&!showcase;
     if(grade.uniforms.showMirror.value&&(watching||frameNo%mirrorEvery===0))renderMirror(state,watching);
@@ -722,8 +766,10 @@ export function makeRenderer(canvas) {
       scene.fog=fog;
     }else{
       if(!benched)bench();
-      if(!reverseShot)renderReflection();
+      const away=room?clearStage():null;
+      if(room)mirrorCar();else if(!reverseShot)renderReflection();
       composer.render(dt);
+      if(away)for(const o of away)o.visible=true;
     }
   }
 

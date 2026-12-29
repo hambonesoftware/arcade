@@ -361,7 +361,7 @@ export function advance(s,dt,input){
  s.braking=!!inp.brake||!!(inp.drift&&s.drift);
  s.nitroOn=!!inp.nitro&&s.nitro>.02&&s.stun<=0&&!inp.brake;
  if(s.nitroOn)s.nitro=Math.max(0,s.nitro-dt*.3/(1+.2*(s.parts?.nitro||0)));else s.nitro=Math.min(1,s.nitro+dt*.03);
- if(s.drift&&s.speed>24)s.nitro=Math.min(1,s.nitro+dt*.08*s.slide);
+ if(s.drift&&s.speed>24)s.nitro=Math.min(1,s.nitro+dt*(s.parts?.riptide?.16:.08)*s.slide);
  const top=blown?BLOWN_TOP:s.nitroOn?NITRO_TOP:TOP;
  let acc;
  if(inp.brake)acc=-26*s.brakePressure*(1-.24*s.wetness)*(1+.15*(s.parts?.brakes||0));
@@ -445,6 +445,8 @@ export function advance(s,dt,input){
  // consequences for the kart
  const kartHit=Math.max(kart.hitFront,kart.hitRear,kart.bump);
  if(kartHit>0){
+  // the ram bar takes some of the knock
+  if(s.parts?.ram&&kart.speed<s.speed)kart.speed+=(s.speed-kart.speed)*.4;
   s.speed=Math.max(0,kart.speed);s.x=clamp(kart.x,left,right);
   if(kart.shove)s.pushX+=kart.shove;
   if(kartHit>3){s.damage=Math.min(1,s.damage+kartHit*.012);s.hit=true;s.caughtFlash=Math.min(1,.3+kartHit*.05);}
@@ -471,6 +473,7 @@ export function advance(s,dt,input){
     dmg=b.hitRear?Math.max(0,b.hitRear-1.5)*6:b.bump&&kart.rammed>2?kart.rammed*4.5:hit*2;
     if(b.hitFront)dmg=Math.max(0,b.hitFront-4)*2; // it rear-ended you
     if(b.oncoming)dmg=hit*.4;                     // meeting a bruiser head-on only hurts you
+    else if(s.parts?.ram&&!b.hitFront)dmg*=1.6;   // the ram bar, unless it ran into the back of you
    }else{
     // It hit something that wasn't you. Trading paint with a running mate is nothing; ploughing
     // into traffic, a wreck or a roadblock is.
@@ -515,11 +518,11 @@ export function advance(s,dt,input){
   }
   if(o.type==='barrier'&&!o.broken){
    if(Math.abs(o.z)<KART.l+.25&&Math.abs(o.x-s.x)<.9+KART.w){
-    o.broken=true;s.speed*=.84;s.damage=Math.min(1,s.damage+.04);events.push({kind:'barrier',o});
+    o.broken=true;s.speed*=s.parts?.ram?.93:.84;s.damage=Math.min(1,s.damage+.04);events.push({kind:'barrier',o});
    }else for(const c of cops)if(Math.abs(c.z-o.z)<c.l+.25&&Math.abs(c.x-o.x)<.9+c.w){o.broken=true;c.speed*=.85;damageCop(s,c,15,events,'crash');}
   }
   if(o.type==='spikes'&&!o.hit&&Math.abs(o.z)<KART.l&&Math.abs(o.x-s.x)<o.w+KART.w*.5){
-   o.hit=true;s.tires=16;events.push({kind:'spiked',o});
+   o.hit=true;s.tires=s.parts?.runflat?5:16;events.push({kind:'spiked',o});
   }
   if(o.type==='spikes')for(const c of cops)if(!c.tires&&Math.abs(c.z-o.z)<c.l&&Math.abs(c.x-o.x)<o.w+c.w*.5){
    c.tires=30;damageCop(s,c,60,events,'spikes');
@@ -531,7 +534,7 @@ export function advance(s,dt,input){
    o.flash=Math.max(0,o.flash-dt*2.2);
    if(!o.done&&o.z<1){
     o.done=true;
-    if(s.speed>SPEED_LIMIT&&!s.route){
+    if(s.speed>SPEED_LIMIT&&!s.route&&!s.parts?.scrambler){
      const kmh=Math.round(s.speed*3.6),bounty=Math.round((s.speed-SPEED_LIMIT)*18)+40;
      o.flash=1;s.bounty+=bounty;
      events.push({kind:'camera',o,kmh,bounty});
@@ -722,7 +725,7 @@ function chase(s,dt,lvl,events){
   return;
  }
  // Evade: nobody has sight of you
- if(!sighted)s.evade=Math.min(1,s.evade+dt/3.8*(cutting?.4:1));
+ if(!sighted)s.evade=Math.min(1,s.evade+dt/3.8*(cutting?.4:1)*(s.parts?.blackout?1.4:1));
  else s.evade=Math.max(0,s.evade-dt*.8);
  if(s.evade>=1||s.hideNow){
   // they've lost you, and start to look

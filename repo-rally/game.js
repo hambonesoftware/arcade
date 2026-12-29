@@ -1,13 +1,14 @@
 import {roadProfile,centre,passingWidth,underDeck,bypassAt,tunnelAt,LIMIT,streetAt,slipAt,routeLine,STREET_LIMIT} from './route.js';
 import {newRun,nextRun,advance,row,maybeSpawnCooldown,zoneAt,HEAT_NAMES,clamp} from './core.js';
 import {installSound} from './sound.js';
+import {garages,stockAt,offer,spec} from './stock.js';
 import {makeRadio} from './radio.js';
 import {dread,makeHeart,clockText,STRIKES} from './pressure.js';
 import {bridgeOf,gapOf} from './setpieces.js';
 import {CLOSING} from './manhunt.js';
 import {makeRenderer} from './render.js';
 import {arrival} from './arrival.js';
-import {rallyStart,depart,driveLeg,routeHint,destination,parts,installPart,goBack,legTime,garageSignal,signalColors} from './rally.js';
+import {rallyStart,depart,driveLeg,routeHint,destination,installPart,goBack,legTime,garageSignal,signalColors} from './rally.js';
 import {loadBest,record,timeText} from './records.js';
 import {views} from './camera.js';
 const $=id=>document.getElementById(id);
@@ -68,7 +69,7 @@ document.addEventListener('keydown',e=>{
  const k=KEYMAP[e.key.toLowerCase()];
  if(mode==='stop'){
   if(!e.repeat&&state.rally.bayTime<2.25&&['Enter','Space','Escape'].includes(e.code)){e.preventDefault();finishArrival();return;}
-  if(e.target.closest?.('#upgrades,#categories,#inspect'))return;
+  if(e.target.closest?.('#upgrades,#inspect'))return;
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();state.rally.orbit+=e.code==='ArrowLeft'?-.18:.18;return;}
   if(!e.repeat&&['Enter','Space'].includes(e.code)){e.preventDefault();leaveStop();}
   return;
@@ -255,8 +256,7 @@ $('again').onclick=()=>{if(settled())begin(kind);};
 $('restart').onclick=()=>begin(kind);
 $('resume').onclick=resume;
 $('pauseBtn').onclick=pause;
-const tabs=['Essentials','Handling','Power'];
-let category=0,spinStart;
+let spinStart;
 function finishArrival(){
  state.rally.bayTime=2.25;
  $('skipBay').hidden=true;
@@ -273,59 +273,71 @@ inspect.onpointermove=e=>{
  if(inspect.hasPointerCapture(e.pointerId))state.rally.orbit=spinStart.angle+(e.clientX-spinStart.x)*.014;
 };
 inspect.onclick=e=>{if(!e.detail)state.rally.orbit+=Math.PI/3;};
+// Turn the car so you can see where the part goes.
+const FACE={engine:2.55,exhaust:3.0,turbo:2.75,tyres:.55,brakes:.55,suspension:.55,runflat:.55,aero:.35,nitro:2.2,gearbox:1.9,blackout:-.15,ram:-.25,riptide:.5,scrambler:2.4};
 function garage(){
- const {missed,installed}=state.rally.result;
+ const {result,target,preview}=state.rally,{missed,installed}=result;
  const tray=$('upgrades');
- tray.hidden=!!missed;
- inspect.hidden=$('categories').hidden=!!missed;
- $('categories').replaceChildren();
+ tray.hidden=inspect.hidden=$('spec').hidden=!!missed;
+ $('fit').hidden=!!missed||!!installed||!preview;
  $('workshop').classList.toggle('missed',!!missed);
+ $('depart').classList.toggle('second',!$('fit').hidden);
  tray.replaceChildren();
  if(missed)return;
- tabs.forEach((label,i)=>{
-  const tab=document.createElement('button');
-  tab.type='button';tab.textContent=label;tab.setAttribute('aria-pressed',i===category);
-  tab.onclick=()=>{category=i;garage();$('categories').children[i].focus({preventScroll:true});};
-  $('categories').append(tab);
- });
- const prompt=document.createElement('strong');
- const fitted=parts.find(p=>p.id===installed);
- prompt.textContent=fitted?fitted.name+' installed · Level '+state.parts[installed]:
-  parts.every(p=>state.parts[p.id]===3)?'All parts fully upgraded':'Choose one free upgrade';
+ const stock=stockAt(target.id).map(id=>offer(id,state.parts[id]));
+ const prompt=document.createElement('strong'),done=installed&&offer(installed,state.parts[installed]-1);
+ prompt.textContent=done?done.name+' fitted':stock.every(o=>o.sold)?'You own everything we make':'Pick one. It’s on the house';
  tray.append(prompt);
- for(const {id,name,gain,stat} of parts.slice(category*3,category*3+3)){
-  const level=state.parts[id]||0;
-  const b=document.createElement('button'),detail=document.createElement('small');
-  b.type='button';b.dataset.part=id;b.disabled=!!installed||level===3;
-  b.classList.toggle('fitted',id===installed);
-  const title=document.createElement('span'),rail=document.createElement('i');
-  title.textContent=name+'  '+level+'/3';
-  const pct=n=>(n>0?'+':'')+n+'%';
-  const next=installed||level===3?'':' → '+pct(gain*(level+1));
-  detail.textContent=stat+'  '+pct(gain*level)+next;
-  rail.style.setProperty('--level',level);
-  rail.className=next?'preview':'';
-  b.append(title,detail,rail);
-  b.onclick=()=>{
-   if(installPart(state,id)){
-    state.rally.fitTime=calm?1:0;
-    state.rally.orbit=({exhaust:Math.PI,turbo:Math.PI,tyres:.55,brakes:.55,suspension:.55,aero:.4})[id]||0;
-    sound.service('fit');
-    garage();$('depart').focus({preventScroll:true});
-   }
-  };
+ for(const o of stock){
+  const b=document.createElement('button'),level=state.parts[o.id]||0,shown=o.id===installed?offer(o.id,level-1):o;
+  b.type='button';b.dataset.part=o.id;b.disabled=!!installed||o.sold;
+  b.classList.toggle('signature',o.signature);b.classList.toggle('fitted',o.id===installed);
+  b.setAttribute('aria-pressed',String(o.id===preview&&!installed));
+  const add=(tag,cls,text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;b.append(e);return e;};
+  add('i','pic').style.backgroundPosition=(shown.icon%6)*20+'% '+Math.floor(shown.icon/6)*20+'%';
+  add('span','line',o.signature?'Only at '+target.hideout:o.line+(o.sold&&!installed?' · maxed out':' · stage '+shown.next));
+  add('b','',shown.name);
+  add('small','',shown.effect);
+  const pips=add('span','pips');
+  for(let n=1;n<=o.max;n++){const p=document.createElement('i');p.className=n<=level?'on':n===level+1&&o.id===preview?'next':'';pips.append(p);}
+  b.onclick=()=>tryOn(o.id);
   tray.append(b);
  }
+ const was=spec(state.parts),will=preview&&!installed?spec({...state.parts,[preview]:(state.parts[preview]||0)+1}):was;
+ $('spec').replaceChildren(...was.map(([name,v],i)=>{
+  const row=document.createElement('div'),bar=document.createElement('i');
+  row.textContent=name;bar.style.setProperty('--was',v);bar.style.setProperty('--will',will[i][1]);
+  row.append(bar);return row;
+ }));
+ if(preview&&!installed)$('fit').textContent='Fit '+offer(preview,state.parts[preview]).name.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
 }
+// Tap a part to see it on the car, then fit it.
+function tryOn(id){
+ if(state.rally.result.installed||state.rally.preview===id)return;
+ state.rally.preview=id;
+ state.rally.fitTime=calm?1:0;
+ state.rally.orbit=FACE[id]||0;
+ sound.service('try');
+ garage();
+ $('upgrades').querySelector(`[data-part="${id}"]`).focus({preventScroll:true});
+}
+$('fit').onclick=()=>{
+ const id=state.rally.preview;
+ if(!installPart(state,id))return;
+ state.rally.preview=null;
+ state.rally.fitTime=calm?1:0;
+ sound.service('fit');
+ garage();$('depart').focus({preventScroll:true});
+};
 function showStop(){
  const {target,result,save}=state.rally;
  const {missed,paid,fast,bonus}=result;
  mode='stop';
- category=0;
+ state.rally.preview=null;
  state.rally.orbit=0;
  state.rally.bayTime=missed||calm?2.25:0;
  state.rally.fitTime=1;
- $('bayCode').textContent=missed?'ROUTE RECOVERY':'SERVICE  /  0'+target.id;
+ $('bayCode').textContent=missed?'ROUTE RECOVERY':'0'+target.id+'  /  '+garages[target.id].craft.toUpperCase();
  garage();
  $('hud').style.visibility='hidden';
  $('hud').inert=true;

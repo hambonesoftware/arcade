@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import {M,glow,mk,geo,cyl,bakeStatic} from './models.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {streetAt,routeLine} from '../route.js';
+import {makeShowroom} from './showroom.js';
 
 // One reusable interior follows the active street. Both ends have their own
 // shutter so the service bay can close without blocking a through driver.
-export function makeWorkshop(scene,beacon){
+export function makeWorkshop(scene,beacon,renderer,pmrem){
  const bay=new THREE.Group();
  bay.name='Workshop';
  scene.add(bay);
@@ -136,8 +137,9 @@ export function makeWorkshop(scene,beacon){
  const label=new THREE.CanvasTexture(canvas);
  label.colorSpace=THREE.SRGBColorSpace;
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(4.68,1.17),new THREE.MeshBasicMaterial({map:label}));
- sign.position.set(0,2.46,-.14);sign.rotation.y=Math.PI;
- shutters[0].add(sign);
+ sign.position.set(0,2.46,.14);
+ shutters[1].add(sign);
+ const showroom=makeShowroom(bay,renderer,pmrem),strips=lamps.map(m=>bay.children.find(g=>g.children.some(c=>c.material===m)));
  let last='';
  function identify(street){
   if(last===street.zone)return;
@@ -152,25 +154,34 @@ export function makeWorkshop(scene,beacon){
   ctx.fillText(street.hideout.toUpperCase(),512,196,940);
   label.needsUpdate=true;
  }
- return (s,parked,signal)=>{
+ let room=null;
+ function update(s,parked,signal){
+  room=null;
   const near=streetAt(s.distance,480);
-  if(near)load(near.street.zone);
+  if(near){load(near.street.zone);if(s.rally?.target.id===near.street.id)showroom.load(near.street.zone);}
   const here=streetAt(s.distance);
   bay.visible=!!here;
-  if(!here)return 0;
+  if(!here){showroom.show(null);return 0;}
   const {street,t}=here,d=t-street.length/2;
   identify(street);
   for(const [zone,kit] of kits)if(kit)kit.visible=zone===street.zone;
   const sec=s.rally?.bayTime??3;
+  room=showroom.show(parked?street.zone:null,sec);
+  shell.visible=!room;shutters[0].visible=!room;
+  for(const g of strips)g.visible=!room;
+  if(room)for(const kit of kits.values())if(kit)kit.visible=false;
   for(const [i,mat] of lamps.entries())mat.color.setScalar(parked? .04+2.1*THREE.MathUtils.smoothstep(sec,.28+i*.18,.38+i*.18):1.3);
   bay.position.set(routeLine(street.id,s.distance-d),0,d);
   // Retract into the lintel, including clearance for the trailing camera.
   const open=THREE.MathUtils.smoothstep(d,-55,-24);
   for(const [i,door] of shutters.entries()){
-   const amount=parked?(i===0?1-THREE.MathUtils.smoothstep(sec,.16,1.04):0):i===1&&s.rally?.target.id===street.id&&d<0&&signal!=='blocked'?0:open;
+   // You come in by the second one, and it rolls down behind you. The way out stays shut
+   // while you're stopping here, unless they are on your tail and you have to go straight through.
+   const amount=parked?(i===1?1-THREE.MathUtils.smoothstep(sec,.16,1.04):0):i===0&&s.rally?.target.id===street.id&&d<0&&signal!=='blocked'?0:open;
    door.scale.y=1-.999*amount;
    door.position.y=3.58*amount;
   }
   return s.route===street.id?1-THREE.MathUtils.smoothstep(Math.abs(d),8,11):0;
- };
+ }
+ return {update,bay,get room(){return room;}};
 }

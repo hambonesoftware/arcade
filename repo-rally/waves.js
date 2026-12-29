@@ -34,7 +34,7 @@ export function runWave(s,dt,lvl,active,events){
   if(w.t>0&&!cleared)return;
   const bounty=Math.min(400,60*Math.max(1,lvl)+40*w.n)*(cleared?2:1);
   s.bounty+=bounty;s.nitro=Math.min(1,s.nitro+.25);
-  w.phase='lull';w.t=lullFor(lvl)+(cleared?4:0);s.slotT=0;
+  w.phase='lull';w.t=(lullFor(lvl)+(cleared?4:0))*(s.parts?.scrambler?1.5:1);s.slotT=0;   // jammed radios are slow to regroup
   events.push({kind:'waveOver',n:w.n,bounty,cleared});
  }else if(w.t>0)return;
  else if(w.phase==='lull'){

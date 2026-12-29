@@ -151,19 +151,27 @@ try{
   const shop=window.__rr.scene.getObjectByName('Workshop');
   return shop.visible&&['Entry shutter','Exit shutter'].every(name=>shop.getObjectByName(name).scale.y===1);
  }));
- await page.waitForFunction(()=>window.__rr.scene.getObjectByName('Bay plaza')?.visible);
- await page.getByRole('button',{name:'Power',exact:true}).click();
- assert.equal(await page.locator('#upgrades button').count(),3);
- await page.getByRole('button',{name:'Essentials',exact:true}).click();
- await page.locator('[data-part="tyres"]').click();
- await page.waitForFunction(()=>window.__repoRally.state.rally.fitTime===1);
- assert.ok(await page.evaluate(()=>window.__rr.scene.getObjectsByProperty('name','Upgrade tyres').filter(o=>o.visible).length===4));
+ // Inside, the baked showroom stands in for the drive-through bay, and nothing outside is drawn.
+ await page.waitForFunction(()=>window.__rr.scene.getObjectByName('Showroom plaza')?.visible);
+ assert.equal(await page.locator('#upgrades button').count(),4);
+ assert.equal(await page.locator('#upgrades .signature b').textContent(),'Dockside ram bar');
+ assert.ok(await page.locator('#fit').isHidden());
+ // Trying a part on shows it on the car without spending the upgrade.
+ await page.locator('[data-part="exhaust"]').click();
+ await page.waitForFunction(()=>window.__repoRally.state.rally.fitTime===1&&window.__rr.scene.getObjectByName('Upgrades'));
+ assert.deepEqual(await page.evaluate(()=>window.__repoRally.state.parts),{});
+ await page.locator('[data-part="engine"]').click();
+ assert.equal(await page.locator('#fit').textContent(),'Fit cold-air box');
+ // Panel, buttons and cards all fit on the screen.
+ assert.ok(await page.evaluate(()=>{const r=document.querySelector('#workshop').getBoundingClientRect(),w=document.querySelector('#workshop');return r.top>=0&&r.bottom<=innerHeight&&w.scrollHeight<=w.clientHeight+1;}));
+ await page.click('#fit');
+ assert.ok(await page.locator('#fit').isHidden());
  assert.equal(await page.locator('#upgrades button:enabled').count(),0);
  await capture(mobile?'stop-landscape':'stop-desktop');
  await page.click('#depart');
  await page.waitForFunction(()=>window.__repoRally.state.distance>732);
  assert.ok(await page.evaluate(()=>window.__rr.scene.getObjectByName('Exit shutter').scale.y<.01));
- assert.equal(await page.evaluate(()=>window.__repoRally.state.parts.tyres),1);
+ assert.equal(await page.evaluate(()=>window.__repoRally.state.parts.engine),1);
  assert.match(await page.locator('#legName').textContent(),/Tidepool Pier/);
  assert.equal(await page.locator('#leg').getAttribute('data-side'),'right');
  for(const name of ['Far Chase','Hood','Close Chase']){

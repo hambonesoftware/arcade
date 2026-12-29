@@ -18,6 +18,8 @@ export function bindTrack(material) {
   material.customProgramCacheKey=()=>key+'|road';
   material.needsUpdate=true;
 }
+// Indoors, parked: nothing bends.
+export function flatTrack(){track.value.fill(0);}
 export function updateTrack(root,profile) {
   for(let j=0;j<46;j++){
     const {x,y,bank}=centre(profile,j*4-48);
@@ -92,6 +94,7 @@ export const GradeShader = {
     uTime: { value: 0 },
     uHit: { value: 0 },
     uLines: { value: 0 },
+    uClean: { value: 0 },   // in a garage: how far to let go of the street's golden haze
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -100,7 +103,7 @@ export const GradeShader = {
     uniform sampler2D tDiffuse, rearView;
     uniform vec4 mirrorBox;
     uniform bool showMirror, uHood;
-    uniform float uBlur, uHeat, uTime, uHit, uLines;
+    uniform float uBlur, uHeat, uTime, uHit, uLines, uClean;
     varying vec2 vUv;
     void main() {
       vec2 mirror = (vUv - mirrorBox.xy) / mirrorBox.zw;
@@ -144,8 +147,8 @@ export const GradeShader = {
       float l = dot( col, vec3( 0.299, 0.587, 0.114 ) );
       vec3 shadowTint = vec3( 0.90, 0.99, 0.94 );   // greenish lows
       vec3 highTint = vec3( 1.09, 1.0, 0.80 );      // sepia-gold highs
-      col *= mix( shadowTint, highTint, smoothstep( 0.15, 0.85, l ) );
-      col = mix( vec3( l ), col, .80 );               // drained of colour, bar the paint and the lights
+      col *= mix( mix( shadowTint, highTint, smoothstep( 0.15, 0.85, l ) ), vec3( 1.0 ), uClean );
+      col = mix( vec3( l ), col, mix( .80, 1.0, uClean ) );               // drained of colour, bar the paint and the lights
       col = mix( col, col * col * ( 3.0 - 2.0 * col ), .55 );   // deep contrast, no crushed ends
       col = mix( col, col * vec3( 1.12, 0.84, 0.74 ), uHeat * 0.32 );
       col = mix( col, vec3( 1.0, 0.35, 0.25 ), uHit * 0.22 );

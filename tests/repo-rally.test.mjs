@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {garages,stockAt,signatures,offer,spec} from '../repo-rally/stock.js';
 import {depart,driveLeg,rallyStart,routeHint,guideX,installPart,parts,goBack,heatAt,legTime,tailed,PAY,COOL,RALLY_DEBT} from '../repo-rally/rally.js';
 import {loadBest,record,timeText} from '../repo-rally/records.js';
 import {steerCar} from '../repo-rally/handling.js';
@@ -160,7 +161,42 @@ test('one part per arrival, capped at level three, kept through retries',()=>{
  assert.equal(retry.parts.engine,1);
  const full=driveToGate({...rallyStart(),parts:{engine:3}});
  assert.ok(!installPart(full,'engine'));
- assert.ok(installPart(full,'tyres'));
+ assert.ok(!installPart(full,'tyres'),'Cannery Loft does not sell tyres');
+ assert.ok(installPart(full,'exhaust'));
+});
+
+test('every garage has its own stock, and one part nobody else sells',()=>{
+ const all=Object.keys(garages).map(id=>stockAt(+id));
+ assert.equal(all.length,5);
+ assert.equal(new Set(all.map(a=>[...a].sort().join())).size,5);
+ const count=id=>all.filter(a=>a.includes(id)).length;
+ for(const {id} of signatures)assert.equal(count(id),1,id);
+ for(const {id,stages} of parts){
+  assert.ok(count(id)>=1,id+' is on sale somewhere');
+  assert.equal(new Set(stages).size,3);
+ }
+ // the shop card names the stage you would get, and stops at the top one
+ assert.deepEqual([offer('engine').name,offer('engine',2).name,offer('engine',3).sold],['Cold-air box','Supercharged V8',true]);
+ assert.equal(new Set([...parts.flatMap(p=>[0,1,2].map(n=>offer(p.id,n).icon)),...signatures.map(p=>offer(p.id).icon)]).size,32);
+ assert.ok(offer('ram',1).sold);
+ for(const [,v] of spec(Object.fromEntries([...parts.map(p=>[p.id,3]),...signatures.map(p=>[p.id,1])])))assert.ok(Math.abs(v-1)<1e-9);
+});
+
+test('signature parts do what the card says',()=>{
+ const pair=id=>{const a=free(0),b=free(0);b.parts={[id]:1};return [a,b];};
+ // riptide: a drift refills nitro faster
+ {const [a,b]=pair('riptide');for(const s of [a,b]){Object.assign(s,{speed:34,nitro:.2});run(s,60,{steer:1,drift:true});}assert.ok(b.nitro>a.nitro+.02,`${a.nitro} ${b.nitro}`);}
+ // run-flats: spikes
+ {const [a,b]=pair('runflat');for(const s of [a,b]){Object.assign(s,{speed:20,objects:[{type:'spikes',x:s.x,z:1,w:1.35,l:.4,hit:false}]});run(s,30,{});}
+  assert.ok(a.tires>14&&b.tires>0&&b.tires<5);}
+ // scrambler: speed cameras
+ {const [a,b]=pair('scrambler');for(const s of [a,b]){Object.assign(s,{speed:46,nitro:1,objects:[{type:'camera',side:1,x:9,z:6,flash:0,done:false}]});run(s,30,{nitro:true});}
+  assert.ok(a.callT>0&&a.bounty>0);assert.ok(!b.callT&&!b.bounty);}
+ // ram bar: a rammed cruiser takes more, and you lose less speed
+ {const hit=ram=>{const s=quiet(),c=s.objects.find(o=>o.type==='pursuer');s.parts=ram?{ram:1}:{};s.speed=40;
+   Object.assign(c,{x:s.x,u:s.x,z:c.l+3,speed:12,hp:900,maxHp:900,stun:3});run(s,45,{steer:0});return [c.hp,s.speed];};
+  const [hpA,vA]=hit(false),[hpB,vB]=hit(true);
+  assert.ok(hpA<900,'hit');assert.ok(hpB<hpA,`${hpA} ${hpB}`);assert.ok(vB>vA,`${vA} ${vB}`);}
 });
 
 test('all nine garage choices change the advertised driving behaviour',()=>{

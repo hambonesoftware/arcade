@@ -47,10 +47,27 @@ quarters of a level, down to that.
 **Garage.** Follow the sign through the raised shutter and cross the checkered
 line. Both shutters close while you choose a part. The exit opens when you
 depart. In free drive you can pass straight through the workshop.
-At each successful stop you can fit one free part before leaving. Each
-level adds 12% engine acceleration, 8% steering grip, 20% nitro duration or
-15% braking force, depending on the part. Each part has three levels. Upgrades
-stay on the car through missed turns and busts until the run ends.
+At each successful stop you can fit one free part before leaving. Tap a part to
+try it on: it flies onto the car, the car turns to show it, and the spec sheet
+marks what you would gain. **Fit** keeps it. Upgrades stay on the car through
+missed turns and busts until the run ends.
+
+Each hideout is its own trade, with its own room, its own mix of parts and one
+signature part sold nowhere else:
+
+| Garage | Parts | Signature part |
+|---|---|---|
+| Cannery Loft, engine builders | engine, exhaust, gearbox | **Dockside ram bar**: ram 60% harder and lose less speed |
+| Tidepool Pier, nitro and boost | nitro, turbo, tyres | **Riptide kit**: drifts refill nitro twice as fast |
+| Cider Barn, springs and rubber | suspension, tyres, engine | **Run-flat tyres**: spikes slow you for 5 s, not 16 s |
+| Slate Hollow, brakes and stealth | brakes, suspension, gearbox | **Blackout kit**: slip out of sight 40% faster |
+| Hangar Five, aero and airflow | aero, exhaust, nitro | **Radar scrambler**: speed cameras miss you and attack waves regroup 50% slower |
+
+The nine lines have three stages each, and every stage is a different part on the
+car: a cold-air box, then an open V8, then a supercharged one. Per stage: engine +12%
+acceleration, tyres +8% steering grip, nitro +20% boost time, brakes +15% force,
+suspension 15% less body roll, body kit +5% wet grip, turbo +10% boost thrust,
+gearbox +8% launch thrust, exhaust +6% high-rev thrust.
 
 Each timed leg pays 1,000 acorns off your cottage, plus 500 for beating the
 clock. A complete circuit pays another 1,500. The cottage costs 15,000 in the rally and 9,000 in
@@ -164,9 +181,13 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `route.js` | Centre line, banking, cover, passing lanes, bypasses and side streets for the 13,440 m loop. |
 | `gfx/streets.js` | The five side streets: pavement, crash barrels, exit signs and scenery. |
 | `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
+| `gfx/workshop.js` | The garage you drive through, and its shutters. |
+| `gfx/showroom.js` | The baked room you shop in, its lamps, and how it lights and reflects the car. |
+| `gfx/parts.js` | Fits every upgrade to the car as a real part, and flies it in while you try it. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
 | `handling.js` | Steering, slip, traction, pedal response and body motion. |
 | `rally.js` | Hideout destinations, timed legs, checkpoints and rewards. |
+| `stock.js` | What each garage sells: the nine part lines, their stages and names, the five signature parts. |
 | `records.js` | Best times, kept in the browser. |
 | `core.js` | Game state and rules, including what starts a chase. No DOM. |
 | `pressure.js` | The payment clock, strikes, how fast you get Busted, and how frightening it should feel. |
@@ -188,6 +209,8 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 | `gfx/shaders.js` | Curved-world vertex patch, fresnel rim light, final color-grade pass. |
 | `gfx/models.js` | Loads the Blender-built vehicles, characters and scenery (crumple morphs, anchors, per-instance paint); procedural fallbacks and props; static-mesh batching. |
 | `tools/build_fleet.py`, `tools/autobody.py` | Blender scripts that model the road cars and export `assets/cars/*.glb`. |
+| `tools/build_parts.py` | Blender source for every upgrade (`assets/cars/parts.glb`) and the shop pictures (`assets/shop.webp`). |
+| `tools/build_showrooms.py`, `tools/showroom_kit.py` | Blender source for the five showrooms, and the tools that bake their light into `assets/showrooms/*.glb`. |
 | `tools/build_cars.py` | Shared Blender helpers, the copter, barrier and spike strip. |
 | `assets/cars/` | The exported vehicles (about 34-55k triangles each; props 1-8k). |
 | `tools/build_chars.py` | Blender script that sculpts the fox driver and raccoon crew heads from metaballs, paints their colours and how long the coat is (`comb()`, kept in the U coordinate), and exports `assets/chars/*.glb`. |
@@ -282,6 +305,17 @@ dimensions change, update the half extents in `vehicles.js`.
 
 ## Scenery
 
+The garages are modelled around the parked camera (`EYES` in `tools/showroom_kit.py` and the parked
+view in `render.js` must match), so what it can't see is left out and nearby surfaces get the
+sharpest texture. Rebuild one room in about four minutes, or preview it in under one:
+
+```
+blender -b --factory-startup -P tools/build_showrooms.py -- plaza
+blender -b --factory-startup -P tools/build_showrooms.py -- plaza --preview <dir> --samples 3
+blender -b --factory-startup -P tools/build_parts.py                      # assets/cars/parts.glb
+blender -b --factory-startup -P tools/build_parts.py -- --icons <dir>     # then assets/shop.webp
+```
+
 Rebuild Docklands with `blender -b --factory-startup -P tools/build_district.py`, and the drawbridge
 and gate with the same command and `tools/build_setpieces.py` (add `-- --preview <dir>` for renders).
 The two road chunks that meet at the bridge stop halfway, so there is a real river under it.
@@ -363,7 +397,7 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
 ## Deliberately not built yet
 - A true open island to roam freely: this is one loop with five bypasses and five side streets
 - The 15-rival Blacklist and boss races
-- Kart customization, garages, house upgrades
+- Paint shop, a choice of cars, house upgrades
 - Pre-rendered villain-intro cutscenes
 
 ## Naming note

@@ -249,16 +249,30 @@ body.guided.watching #mirror{width:min(32vw,390px)}
 #inspect span{position:absolute;bottom:7%;left:27%;transform:translateX(-50%);background:#0d171ec7;border:1px solid #ffffff42;border-radius:18px;padding:7px 13px;font:700 12px system-ui}
 #workshop{position:relative;background:linear-gradient(138deg,#172c37f7,#091018fc);border:1px solid #98b2b65c;border-radius:16px}
 #bayCode{color:#ffce73;font:900 11px system-ui;letter-spacing:.19em;margin-bottom:5px}
-#categories:not([hidden]){display:flex;gap:3px;padding:3px;background:#060d15;border-radius:9px}
-#categories button{flex:1;font:750 13px system-ui;color:#acc2cd;border:0;background:none;padding:8px 2px;border-radius:7px;cursor:pointer}
-#categories button[aria-pressed=true]{background:#344753;color:white}
-#upgrades:not([hidden]){grid-template-columns:1fr;margin:12px 0}
-#upgrades button{display:grid;grid-template-columns:auto 1fr;gap:7px;padding:10px 12px;background:#172934;border-color:#526674;align-items:center}
-#upgrades button small{justify-self:end;margin:0;color:#b4e3de;font-size:12px}
-#upgrades button i{grid-column:1/-1;height:5px;background:linear-gradient(90deg,#75f5d3 calc(var(--level)*100%/3),var(--pending,#374c59) 0 calc((var(--level) + 1)*100%/3),#374c59 0);mask:repeating-linear-gradient(90deg,black 0 calc(33.333% - 3px),transparent 0 33.333%)}
-#upgrades button i.preview{--pending:#ffcd73}
-#upgrades button.fitted{opacity:1;background:#17473e;border-color:#84f9cd}
-#upgrades button:enabled:hover{background:#23444c;border-color:#84f9cd}
+#upgrades:not([hidden]){grid-template-columns:1fr;margin:12px 0;gap:7px}
+#upgrades button{position:relative;display:grid;grid-template-columns:104px 1fr;grid-template-rows:auto auto auto;column-gap:12px;align-content:center;padding:7px 12px 7px 7px;background:linear-gradient(100deg,#1c303c,#13222c);border:1px solid #44596680;border-radius:12px;min-height:74px}
+#upgrades .pic{grid-row:1/4;aspect-ratio:8/5;align-self:center;border-radius:8px;background:#0a141b url(assets/shop.webp) 0 0/600% 600%;box-shadow:inset 0 0 0 1px #ffffff14}
+#upgrades .line{font:700 11px system-ui;letter-spacing:.03em;color:#8fb0bb}
+#upgrades b{font:800 15px/1.2 system-ui}
+#upgrades button small{margin:2px 0 0;color:#b4e3de;font-size:12px}
+#upgrades .pips{position:absolute;top:10px;right:12px;display:flex;gap:3px}
+#upgrades .pips i{width:14px;height:5px;border-radius:2px;background:#3b505c}
+#upgrades .pips i.on{background:#75f5d3}
+#upgrades .pips i.next{background:#ffcd73}
+#upgrades button.signature{border-color:#d9a24a;background:linear-gradient(100deg,#3d2f1a,#1b1c1d)}
+#upgrades button.signature .line{color:#ffcf7d}
+#upgrades button:disabled{opacity:.5}
+#upgrades button[aria-pressed=true]{border-color:#ffcd73;box-shadow:0 0 0 1px #ffcd73;background:linear-gradient(100deg,#2c4350,#1a2d38)}
+#upgrades button.fitted{opacity:1;border-color:#84f9cd;background:linear-gradient(100deg,#17473e,#10302b)}
+#upgrades button:enabled:hover{border-color:#ffcd73;background:linear-gradient(100deg,#2c4350,#1a2d38)}
+#upgrades button.signature:enabled:hover{background:linear-gradient(100deg,#533f20,#242220)}
+#fit{width:100%;font:900 17px system-ui;padding:13px 6px;margin-bottom:4px;border:none;border-radius:40px;background:#ffcd73;color:#33230a;cursor:pointer}
+#fit:hover{background:#ffdc99}
+#depart.second{background:none;color:#fff1cf;border:1px solid #fff1cf66;box-shadow:none}
+#spec:not([hidden]){position:absolute;left:max(3vw,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));display:grid;gap:7px;width:230px;padding:13px 15px;border-radius:12px;background:#0a141bb8;font:700 12px system-ui;color:#dfeaec;pointer-events:none}
+#spec div{display:grid;grid-template-columns:58px 1fr;align-items:center}
+#spec i{height:7px;border-radius:2px;background:linear-gradient(90deg,#75f5d3 calc(var(--was)*100%),#ffcd73 0 calc(var(--will)*100%),#33454f 0)}
+@media(max-width:900px),(max-height:520px){#spec:not([hidden]){display:none}}
 @media(orientation:portrait){
  #inspect span{left:50%;bottom:auto;top:max(12px,env(safe-area-inset-top))}
  #workshop:not(.missed){max-height:60vh}
@@ -268,13 +282,27 @@ body.guided.watching #mirror{width:min(32vw,390px)}
  #bayCode{margin:0;font-size:10px}
  #stopTitle{font-size:22px}
  #nextTurn,#stopResult{font-size:12px;margin:4px 0 7px}
- #categories button{padding:5px;font-size:12px}
- #upgrades:not([hidden]){margin:6px 0;gap:4px}
- #upgrades button{padding:6px;gap:4px;font-size:13px}
- #upgrades button small{font-size:11px}
+ #upgrades:not([hidden]){margin:6px 0;gap:5px}
+ #upgrades button{grid-template-columns:72px 1fr;column-gap:8px;padding:5px 7px 5px 5px;min-height:54px}
+ #upgrades b{font-size:13px}
+ #upgrades button small,#upgrades .line{font-size:11px;margin:0}
+ #upgrades .pips{top:7px;right:8px}
+ #upgrades .pips i{width:9px;height:4px}
+ #fit{padding:9px 4px;font-size:15px}
  #depart{padding:8px 4px;font-size:14px}
 }
 @media(orientation:landscape) and (max-width:810px){#workshop{width:49vw}}
+/* on a phone, the four cards go two by two so you can still see the car */
+@media(max-width:520px),(max-height:520px){
+ #upgrades:not([hidden]){grid-template-columns:1fr 1fr}
+ #upgrades button{grid-template-columns:52px 1fr;padding-right:5px}
+ #upgrades b{font-size:12.5px;line-height:1.12}
+ #upgrades button small,#upgrades .line{font-size:10.5px;line-height:1.2}#upgrades button:not(.signature) .line{font-size:10px;letter-spacing:-.25px;white-space:nowrap}
+ #upgrades .pips{top:auto;bottom:7px;right:auto;left:14px}
+ #upgrades .pic{align-self:start}
+ #upgrades strong{margin:0}
+}
+@media(orientation:landscape) and (max-height:520px){#workshop:not(.missed){width:min(450px,54vw)}}
 /* --- menu, pause and results: the garage's panel, standing beside the car or under it --- */
 .sheet{position:absolute;z-index:4;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:12px max(3vw,env(safe-area-inset-right));background:linear-gradient(90deg,#07151900 25%,#041112b8)}
 .sheet[hidden]{display:none}
@@ -475,9 +503,10 @@ body.guided.watching #mirror{width:min(32vw,390px)}
 <section id="stop" role="dialog" aria-labelledby="stopTitle" hidden>
  <button id="inspect" hidden type="button" aria-label="Rotate car by dragging or using arrow keys"><span>↔  Drag to rotate</span></button>
  <div id="workshop"><div id="bayCode"></div><h2 id="stopTitle"></h2><p id="stopResult"></p>
- <div id="categories" role="group" aria-label="Part category"></div>
  <div id="upgrades" aria-live="polite"></div>
+ <button id="fit" type="button" hidden></button>
  <p id="nextTurn"></p><button id="depart" type="button"></button></div>
+ <div id="spec" role="img" aria-label="Car performance" hidden></div>
 </section>
 <section id="menu" class="sheet" role="dialog" aria-labelledby="menuTitle" hidden>
  <div class="panel"><h1 id="menuTitle">Repo Rally</h1>

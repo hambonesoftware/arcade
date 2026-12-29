@@ -2,25 +2,17 @@ import {LAP,STREETS,GORE,SLIP,routeLine} from './route.js';
 import {payIn} from './pressure.js';
 import {newRun,advance} from './core.js';
 import {watched} from './manhunt.js';
+import {parts,stockAt,topLevel} from './stock.js';
 
 // The opening drive finds the first garage. Five timed legs bring you back to it.
 const stops=STREETS.map(street=>({...street,gate:street.start+street.length/2}));
-export const parts=[
- {id:'engine',name:'Engine',gain:12,stat:'acceleration'},
- {id:'tyres',name:'Tyres',gain:8,stat:'steering grip'},
- {id:'nitro',name:'Nitro tank',gain:20,stat:'boost time'},
- {id:'brakes',name:'Brakes',gain:15,stat:'brake force'},
- {id:'suspension',name:'Suspension',gain:-15,stat:'body roll'},
- {id:'aero',name:'Body kit',gain:5,stat:'wet grip'},
- {id:'turbo',name:'Turbo',gain:10,stat:'boost thrust'},
- {id:'gearbox',name:'Gearbox',gain:8,stat:'launch thrust'},
- {id:'exhaust',name:'Exhaust',gain:6,stat:'high RPM thrust'}
-];
+export {parts};
+// One free upgrade per stop, from what this garage sells.
 export function installPart(s,id){
  const result=s.rally?.result;
- if(!result||result.missed||result.installed||!parts.some(p=>p.id===id))return false;
+ if(!result||result.missed||result.installed||!stockAt(s.rally.target.id).includes(id))return false;
  const level=s.parts[id]||0;
- if(level>=3)return false;
+ if(level>=topLevel(id))return false;
  result.installed=id;
  result.save.parts=s.parts={...s.parts,[id]:level+1};
  return true;
