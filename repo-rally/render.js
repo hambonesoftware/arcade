@@ -12,6 +12,7 @@ import * as T from './gfx/textures.js';
 import * as Mo from './gfx/models.js';
 import { furLayers, furWind } from './gfx/fur.js';
 import { makeWorld, SCENERY_LAYER } from './gfx/world.js';
+import {fitHardware} from './gfx/hardware.js';
 import { makeWorkshop } from './gfx/workshop.js';
 import { makeFx } from './gfx/fx.js';
 import { makeWeather, cloudDome, reflection, useReflection } from './gfx/weather.js';
@@ -19,7 +20,7 @@ import { makeBridge, updateBridge, makeGateModel, updateGate, makeBeams } from '
 import { bridgeOf, deckAt } from './setpieces.js';
 import { BRIDGE, underDeck, roadProfile, tunnelDepth, tunnelAt, viaductShade, routeLine, routeSlope } from './route.js';
 import { drivingCamera } from './camera.js';
-import { guideX } from './rally.js';
+import { guideX,garageSignal,signalColors } from './rally.js';
 import { zoneAt } from './core.js';
 import { frameArrival } from './arrival.js';
 
@@ -40,10 +41,11 @@ function makeDirections(scene){
   marks.frustumCulled=false;
   marks.visible=false;
   scene.add(marks);
-  return (s,enabled)=>{
+  return (s,enabled,signal)=>{
     const target=s.rally?.target;
-    marks.visible=!!(enabled&&target&&s.distance>target.turn-180);
+    marks.visible=!!(enabled&&target&&signal!=='blocked'&&s.distance>target.turn-180);
     if(!marks.visible)return;
+    paint.color.set(signalColors[signal]);
     let i=0;
     const point=(d,x)=>pos.setXYZ(i++,guideX(target,d)+x,.047,s.distance-d);
     // Anchor tips to the track, never to the moving car.
@@ -107,7 +109,8 @@ export function makeRenderer(canvas) {
 
   const scene = new THREE.Scene();
   const directions=makeDirections(scene);
-  const workshop=makeWorkshop(scene);
+  const beacon=Mo.glow(signalColors.safe,2).clone();
+  const workshop=makeWorkshop(scene,beacon);
   const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 1500);
   camera.layers.enable(SCENERY_LAYER);
   scene.fog = new THREE.Fog(FOG.plaza, 46, 300);
@@ -180,7 +183,7 @@ export function makeRenderer(canvas) {
   // 'auto' machine is one is only known after the benchmark; until then it draws them too.
   const canReflect = canFloat && quality !== 'low' && quality !== 'phone';
   useReflection(canReflect);
-  const world = makeWorld(scene), weather = makeWeather(scene);
+  const world = makeWorld(scene,beacon), weather = makeWeather(scene);
   const fx = makeFx(scene), beams = makeBeams(scene);
   // The river runs beneath the drawbridge and out to sea, in the same water.
   const river = new THREE.Mesh(new THREE.PlaneGeometry(76, BRIDGE.leaf * 2 + .4, 12, 4).rotateX(-Math.PI / 2), world.ocean.material);
@@ -194,6 +197,7 @@ export function makeRenderer(canvas) {
   // The driver is half the size it was modelled at, sat in the left-hand seat of a full-size car.
   if (kart.userData.seat) { fox.position.copy(kart.userData.seat); fox.scale.setScalar(0.5); }
   const rig = new THREE.Group(), under = Mo.blobShadow(1.9, 4.1); rig.add(kart, fox); player.add(rig, under);
+  const hardware=fitHardware(kart);
   const playerPaint = kart.userData.body;
   // Deep metallic candy: most of what you see in it is the sky going by.
   if (playerPaint) { playerPaint.color.setRGB(0.62, 0.008, 0.012); playerPaint.metalness = 0.38; playerPaint.roughness = 0.3; playerPaint.clearcoatRoughness = 0.03; playerPaint.envMapIntensity = 1.1; }
@@ -431,7 +435,13 @@ export function makeRenderer(canvas) {
     const parked=(mode==='stop'||mode==='won')&&state.rally?.result&&!state.rally.result.missed;
     // the menu and the results leave room for their panel: beside it, or above it in portrait
     const showcase=mode==='menu'||mode==='won';
-    const inside=workshop(state,parked);
+    const signal=garageSignal(state);
+    beacon.color.set(signalColors[signal]);
+    beacon.emissive.copy(beacon.color);
+    const inside=workshop(state,parked,signal);
+    const sec=parked?(state.rally.bayTime??3):3;
+    const rollIn=Math.max(0,1-sec/1.1);
+    const sweep=THREE.MathUtils.smoothstep(sec,.3,2.25);
     const covered = underDeck(state.distance,state.x) ? 1 : Math.max(shade,tunnelDepth(state.distance),inside);
     const heatT = clamp01(state.heat / 5);
     const speedT = clamp01((state.speed - 14) / 28);
@@ -448,7 +458,7 @@ export function makeRenderer(canvas) {
     sun.intensity = (3.1 - heatT * 0.7)*(1-.8*covered);
     // a little more fill between the walls of a side street
     street += ((state.route ? Math.min(1, Math.abs(state.x) / 20) : 0) - street) * (1 - Math.exp(-4 * dt));
-    hemi.intensity=1.62+.45*covered+1.15*street+inside*1.2;
+    hemi.intensity=1.62+.45*covered+1.15*street+inside*(.25+1.3*THREE.MathUtils.smoothstep(sec,.28,1.1));
     fogCol.lerp(tmpC.set(FOG[zone.id]).lerp(new THREE.Color('#e9946c'), heatT * 0.6), Math.min(1, dt * 1.2));
     scene.fog.color.copy(fogCol);
     scene.fog.far = 264 - 86*weather.rain - (zone.id==='cliff'?35:0);
@@ -562,21 +572,23 @@ export function makeRenderer(canvas) {
 
     // player
     const bay=parked?routeLine(state.route,state.distance):state.x;
-    player.position.set(bay, 0, 0);
+    const tune=hardware(state,parked);
+    const travelIn=4.8*rollIn*rollIn;
+    player.position.set(bay,parked?.034:0,travelIn);
     // On a rising leaf the nose lifts with it; in the air it follows the flight.
     const deck = bridge ? deckAt(bridge, -bridge.z) : 0, onLeaf = bridge?.lift && deck !== null && Math.abs(bridge.z) < BRIDGE.leaf ? Math.sign(bridge.z) * bridge.lift : 0;
     const tilt = state.air ? Math.atan2(state.vy, Math.max(12, state.speed)) * .8 : onLeaf;
     climb = THREE.MathUtils.damp(climb, tilt, state.air ? 5 : 16, dt);
-    rig.position.y = state.y; under.position.y = (deck || 0); under.rotation.x = onLeaf; under.visible = deck !== null;
+    rig.position.y = state.y+tune.lift-tune.lower; under.position.y = (deck || 0); under.rotation.x = onLeaf; under.visible = deck !== null;
     // the camera rides up behind, then hangs a moment as you drop
     lift = reduce ? state.y : THREE.MathUtils.damp(lift, state.y, state.y > lift ? 9 : 5, dt);
     if (landed(state)) jolt = 1;
     const slide = state.slide || 0;
     // In a drift the nose points further into the bend than the kart is travelling.
     // A PIT swings the tail round; it settles as the kart is caught.
-    rig.rotation.y = heading - state.heading + state.fish * 1.05;
+    rig.rotation.y = parked?(state.rally.orbit||0):heading - state.heading + state.fish * 1.05;
     rig.rotation.z = state.roll;
-    rig.rotation.x = state.pitch + climb;
+    rig.rotation.x = parked?-.024*Math.sin(rollIn*Math.PI):state.pitch + climb;
     // Suspension follows the road, so stopping freezes the chassis over a bump.
     const travel=state.distance*Math.PI*2;
     kart.position.y = reduce || state.air ? 0 : (.009+.018*speedT)*clamp01(state.speed/12)*
@@ -585,14 +597,15 @@ export function makeRenderer(canvas) {
     for (const w of KU.wheels) {
       w.scale.y = state.tires > 0 ? 0.86 : 1;
       const radius = w.userData.radius * w.scale.y;
-      w.userData.spin.rotation.x -= state.speed * dt / radius;
-      w.position.y = radius - kart.position.y - w.position.x * Math.tan(rig.rotation.z) + w.position.z * Math.tan(state.pitch);
+      if(parked)w.userData.spin.rotation.x=travelIn/radius;
+      else w.userData.spin.rotation.x -= state.speed * dt / radius;
+      w.position.y = radius + tune.lower - kart.position.y - w.position.x * Math.tan(rig.rotation.z) + w.position.z * Math.tan(state.pitch);
     }
     // front wheels counter-steer against the slide
-    for (const w of KU.front) w.rotation.y = -state.wheel;
+    for (const w of KU.front) w.rotation.y = parked?0:-state.wheel;
     playerPaint.emissive.setRGB(state.hit ? 0.5 * state.caughtFlash : 0, 0, 0);
     if (KU.crumple) Mo.setCrumple(KU.crumple, state.damage || 0);
-    if (KU.tails) for (const m of KU.tails) m.emissiveIntensity = state.braking ? 11 : 3;
+    if (KU.tails) for (const m of KU.tails) m.emissiveIntensity = (parked?rollIn>0:state.braking) ? 11 : 3;
     if (KU.flames) for (const f of KU.flames) {
       f.visible = state.boost > 0.04;
       const k = state.boost * (0.75 + Math.random() * 0.5);
@@ -624,10 +637,15 @@ export function makeRenderer(canvas) {
       frameArrival(camera,F.head,arrivalTime,W<H,reduce);
     } else if(parked){
       const portrait=W<H;
-      camera.position.set(bay+3.05,1.56+profile[0]*Math.sign(bay)*.416,portrait?-5.6:-4.35);
-      camera.lookAt(bay,1.19+profile[0]*Math.sign(bay)*.416,0);
-      camera.fov=portrait?76:48;
-      beside();
+      const bank=profile.bank*Math.sign(bay)*8;
+      const close=1-sweep;
+      const focus=state.rally.result.installed;
+      const zoom=focus?Math.sin(Math.PI*(state.rally.fitTime??1)):0;
+      camera.position.set(bay+2.58*sweep-.72*close,bank+1.52+.52*close+(focus==='nitro'||focus==='gearbox'?zoom:0),
+        (portrait?-5.05:-3.86)-1.88*close);
+      camera.lookAt(bay,bank+.81+.26*close,travelIn);
+      camera.fov=(portrait?63:44)-zoom*6;
+      if(sweep)camera.setViewOffset(W,H,portrait?0:Math.min(W*.225,224)*sweep,portrait?Math.min(H*.245,207)*sweep:0,W,H);
     } else if (mode === 'stop') {
       camera.position.set(state.x,2.45,8);
       camera.lookAt(state.x,1.52,0);
@@ -674,7 +692,7 @@ export function makeRenderer(canvas) {
     const contacts=KU.wheels.filter(w=>w.position.z>0&&!state.air&&!(state.y>.05)).map(({position:{x,z}})=>
       [state.x+x*cs+z*sn,z*cs-x*sn]);
     fx.update(dt, state, zone.id, contacts, t);
-    fx.petals.visible = !showcase;          // this close, a drifting leaf fills the lens
+    fx.petals.visible = !showcase&&!parked;          // this close, a drifting leaf fills the lens
     // tyre smoke off the rear wheels in a slide
     const skid = Math.max(slide, Math.abs(state.fish));
     if (skid > 0.35 && state.speed > 10 && Math.random() < dt * 40 * skid)
@@ -682,9 +700,9 @@ export function makeRenderer(canvas) {
 
     weather.update(arriving?0:dt, state, camera, covered);
     clouds.uniforms.uTime.value = t; clouds.uniforms.uStorm.value = weather.rain * 0.9;
-    directions(state,mode==='play'&&!looking);
+    directions(state,mode==='play'&&!looking,signal);
     updateTrack(scene,profile);
-    grade.uniforms.uHood.value = view==='Hood'&&!looking;
+    grade.uniforms.uHood.value = view==='Hood'&&!looking&&!parked;
     grade.uniforms.uBlur.value = reduce ? 0 : speedT * .094 + state.boost * .045 + kick * .03;
     grade.uniforms.uLines.value = reduce ? 0 : clamp01((state.speed - 28) / 18) * .55 + state.boost * .55;
     grade.uniforms.uHeat.value = heatT;

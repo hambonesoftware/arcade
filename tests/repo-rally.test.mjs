@@ -63,10 +63,10 @@ test('short steering taps respond early and unwind in less than one metre',()=>{
  assert.ok(s.x-release<1&&Math.abs(s.vx)<.01);
 });
 
-function driveToGate(save,miss=false){
- const s=depart(save),st=s.rally.target;
+function driveToGate(save,miss=false,previous=null){
+ const s=depart(save,previous),st=s.rally.target;
  s.spawns=false;
- for(let i=0;i<3600&&!s.rally.result&&!s.won;i++){
+ for(let i=0;i<60*(st.par+30)&&!s.rally.result&&!s.won;i++){
   const t=s.distance-st.turn;
   const goal=miss||t<-70?0:t<-22?st.side*4.2:t<GORE?st.side*(t<8?LIMIT+1.6:LIMIT+3):0;
   const steer=Math.max(-1,Math.min(1,(goal-s.u)*1.1-s.vx*.12-s.corner*.1));
@@ -80,7 +80,11 @@ test('each turn gives early lane guidance, holds through braking and leads to th
  let save=rallyStart();
  for(let leg=0;leg<=5;leg++){
   const s=depart(save),target=s.rally.target;
-  assert.ok(target.gate-save.from>=(leg?800:700));
+  assert.equal(target.gate-save.from,leg?2688:732);
+  if(leg){
+   assert.equal(target.par,87);
+   assert.equal(routeHint(s).distance,'2.6 km');
+  }
   assert.equal(routeHint(s).phase,'preview');
   s.route=0;s.x=0;s.speed=NITRO_TOP;s.distance=target.turn-5.5*s.speed;
   assert.equal(routeHint(s).action,target.side<0?'Move left':'Move right');
@@ -118,6 +122,21 @@ test('reach every hideout on its own street, stop once and loop home',()=>{
  assert.equal(save.from,LAP+732);
 });
 
+test('the extended circuit fits the payment deadlines on a clean run without nitro',()=>{
+ let s=driveToGate(rallyStart());
+ for(let leg=1;leg<=5;leg++){
+  s=driveToGate(s.rally.result.save,false,s);
+  const {time,fast,lap}=s.rally.result;
+  assert.equal(s.payments,Math.ceil(leg/2));
+  assert.equal(lap,leg===5);
+  assert.ok(time>=75&&time<=90);
+  assert.ok(fast);
+  assert.equal(s.missed,0);
+ }
+ assert.equal(s.rally.result.save.from,732+13440);
+ assert.ok(s.rally.result.lapTime>=375&&s.rally.result.lapTime<=450);
+});
+
 test('hideout prizes count toward payments and departures retain the payment clock',()=>{
  const s=driveToGate(driveToGate(rallyStart()).rally.result.save);
  assert.equal(s.banked,s.rally.result.paid);
@@ -144,15 +163,19 @@ test('one part per arrival, capped at level three, kept through retries',()=>{
  assert.ok(installPart(full,'tyres'));
 });
 
-test('garage choices improve acceleration, steering, boost economy and braking',()=>{
+test('all nine garage choices change the advertised driving behaviour',()=>{
+ assert.equal(parts.length,9);
  for(const {id} of parts){
   const stock=free(0),tuned=free(0);
   tuned.parts={[id]:1};
-  if(id==='engine')stock.speed=tuned.speed=7;
-  const input={steer:id==='tyres'?.6:0,brake:id==='brakes',nitro:id==='nitro'};
+  if(['engine','gearbox'].includes(id))stock.speed=tuned.speed=7;
+  if(id==='exhaust')stock.speed=tuned.speed=22;
+  const input={steer:['tyres','aero','suspension'].includes(id)?.6:0,wetness:id==='aero'?1:0,
+   brake:id==='brakes',nitro:['nitro','turbo'].includes(id)};
   for(const s of [stock,tuned])run(s,22,input);
-  if(id==='engine')assert.ok(tuned.speed>stock.speed);
-  if(id==='tyres')assert.ok(tuned.x>stock.x);
+  if(['engine','gearbox','exhaust','turbo'].includes(id))assert.ok(tuned.speed>stock.speed,id);
+  if(id==='tyres'||id==='aero')assert.ok(tuned.x>stock.x,id);
+  if(id==='suspension')assert.ok(Math.abs(tuned.roll)<Math.abs(stock.roll));
   if(id==='nitro')assert.ok(tuned.nitro>stock.nitro);
   if(id==='brakes')assert.ok(tuned.speed<stock.speed);
  }
@@ -181,6 +204,7 @@ const oneSecond=s=>{const events=[];for(let i=0;i<60&&!s.rally.result;i++)events
 test('with the crew on you a hideout will not stop you: the chase runs on into the next leg',()=>{
  const s=atTheDoor('pursuit'),before=s.bounty;
  assert.ok(tailed(s));
+ assert.equal(routeHint(s).action,'Drive through');
  const passed=oneSecond(s).find(e=>e.kind==='passed');
  assert.equal(passed.name,'Tidepool Pier');assert.equal(passed.next,'Cider Barn');
  assert.equal(s.rally.result,null);
@@ -210,12 +234,14 @@ test('slip in while they search and it banks the bounty, unless they can see you
  const s=atTheDoor('cooldown');
  cop(s,{z:-60,wait:0});s.bounty=700;
  assert.ok(!tailed(s));
+ assert.equal(routeHint(s).signal,'search');
  const debt=s.debt;oneSecond(s);
  assert.equal(s.rally.result.bonus,700);assert.equal(s.escapes,1);
  assert.equal(debt-s.debt,s.rally.result.paid);assert.ok(s.rally.result.paid>=700+PAY.leg);
  const seen=atTheDoor('cooldown');
  cop(seen,{z:-12,x:seen.x,wait:0});
  assert.ok(tailed(seen));
+ assert.equal(routeHint(seen).signal,'blocked');
  assert.ok(oneSecond(seen).some(e=>e.kind==='passed'));assert.equal(seen.banked,0);
 });
 test('every hideout makes the crew hungrier, and a clean stop only cools it down to that',()=>{
@@ -237,13 +263,14 @@ test('the run clock keeps going through stops, busts and retries',()=>{
  assert.equal(nextRun(free).played,90);assert.equal(nextRun(free).peakHeat,4);
 });
 test('best times are kept only when beaten, and survive odd storage',()=>{
- const kept={},store={getItem:k=>kept[k]??null,setItem:(k,v)=>{kept[k]=v;}},best=loadBest(store);
+ const kept={'repo-rally-best-v1':'{"rally":{"loop":150}}'},store={getItem:k=>kept[k]??null,setItem:(k,v)=>{kept[k]=v;}},best=loadBest(store);
  assert.deepEqual(best,{});
  assert.deepEqual(record(store,best,'rally','run',372.44),{isBest:true,before:null});
  assert.deepEqual(record(store,best,'rally','run',400),{isBest:false,before:372.44});
- assert.deepEqual(record(store,best,'rally','loop',150),{isBest:true,before:null});
+ assert.deepEqual(record(store,best,'rally','loop',405),{isBest:true,before:null});
  assert.deepEqual(record(store,best,'free','run',0),{isBest:false,before:null});
- assert.deepEqual(loadBest(store),{rally:{run:372.44,loop:150}});
+ assert.deepEqual(loadBest(store),{rally:{run:372.44,loop:405}});
+ assert.equal(kept['repo-rally-best-v1'],'{"rally":{"loop":150}}');
  const broken={getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');}};
  assert.deepEqual(loadBest(broken),{});assert.ok(record(broken,{},'free','run',60).isBest);
  assert.deepEqual(loadBest({getItem:()=>'{"rally":{"run":"fast"},"free":7}'}),{});
@@ -378,7 +405,9 @@ test('clipping a pursuit breaker brings it down on the crew behind, not on you',
  const s=quiet();s.speed=TOP;s.x=LIMIT-.3;
  const near=cop(s,{z:-14,x:2,speed:TOP}),ahead=spawnPursuer(s,'nephew',9,{x:-3,speed:TOP});
  const tower=spawnBreaker(s,1,1,'tower');
- const ev=[];for(let i=0;i<70;i++){near.stun=1;near.speed=TOP;ev.push(...advance(s,1/60,{steer:.3}));}
+ // Straighten once the tower falls so a second impact with the wall
+ // doesn't contaminate the speed measurement on the new straight.
+ const ev=[];for(let i=0;i<70;i++){near.stun=1;near.speed=TOP;ev.push(...advance(s,1/60,{steer:tower.broken?0:.3}));}
  const brk=ev.find(e=>e.kind==='break');
  assert.ok(brk&&brk.chased&&tower.broken);
  assert.ok(near.wrecked&&tower.caught===1,'the van behind was under it');
@@ -395,7 +424,7 @@ test('the road is clear: nothing to dodge but traffic and the crew',()=>{
   assert.ok(o.type!=='cooldown'||o.route>0,'only the side streets keep a fixed hideout');
  }
  const breakers=s.objects.filter(o=>o.type==='breaker').length;
- assert.ok(breakers>=10&&breakers<=28,'a few big ones, '+breakers+' in three laps');
+ assert.ok(breakers>=3*LAP/1400&&breakers<=3*LAP/550,'a few big ones, '+breakers+' in three laps');
 });
 
 test('a roadblock always leaves one clean lane, and never the one you are in',()=>{
@@ -569,6 +598,34 @@ test('a long hot pursuit stays bounded and sane',()=>{
 });
 
 
+test('garage instructions recover immediately when an exit becomes safe',()=>{
+ const s=depart(rallyStart());
+ s.distance=s.rally.target.turn-25;
+ for(const [mode,signal,action] of [['patrol','safe','Exit left'],['pursuit','blocked','Keep going'],['cooldown','search','Exit left'],['patrol','safe','Exit left']]){
+  s.mode=mode;
+  const hint=routeHint(s);
+  assert.equal(hint.signal,signal);
+  assert.equal(hint.action,action);
+  assert.equal(hint.distance,signal==='blocked'?'':'NOW');
+ }
+});
+
+test('district landmarks and steering share the same centre line across the seam',()=>{
+ assert.ok(tunnelAt(5760));
+ assert.ok(curvature(9072)>.007&&curvature(9162)<-.007);
+ assert.ok(Math.abs(curvature(3122))<.004);
+ for(let d=11580;d<=11860;d++)assert.equal(curvature(d),0);
+ for(let d=0;d<LAP;d+=7){
+  const p=roadProfile(d);
+  assert.ok(Math.abs(centre(p,1).x+centre(p,-1).x-curvature(d))<.00002);
+  assert.ok(Math.abs(centre(p,24).bank-roadProfile(d+24).bank)<1e-8);
+ }
+ for(const ahead of [-48,40,132]){
+  const a=centre(roadProfile(LAP-.001),ahead),b=centre(roadProfile(0),ahead);
+  assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<.002);
+ }
+});
+
 test('the track loops continuously and follows the tangent under the player',()=>{
  for(let d=0;d<LAP;d+=3){
   const p=roadProfile(d);
@@ -583,7 +640,7 @@ test('the track loops continuously and follows the tangent under the player',()=
 });
 
 test('bypasses let the player pass a blocked lane, recharge once and rejoin',()=>{
- for(const [start,side] of [[48,1],[1968,-1],[3888,1],[LAP+48,1]]){
+ for(const [start,side] of [[48,1],[3912,1],[5568,-1],[10536,-1],[11088,1],[LAP+48,1]]){
   const s=quiet();s.objects=[];s.distance=start;s.x=side*LANES[3];s.speed=30;s.nitro=0;
   s.objects.push({type:'barrier',x:LANES[3]*side,z:36,broken:false});
   const events=[];
@@ -600,7 +657,7 @@ test('bypasses let the player pass a blocked lane, recharge once and rejoin',()=
 });
 
 test('crossings repeat each lap, shade gradually and leave the turn-offs clear',()=>{
- for(const mid of [36,204,1740,3108,4044]){
+ for(const mid of [36,204,1620,3612,4764,6852,8580,10284,11244,12588]){
   for(const d of [mid-LAP,mid,mid+LAP]){
    assert.ok(viaductAt(d));
    assert.equal(viaductShade(d),1);
@@ -617,10 +674,10 @@ test('crossings repeat each lap, shade gradually and leave the turn-offs clear',
 test('tunnel roofs block helicopter tracking but nearby ground vehicles still see you',()=>{
  const s=quiet();
  s.objects=[{type:'pursuer',kind:'copter',flies:true,fuel:25,x:0,z:-6}];
- s.distance=2991;run(s,30);
+ s.distance=8463;run(s,30);
  assert.ok(s.evade>0);
- s.distance=3108;run(s,3);assert.ok(s.evade>0);
- s.distance=3128;run(s,30);assert.equal(s.evade,0);
+ s.distance=8580;run(s,3);assert.ok(s.evade>0);
+ s.distance=8600;run(s,30);assert.equal(s.evade,0);
  const ground=quiet();ground.distance=155;run(ground,30);
  assert.equal(ground.evade,0);
 });
@@ -793,7 +850,7 @@ test('assist reduces outward motion without steering for the player',()=>{
 });
 
 test('passing lanes rejoin, repeat each lap and stay clear of the shoulders',()=>{
- for(const [start,end,both] of [[24,144,false],[1776,1872,false],[2688,2760,true],[3984,4032,true]]){
+ for(const [start,end,both] of [[24,144,false],[1344,1488,true],[3648,3744,false],[4704,4896,true],[6288,6360,true],[7200,7248,false],[9312,9408,true],[11184,11232,true],[12672,12864,true]]){
   const mid=(start+end)/2;
   assert.equal(laneLimit(start,-1),LIMIT);
   assert.equal(laneLimit(end,-1),LIMIT);

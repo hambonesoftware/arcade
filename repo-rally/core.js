@@ -323,7 +323,7 @@ export function advance(s,dt,input){
   s.spinT+=dt;
   if(s.stun<=0){if(s.spinT<.6)events.push({kind:'pitSaved'});s.spinDir=0;s.fish*=.4;}
  }
- const grip=(blown?.6:1)*(s.stun>0?.35:1)*(1+.08*(s.parts?.tyres||0));
+ const grip=(blown?.6:1)*(s.stun>0?.35:1)*(1+.08*(s.parts?.tyres||0))*(1+.05*s.wetness*(s.parts?.aero||0));
  // Start a drift with the handbrake, or by braking while steering hard at speed.
  if(!s.drift&&s.speed>DRIFT_MIN&&s.stun<=0&&Math.abs(steer)>.3&&(inp.drift||(inp.brake&&Math.abs(steer)>.6))){
   s.drift=Math.sign(steer);s.driftT=0;s.driftLet=0;events.push({kind:'driftStart'});
@@ -365,8 +365,11 @@ export function advance(s,dt,input){
  const top=blown?BLOWN_TOP:s.nitroOn?NITRO_TOP:TOP;
  let acc;
  if(inp.brake)acc=-26*s.brakePressure*(1-.24*s.wetness)*(1+.15*(s.parts?.brakes||0));
- else if(s.speed<top)acc=s.nitroOn?(top-s.speed)*.5+9:
-   ((top-s.speed)*.5+1.2)*s.throttle*(1-.09*s.wetness)*(1+.12*(s.parts?.engine||0))-4*(1-s.throttle);
+ else if(s.speed<top){
+   const band=s.speed<20?1+.08*(s.parts?.gearbox||0):1+.06*(s.parts?.exhaust||0);
+   acc=s.nitroOn?((top-s.speed)*.5+9)*(1+.1*(s.parts?.turbo||0)):
+   ((top-s.speed)*.5+1.2)*s.throttle*(1-.09*s.wetness)*(1+.12*(s.parts?.engine||0))*band-4*(1-s.throttle);
+ }
  else acc=(top-s.speed)*.9-4*(1-s.throttle);
  if(s.drift&&!inp.brake)acc=inp.drift?Math.min(acc,-4):acc*.45;   // a slide scrubs speed
  if(s.stun>0)acc=Math.min(acc,-3);

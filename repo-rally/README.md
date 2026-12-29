@@ -18,18 +18,24 @@ replay the scene or `?intro=0` to go straight to the road. The cinematic cruiser
 doesn't affect the chase, debt or timer. Set `RALLY_INTRO=1` to watch the full
 opening in the browser smoke test.
 
-**Hideout rally.** Follow the mint lights into Cannery Alley on the left. The
+**Hideout rally.** Follow the lights into Cannery Alley on the left. The
 checkered line under Cannery Loft starts a five-leg time trial. Race to Tidepool
 Pier, Cider Barn, Slate Hollow and Hangar Five, then return to Cannery Loft.
-The full circuit is 4.8 km. The first left exit is 624 m from the start.
+The full circuit is 13.44 km. Each timed leg covers 2,688 m with an 87-second
+par. At 120 km/h that takes about 81 seconds. The first left exit is 624 m
+from the start, before timing begins. Best times are stored separately from
+the old 4.8 km course.
 The arrow beside the mirror (below it in portrait) previews the exit, then tells you which lane to take
-at least five seconds before the turn at a steady speed. Follow the mint
+at least five seconds before the turn at a steady speed. Follow the pavement
 arrows on the road when the exit opens. The distance switches to the
 hideout once you're through the fork. Press Enter or tap
 the destination button to leave a hideout. A missed exit lets you retry from
 the last hideout you reached with your current balance, Heat and lap time.
 
-**Hideouts and the crew.** You can't stop with the crew on you. Reach a hideout in the middle of a
+**Hideouts and the crew.** Mint means the garage is clear. Amber means the crew is
+searching and you can stop if you stay out of sight. Red means you're being
+chased or watched. The pavement arrows disappear and the turn panel tells you
+to keep going or drive through. Reach a hideout in the middle of a
 chase, by either road, and you drive on past: the next hideout becomes the target, everybody stays
 behind you, and 500 acorns (plus the loop bonus, if it closed a loop) join the bounty you have to
 get away with. Once they have lost you and are searching, you can slip inside, which counts as an escape
@@ -88,11 +94,16 @@ down across the road half a second later on whoever is chasing you, in slow moti
 enlarged so you can watch. Hedge hideouts grow over the shoulder too.
 
 **Road features.** The car follows the main road through banked curves and hills.
+Docklands has tight bends and gated freight crossings. Beach Highway opens into
+long sweeps. The orchard winds through a covered bridge, Cliffside climbs and
+descends through linked bends, and the airport straight crosses a runway under
+a passing plane. The freight roads and runway are scenery. Take the marked
+side streets to reach the garages.
 Steer onto a green chevron lane and pass under its gate to recharge up to 40% of the
-nitro tank and gain speed. The first bypass opens on the right in Docklands, the next
-on the left in the orchard and the last on the right at the airfield. Watch the radar
+nitro tank and gain speed. Look right in Docklands and on Beach Highway, left in the
+orchard and on Cliffside, then right at the airfield. Watch the radar
 for green lanes and blue tunnel sections. Tunnels interrupt helicopter tracking.
-The five steel truss crossings also give you a brief break from aerial tracking.
+The ten steel truss crossings also give you a brief break from aerial tracking.
 Ground crews can still follow you under cover. At racing speed, traffic arrives
 more frequently and slower pickups give you more opportunities to overtake.
 
@@ -150,7 +161,7 @@ Three.js and Blender-built assets are served locally with the game. No build ste
 
 | File | Role |
 |---|---|
-| `route.js` | Centre line, banking, cover, passing lanes, bypasses and side streets for the 2,400 m loop. |
+| `route.js` | Centre line, banking, cover, passing lanes, bypasses and side streets for the 13,440 m loop. |
 | `gfx/streets.js` | The five side streets: pavement, crash barrels, exit signs and scenery. |
 | `gfx/weather.js` | Wet asphalt, reflections, light streaks, cloud, showers. |
 | `gfx/tunnel.js` | Tunnel portals, lighting and modular interior panels. |
@@ -350,7 +361,7 @@ in the vertex shader. The cameras, radar and shader share coefficients in `route
   radar, touch pedals, busted / escaped screens
 
 ## Deliberately not built yet
-- A true open island to roam freely: this is one loop with three bypasses and five side streets
+- A true open island to roam freely: this is one loop with five bypasses and five side streets
 - The 15-rival Blacklist and boss races
 - Kart customization, garages, house upgrades
 - Pre-rendered villain-intro cutscenes

@@ -161,8 +161,8 @@ body.looking #controls{display:none}
 #leg[data-side=right]{flex-direction:row-reverse;text-align:right}
 #leg[data-side=right] svg{transform:rotate(45deg)}
 #leg[data-phase=gate] svg{transform:none}
-#leg[data-phase=lane]{--cue:#ffda76}
-#leg[data-phase=exit]{--cue:#142b28;color:#142b28;background:#ffda61;border-color:#fff5bc}
+#leg[data-phase=lane]{border-width:3px}
+#leg[data-phase=exit]{--cue:#142b28;color:#142b28;background:#69ffca;border-color:#defff1}
 #legTurn,#legDistance{font:900 clamp(21px,2.3vw,32px)/1.14 system-ui;color:var(--cue)}
 #legDistance{font-variant-numeric:tabular-nums;margin-left:12px}
 #legName{display:inline-block;margin-top:3px}
@@ -172,7 +172,7 @@ body.looking #controls{display:none}
 .guided #leg{left:auto;right:calc(50% + min(16vw,195px) + 12px);transform:none}
 body.guided.watching #mirror{width:min(32vw,390px)}
 .guided #heatBox{top:calc(max(14px,env(safe-area-inset-top)) + min(7.1vw,80px) + 28px)}
-.guided #leaf,.guided #heatLabel,.guided.patrol #heatBox,.guided.approach #controls,.guided.approach #radio{display:none}
+.guided #leaf,.guided #heatLabel,.guided.patrol #heatBox,.guided:not(.patrol) #controls,.guided.approach #controls,.guided.approach #radio{display:none}
 .guided #radio{top:calc(max(14px,env(safe-area-inset-top)) + min(7.1vw,80px) + 92px)}
 .guided.patrol #gap:not(.close){display:none}
 .guided.approach #toast:not(.bad),.guided.approach #banner,.guided.approach #dueBox:not(.soon):not(.last),.guided.approach #gear{display:none}
@@ -243,6 +243,38 @@ body.guided.watching #mirror{width:min(32vw,390px)}
  #nextTurn,#stopResult{font-size:12px;margin:4px 0}
  #depart{font-size:14px;padding:9px 4px}
 }
+#skipBay{position:absolute;z-index:5;right:5vw;bottom:8vh;background:#0b161def;border:1px solid #ffda78;color:#ffda78;border-radius:20px;padding:12px 24px;font-weight:800;cursor:pointer}
+#inspect{position:absolute;inset:0;touch-action:none;cursor:grab;background:none;border:0;color:#f4f7f8}
+#inspect:active{cursor:grabbing}
+#inspect span{position:absolute;bottom:7%;left:27%;transform:translateX(-50%);background:#0d171ec7;border:1px solid #ffffff42;border-radius:18px;padding:7px 13px;font:700 12px system-ui}
+#workshop{position:relative;background:linear-gradient(138deg,#172c37f7,#091018fc);border:1px solid #98b2b65c;border-radius:16px}
+#bayCode{color:#ffce73;font:900 11px system-ui;letter-spacing:.19em;margin-bottom:5px}
+#categories:not([hidden]){display:flex;gap:3px;padding:3px;background:#060d15;border-radius:9px}
+#categories button{flex:1;font:750 13px system-ui;color:#acc2cd;border:0;background:none;padding:8px 2px;border-radius:7px;cursor:pointer}
+#categories button[aria-pressed=true]{background:#344753;color:white}
+#upgrades:not([hidden]){grid-template-columns:1fr;margin:12px 0}
+#upgrades button{display:grid;grid-template-columns:auto 1fr;gap:7px;padding:10px 12px;background:#172934;border-color:#526674;align-items:center}
+#upgrades button small{justify-self:end;margin:0;color:#b4e3de;font-size:12px}
+#upgrades button i{grid-column:1/-1;height:5px;background:linear-gradient(90deg,#75f5d3 calc(var(--level)*100%/3),var(--pending,#374c59) 0 calc((var(--level) + 1)*100%/3),#374c59 0);mask:repeating-linear-gradient(90deg,black 0 calc(33.333% - 3px),transparent 0 33.333%)}
+#upgrades button i.preview{--pending:#ffcd73}
+#upgrades button.fitted{opacity:1;background:#17473e;border-color:#84f9cd}
+#upgrades button:enabled:hover{background:#23444c;border-color:#84f9cd}
+@media(orientation:portrait){
+ #inspect span{left:50%;bottom:auto;top:max(12px,env(safe-area-inset-top))}
+ #workshop:not(.missed){max-height:60vh}
+}
+@media(max-height:620px),(max-width:420px){
+ #workshop{padding:11px}
+ #bayCode{margin:0;font-size:10px}
+ #stopTitle{font-size:22px}
+ #nextTurn,#stopResult{font-size:12px;margin:4px 0 7px}
+ #categories button{padding:5px;font-size:12px}
+ #upgrades:not([hidden]){margin:6px 0;gap:4px}
+ #upgrades button{padding:6px;gap:4px;font-size:13px}
+ #upgrades button small{font-size:11px}
+ #depart{padding:8px 4px;font-size:14px}
+}
+@media(orientation:landscape) and (max-width:810px){#workshop{width:49vw}}
 /* --- menu, pause and results: the garage's panel, standing beside the car or under it --- */
 .sheet{position:absolute;z-index:4;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:12px max(3vw,env(safe-area-inset-right));background:linear-gradient(90deg,#07151900 25%,#041112b8)}
 .sheet[hidden]{display:none}
@@ -274,8 +306,11 @@ body.guided.watching #mirror{width:min(32vw,390px)}
  left:calc(max(12px,env(safe-area-inset-left)) + 334px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}
 #pauseBtn svg{width:17px;height:17px}
 @media(pointer:fine) and (max-width:480px){#pauseBtn{left:calc(max(12px,env(safe-area-inset-left)) + 246px)}}
-#leg.hot{--cue:#ffb199;border-color:#ff8a6a;background:#3a100af5}
-#leg.hot[data-phase=exit]{--cue:#ffd9c9;color:#fff}
+#leg[data-signal=blocked]{--cue:#ffb199;border-color:#ff6558;background:#3a100af5}
+#leg[data-signal=blocked] svg{transform:none}
+#leg[data-signal=blocked] #legDistance{display:none}
+#leg[data-signal=search]{--cue:#ffce64;background:#362309f5;border-color:#ffb632}
+#leg[data-signal=search][data-phase=exit]{--cue:#30210c;color:#30210c;background:#ffce64}
 /* The arcade puts its "Arcade" link in the bottom left corner: 78 by 42, 10 px in. Nothing of
    ours may sit under it, above all not a pedal. */
 @media(pointer:coarse){
@@ -436,15 +471,18 @@ body.guided.watching #mirror{width:min(32vw,390px)}
  <div id="bustedOverlay" role="dialog" aria-label="Busted"><h2>BUSTED!</h2><div id="bustStrikes" aria-label="Strikes"></div><p>Impound fee <b id="bustFine">0</b> added to your debt</p><p>Bounty lost: <b id="bustLost">0</b></p><p id="bustNote"></p><button type="button" id="bustGo">Back on the road</button><button type="button" id="bustMenu" hidden>Main menu</button></div>
 </div>
 <div id="flash"></div>
+<button id="skipBay" type="button" hidden>Skip arrival  ›</button>
 <section id="stop" role="dialog" aria-labelledby="stopTitle" hidden>
- <div id="workshop"><h2 id="stopTitle"></h2><p id="stopResult"></p>
+ <button id="inspect" hidden type="button" aria-label="Rotate car by dragging or using arrow keys"><span>↔  Drag to rotate</span></button>
+ <div id="workshop"><div id="bayCode"></div><h2 id="stopTitle"></h2><p id="stopResult"></p>
+ <div id="categories" role="group" aria-label="Part category"></div>
  <div id="upgrades" aria-live="polite"></div>
  <p id="nextTurn"></p><button id="depart" type="button"></button></div>
 </section>
 <section id="menu" class="sheet" role="dialog" aria-labelledby="menuTitle" hidden>
  <div class="panel"><h1 id="menuTitle">Repo Rally</h1>
  <p>Pay off Cottage No. 7 before the repo crew takes your car.</p>
- <button type="button" class="go" data-start="rally"><b>Hideout Rally</b><span>Race between five hideouts. Shake off the crew before you pull in.</span><small id="best-rally"></small></button>
+ <button type="button" class="go" data-start="rally"><b>Hideout Rally</b><span>Race 13.44 km between five hideouts. Shake off the crew before you pull in.</span><small id="best-rally"></small></button>
  <button type="button" data-start="free"><b>Free Drive</b><span>No stops and no exits to catch. Just you, the island and the crew.</span><small id="best-free"></small></button></div>
 </section>
 <section id="pause" class="sheet" role="dialog" aria-labelledby="pauseTitle" hidden>

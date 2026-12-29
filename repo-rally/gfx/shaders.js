@@ -1,9 +1,10 @@
 // Shader-level tricks shared by every material.
 import * as THREE from 'three';
 
-import {TURN,GRADE,SWEEP,RISE,BANK} from '../route.js';
+import {centre} from '../route.js';
 
-const track = { value:new THREE.Vector4() };
+// Four-metre samples from the rear camera to the last visible road tile.
+const track = { value:new Float32Array(46*3) };
 const bound = new WeakSet();
 export function bindTrack(material) {
   if (!material || bound.has(material)) return;
@@ -12,13 +13,16 @@ export function bindTrack(material) {
   material.onBeforeCompile=function(shader,renderer) {
     previous.call(this,shader,renderer);
     shader.uniforms.uTrack=track;
-    shader.vertexShader='#define FOLLOW_TRACK\nuniform vec4 uTrack;\n'+shader.vertexShader;
+    shader.vertexShader='#define FOLLOW_TRACK\nuniform vec3 uTrack[46];\n'+shader.vertexShader;
   };
   material.customProgramCacheKey=()=>key+'|road';
   material.needsUpdate=true;
 }
 export function updateTrack(root,profile) {
-  track.value.fromArray(profile);
+  for(let j=0;j<46;j++){
+    const {x,y,bank}=centre(profile,j*4-48);
+    track.value[j*3]=x;track.value[j*3+1]=y;track.value[j*3+2]=bank;
+  }
   root.traverseVisible(o=>{
     if(Array.isArray(o.material))o.material.forEach(bindTrack);
     else bindTrack(o.material);
@@ -48,11 +52,11 @@ if ( projectionMatrix[ 3 ][ 3 ] < 0.5 ) {
     // Keep the skyline fixed. The road, contact shadows, particles, traffic and
     // AO depth use the same tangent, independent of which camera is rendering.
     float along = clamp(-mvPosition.z,-48.0,132.0);
-    vec2 t=along*vec2(${TURN},${GRADE});
-    vec2 st=sin(t), ct=cos(t);
-    vec2 offset=vec2(${SWEEP.toFixed(1)},${RISE.toFixed(1)})*
-      (uTrack.xz*(ct-1.0)+uTrack.yw*(st-t));
-    float roll=${BANK}*dot(uTrack.xy,vec2(ct.x,st.x));
+    float station=(along+48.)*.25;
+    int j=min(44,int(station));
+    vec3 road=mix(uTrack[j],uTrack[j+1],station-float(j));
+    vec2 offset=road.xy;
+    float roll=road.z;
     float influence=1.0-smoothstep(125.0,158.0,abs(mvPosition.z));
     mvPosition.xy += influence*(offset+vec2(0.,roll*clamp(mvPosition.x,-8.,8.)));
     #endif

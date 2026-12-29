@@ -7,7 +7,7 @@ import {bridgeOf,gapOf} from './setpieces.js';
 import {CLOSING} from './manhunt.js';
 import {makeRenderer} from './render.js';
 import {arrival} from './arrival.js';
-import {rallyStart,depart,driveLeg,routeHint,destination,parts,installPart,goBack,legTime,tailed} from './rally.js';
+import {rallyStart,depart,driveLeg,routeHint,destination,parts,installPart,goBack,legTime,garageSignal,signalColors} from './rally.js';
 import {loadBest,record,timeText} from './records.js';
 import {views} from './camera.js';
 const $=id=>document.getElementById(id);
@@ -67,7 +67,9 @@ const KEYMAP={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowdown:'
 document.addEventListener('keydown',e=>{
  const k=KEYMAP[e.key.toLowerCase()];
  if(mode==='stop'){
-  if(e.target.closest?.('#upgrades'))return;
+  if(!e.repeat&&state.rally.bayTime<2.25&&['Enter','Space','Escape'].includes(e.code)){e.preventDefault();finishArrival();return;}
+  if(e.target.closest?.('#upgrades,#categories,#inspect'))return;
+  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();state.rally.orbit+=e.code==='ArrowLeft'?-.18:.18;return;}
   if(!e.repeat&&['Enter','Space'].includes(e.code)){e.preventDefault();leaveStop();}
   return;
  }
@@ -253,27 +255,64 @@ $('again').onclick=()=>{if(settled())begin(kind);};
 $('restart').onclick=()=>begin(kind);
 $('resume').onclick=resume;
 $('pauseBtn').onclick=pause;
+const tabs=['Essentials','Handling','Power'];
+let category=0,spinStart;
+function finishArrival(){
+ state.rally.bayTime=2.25;
+ $('skipBay').hidden=true;
+ $('stop').hidden=false;
+ $('depart').focus({preventScroll:true});
+}
+$('skipBay').onclick=finishArrival;
+const inspect=$('inspect');
+inspect.onpointerdown=e=>{
+ inspect.setPointerCapture(e.pointerId);
+ spinStart={x:e.clientX,angle:state.rally.orbit};
+};
+inspect.onpointermove=e=>{
+ if(inspect.hasPointerCapture(e.pointerId))state.rally.orbit=spinStart.angle+(e.clientX-spinStart.x)*.014;
+};
+inspect.onclick=e=>{if(!e.detail)state.rally.orbit+=Math.PI/3;};
 function garage(){
  const {missed,installed}=state.rally.result;
  const tray=$('upgrades');
  tray.hidden=!!missed;
+ inspect.hidden=$('categories').hidden=!!missed;
+ $('categories').replaceChildren();
+ $('workshop').classList.toggle('missed',!!missed);
  tray.replaceChildren();
  if(missed)return;
+ tabs.forEach((label,i)=>{
+  const tab=document.createElement('button');
+  tab.type='button';tab.textContent=label;tab.setAttribute('aria-pressed',i===category);
+  tab.onclick=()=>{category=i;garage();$('categories').children[i].focus({preventScroll:true});};
+  $('categories').append(tab);
+ });
  const prompt=document.createElement('strong');
  const fitted=parts.find(p=>p.id===installed);
  prompt.textContent=fitted?fitted.name+' installed · Level '+state.parts[installed]:
   parts.every(p=>state.parts[p.id]===3)?'All parts fully upgraded':'Choose one free upgrade';
  tray.append(prompt);
- for(const {id,name,gain} of parts){
+ for(const {id,name,gain,stat} of parts.slice(category*3,category*3+3)){
   const level=state.parts[id]||0;
   const b=document.createElement('button'),detail=document.createElement('small');
   b.type='button';b.dataset.part=id;b.disabled=!!installed||level===3;
   b.classList.toggle('fitted',id===installed);
-  b.textContent=name+' · '+level+'/3';
-  detail.textContent=id===installed?'✓ Installed':level===3?'Max level':gain;
-  b.append(detail);
+  const title=document.createElement('span'),rail=document.createElement('i');
+  title.textContent=name+'  '+level+'/3';
+  const pct=n=>(n>0?'+':'')+n+'%';
+  const next=installed||level===3?'':' → '+pct(gain*(level+1));
+  detail.textContent=stat+'  '+pct(gain*level)+next;
+  rail.style.setProperty('--level',level);
+  rail.className=next?'preview':'';
+  b.append(title,detail,rail);
   b.onclick=()=>{
-   if(installPart(state,id)){garage();$('depart').focus({preventScroll:true});}
+   if(installPart(state,id)){
+    state.rally.fitTime=calm?1:0;
+    state.rally.orbit=({exhaust:Math.PI,turbo:Math.PI,tyres:.55,brakes:.55,suspension:.55,aero:.4})[id]||0;
+    sound.service('fit');
+    garage();$('depart').focus({preventScroll:true});
+   }
   };
   tray.append(b);
  }
@@ -282,6 +321,11 @@ function showStop(){
  const {target,result,save}=state.rally;
  const {missed,paid,fast,bonus}=result;
  mode='stop';
+ category=0;
+ state.rally.orbit=0;
+ state.rally.bayTime=missed||calm?2.25:0;
+ state.rally.fitTime=1;
+ $('bayCode').textContent=missed?'ROUTE RECOVERY':'SERVICE  /  0'+target.id;
  garage();
  $('hud').style.visibility='hidden';
  $('hud').inert=true;
@@ -295,11 +339,14 @@ function showStop(){
  const next=destination(result.save);
  $('nextTurn').textContent=(next.side<0?'↖ Left exit':'Right exit ↗')+' · '+(next.turn-result.save.from)+' m · '+next.name;
  $('depart').textContent=(missed?'Retry':'Race to')+' '+next.hideout+' ›';
- $('stop').hidden=false;
- $('depart').focus({preventScroll:true});
+ if(state.rally.bayTime<2.25){
+  $('skipBay').hidden=false;
+  $('skipBay').focus({preventScroll:true});
+  sound.service('shutter');
+ }else finishArrival();
 }
 function leaveStop(){
- if(mode!=='stop')return;
+ if(mode!=='stop'||state.rally.bayTime<2.25)return;
  state=depart(state.rally.result.save,state);
  $('stop').hidden=true;
  $('hud').style.visibility='';
@@ -363,6 +410,7 @@ function drawRadar(s){
  radar.save();radar.beginPath();radar.arc(cx,cy,R,0,7);radar.clip();
  radar.fillStyle='rgba(20,28,16,.62)';radar.fillRect(0,0,W,H);
  const profile=roadProfile(s.distance);
+ const signal=garageSignal(s);
  const trackX=z=>cx+centre(profile,z).x*kz*.68;
  const xAt=(x,z)=>trackX(z)+(x-s.x)*kx*.78;
  for(let z=-65;z<85;z+=2){
@@ -376,7 +424,7 @@ function drawRadar(s){
   }
   const st=streetAt(s.distance+z),slip=slipAt(s.distance+z);
   if(slip||st){
-   radar.fillStyle='rgba(255,214,120,.42)';
+   radar.fillStyle=s.rally?signalColors[signal]+'a0':'rgba(255,214,120,.42)';
    if(slip)radar.fillRect(xAt(slip.street.side*LIMIT,z),y,slip.street.side*slip.width*kx*.78,height);
    if(st)radar.fillRect(xAt(routeLine(st.street.id,s.distance+z)-STREET_LIMIT,z),y,2*STREET_LIMIT*kx*.78,height);
   }
@@ -467,6 +515,14 @@ function loop(now){
  }
  if(mode!=='paused'){slow=Math.max(0,slow-real);watch=Math.max(0,watch-real);}
  const dt=real*(slow>0?.35:1);
+ if(mode==='stop'){
+  const r=state.rally;
+  if(r.bayTime<2.25){
+   r.bayTime+=real;
+   if(r.bayTime>=2.25)finishArrival();
+  }
+  r.fitTime=Math.min(1,r.fitTime+real/1.16);
+ }
  if(!opening.active&&mode==='play'&&!state.won){
   const events=[];
   const steps=Math.ceil(dt*60),inp=input();
@@ -520,17 +576,17 @@ function loop(now){
  $('leg').hidden=!state.rally||mode!=='play'||opening.active;
  if(!$('leg').hidden){
   const {target,save}=state.rally;
-  const {phase,side,action,distance}=routeHint(state);
+  const {phase,side,action,distance,signal}=routeHint(state);
   const leg=$('leg');
   if(leg.dataset.phase!==phase)leg.dataset.phase=phase;
   if(leg.dataset.side!==side)leg.dataset.side=side;
   if($('legTurn').textContent!==action)$('legTurn').textContent=action;
   if($('legDistance').textContent!==distance)$('legDistance').textContent=distance;
-  const hot=tailed(state),spent=legTime(state);
-  leg.classList.toggle('hot',hot);
-  $('legName').textContent=hot?'Lose them first':target.hideout;
-  $('legClock').textContent=save.leg&&!hot?' · '+(spent>target.par?'Over par':Math.ceil(target.par-spent)+'s'):'';
-  document.body.classList.toggle('approach',phase!=='preview');
+  if(leg.dataset.signal!==signal)leg.dataset.signal=signal;
+  const spent=legTime(state);
+  $('legName').textContent=signal==='blocked'?'Lose the crew':signal==='search'?'Avoid searchlights':target.hideout;
+  $('legClock').textContent=save.leg&&signal==='safe'?' · '+(spent>target.par?'Over par':Math.ceil(target.par-spent)+'s'):'';
+  document.body.classList.toggle('approach',phase!=='preview'&&phase!=='escape');
  }
  else document.body.classList.remove('approach');
  document.body.classList.toggle('patrol',state.mode==='patrol');

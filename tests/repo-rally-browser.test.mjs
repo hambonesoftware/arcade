@@ -131,6 +131,11 @@ try{
   const arrows=window.__rr.scene.getObjectByName('Hideout arrows');
   return (a.left>=b.right||a.bottom<=b.top||a.right<=b.left||a.top>=b.bottom)&&arrows.visible&&arrows.geometry.drawRange.count>0;
  }));
+ await page.evaluate(()=>{Object.assign(window.__repoRally.state,{mode:'pursuit',evade:0});});
+ await page.waitForSelector('#leg[data-signal="blocked"]');
+ assert.equal(await page.locator('#legTurn').textContent(),'Keep going');
+ assert.equal(await page.evaluate(()=>window.__rr.scene.getObjectByName('Hideout arrows').visible),false);
+ await page.evaluate(()=>{window.__repoRally.state.mode='patrol';});
  await placeAt(601,0,-4);
  await page.waitForSelector('#leg[data-phase="exit"]');
  assert.equal(await page.locator('#legDistance').textContent(),'NOW');
@@ -146,7 +151,13 @@ try{
   const shop=window.__rr.scene.getObjectByName('Workshop');
   return shop.visible&&['Entry shutter','Exit shutter'].every(name=>shop.getObjectByName(name).scale.y===1);
  }));
+ await page.waitForFunction(()=>window.__rr.scene.getObjectByName('Bay plaza')?.visible);
+ await page.getByRole('button',{name:'Power',exact:true}).click();
+ assert.equal(await page.locator('#upgrades button').count(),3);
+ await page.getByRole('button',{name:'Essentials',exact:true}).click();
  await page.locator('[data-part="tyres"]').click();
+ await page.waitForFunction(()=>window.__repoRally.state.rally.fitTime===1);
+ assert.ok(await page.evaluate(()=>window.__rr.scene.getObjectsByProperty('name','Upgrade tyres').filter(o=>o.visible).length===4));
  assert.equal(await page.locator('#upgrades button:enabled').count(),0);
  await capture(mobile?'stop-landscape':'stop-desktop');
  await page.click('#depart');
@@ -179,7 +190,7 @@ try{
    await page.evaluate(distance=>{
     const s=window.__repoRally.state;
     s.distance=distance;s.next=distance+100;s.objects=[];
-   },(i+1)*960+15);
+   },(i+1)*2688+15);
    await page.waitForFunction(id=>{
     const roads=window.__rr.scene.getObjectsByProperty('name','Road_'+id);
     return roads.some(m=>m.parent.position.z>=0 && m.parent.position.z<24 && m.material.roughnessMap);

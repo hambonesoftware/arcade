@@ -6,10 +6,15 @@ import {watched} from './manhunt.js';
 // The opening drive finds the first garage. Five timed legs bring you back to it.
 const stops=STREETS.map(street=>({...street,gate:street.start+street.length/2}));
 export const parts=[
- {id:'engine',name:'Engine',gain:'+12% acceleration'},
- {id:'tyres',name:'Tyres',gain:'+8% steering grip'},
- {id:'nitro',name:'Nitro tank',gain:'+20% boost duration'},
- {id:'brakes',name:'Brakes',gain:'+15% braking force'}
+ {id:'engine',name:'Engine',gain:12,stat:'acceleration'},
+ {id:'tyres',name:'Tyres',gain:8,stat:'steering grip'},
+ {id:'nitro',name:'Nitro tank',gain:20,stat:'boost time'},
+ {id:'brakes',name:'Brakes',gain:15,stat:'brake force'},
+ {id:'suspension',name:'Suspension',gain:-15,stat:'body roll'},
+ {id:'aero',name:'Body kit',gain:5,stat:'wet grip'},
+ {id:'turbo',name:'Turbo',gain:10,stat:'boost thrust'},
+ {id:'gearbox',name:'Gearbox',gain:8,stat:'launch thrust'},
+ {id:'exhaust',name:'Exhaust',gain:6,stat:'high RPM thrust'}
 ];
 export function installPart(s,id){
  const result=s.rally?.result;
@@ -58,6 +63,11 @@ export function depart(save,previous=null){
 
 // Nobody can pull in with the crew watching: in a chase, or while a searchlight is on you.
 export const tailed=s=>s.mode==='pursuit'||s.mode==='cooldown'&&watched(s,s.objects.filter(o=>o.type==='pursuer'));
+export const signalColors={safe:'#69ffca',search:'#ffb632',blocked:'#ff4035'};
+export function garageSignal(s){
+ if(!s.rally)return 'safe';
+ return tailed(s)?'blocked':s.mode==='cooldown'?'search':'safe';
+}
 // Back to the last hideout you reached, after a bust or a missed exit. The time you spent still counts.
 export function goBack(s,heat=s.heat){
  const {save}=s.rally;
@@ -117,6 +127,10 @@ export function routeHint(s){
  // Keep each cue once reached, even if the driver brakes or hits traffic.
  const prepare=Math.max(165,s.speed*5.5);
  if(remaining<=prepare)s.rally.preparing=true;
+ const signal=garageSignal(s);
+ if(signal==='blocked'){
+  return {signal,phase:'escape',side:'straight',action:s.route===target.id?'Drive through':'Keep going',distance:''};
+ }
  const locked=remaining<=-GORE&&s.route===target.id;
  const phase=locked?'gate':remaining<=SLIP?'exit':s.rally.preparing&&!s.route?'lane':'preview';
  const aligned=s.x*target.side>=3.6;
@@ -124,8 +138,8 @@ export function routeHint(s){
   phase==='lane'?(aligned?'Keep ':'Move ')+side:(side==='left'?'Left':'Right')+' exit';
  const metres=locked?target.gate-s.distance:remaining;
  const step=metres>50?10:5;
- const distance=phase==='exit'?'NOW':Math.max(1,Math.round(metres/step)*step)+' m';
- return {phase,side,action,distance};
+ const distance=phase==='exit'?'NOW':metres>=1000?(metres/1000).toFixed(1)+' km':Math.max(1,Math.round(metres/step)*step)+' m';
+ return {signal,phase,side,action,distance};
 }
 
 // Follow the outside through lane, then the widening slip and the actual fork.
