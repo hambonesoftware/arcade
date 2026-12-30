@@ -41,7 +41,7 @@ test('garage gauntlet, all three RC courses, colony, and HopShift are available 
 });
 
 test('the newest games are listed with their own Pages sites', () => {
-  for (const [id, repo] of [['willowbend', 'willowbend'], ['trashpanda', 'trash-panda-heist'], ['trashrac', 'trash-rac-unity'], ['stonyunity', 'stony-creek-unity']]) {
+  for (const [id, repo] of [['pigsinspace', 'pigs-in-space'], ['willowbend', 'willowbend'], ['trashpanda', 'trash-panda-heist'], ['trashrac', 'trash-rac-unity'], ['stonyunity', 'stony-creek-unity']]) {
     const project = projects.find(p => p.id === id);
     assert.ok(project, `Missing ${id}`);
     assert.equal(toUrl(project), `https://hambonesoftware.github.io/${repo}/`);

@@ -156,6 +156,21 @@ def package_faces() -> None:
     html.write_text(text, encoding="utf-8")
 
 
+def package_pigs() -> None:
+    dest = GAMES / "pigs-in-space"
+    copy_dir(SOURCE / "pigs-in-space", dest)
+    # Arcade's root worker owns offline copies, so drop the game's own worker.
+    (dest / "sw.js").unlink()
+    script = dest / "game.js"
+    code, workers = re.subn(r'  if \("serviceWorker" in navigator[^\n]*\{\n[\s\S]*?\n  \}\n', "", script.read_text(encoding="utf-8"))
+    if workers != 1 or "serviceWorker" in code:
+        raise RuntimeError("Pigs in Space service worker registration unexpectedly changed")
+    script.write_text(code, encoding="utf-8")
+    # The return button would sit on the D-pad; during play the game has its own way back to its menu.
+    with (dest / "styles.css").open("a", encoding="utf-8") as styles:
+        styles.write("\n.app.playing~#hamboneReturn{display:none!important}\n")
+
+
 def package_mechanical_world() -> None:
     copy_dir(SOURCE / "mechanicalWorld" / "dist", GAMES / "mechanicalWorld", filter_dev=False)
 
@@ -187,6 +202,7 @@ def prepare() -> None:
     copy_dir(SOURCE / "hopshift", GAMES / "hopshift")
     package_marbles()
     package_faces()
+    package_pigs()
     copy_dir(SOURCE / "old-school-football", GAMES / "old-school-football")
     copy_dir(SOURCE / "apeironX", GAMES / "apeironX")
     copy_dir(SOURCE / "Barrack" / "web", GAMES / "Barrack")
@@ -212,6 +228,7 @@ def prepare() -> None:
 
 
 SPECS = {
+    "pigsinspace": ("pigs-in-space", "games/pigs-in-space/", "games/pigs-in-space/index.html"),
     "combineevolve": (None, "games/combine-evolve/", "games/combine-evolve/index.html"),
     "picklepanic": (None, "games/pickle-panic/", "games/pickle-panic/index.html"),
     "reporally": (None, "games/repo-rally/", "games/repo-rally/index.html"),
@@ -236,6 +253,7 @@ SPECS = {
 }
 
 GAME_ENTRIES = {
+    "pigsinspace": ("pigsinspace", "games/pigs-in-space/index.html"),
     "combineevolve": ("combineevolve", "games/combine-evolve/index.html"),
     "picklepanic": ("picklepanic", "games/pickle-panic/index.html"),
     "reporally": ("reporally", "games/repo-rally/index.html"),
