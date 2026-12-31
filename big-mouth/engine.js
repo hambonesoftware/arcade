@@ -1,0 +1,107 @@
+// Big Mouth: voice measurement and game rules. No DOM, so everything here can be tested in Node.
+export const NOTES=[['Do',0],['Re',2],['Mi',4],['Fa',5],['So',7],['La',9],['Ti',11],['Do',12]].map(([name,semi])=>({name,semi}));
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ease=(from,to,dt,tau)=>to+(from-to)*Math.exp(-dt/tau);
+
+export function loudness(samples){let sum=0;for(const s of samples)sum+=s*s;return 10*Math.log10(sum/samples.length+1e-10);}
+// Normalised autocorrelation. Returns the sung pitch in Hz, or null for noise, speech hiss and silence.
+export function pitch(input,rate){
+  const step=rate>=32000?2:1,n=Math.floor(input.length/step),x=new Float32Array(n);
+  for(let i=0;i<n;i++)x[i]=step===2?(input[2*i]+input[2*i+1])/2:input[i];
+  const r=rate/step,min=Math.floor(r/1050),max=Math.min(Math.ceil(r/70),Math.floor(n/2)),scores=new Float32Array(max+2);
+  let best=0;
+  for(let lag=min;lag<=max+1;lag++){let cross=0,power=0;for(let i=0;i<n-lag;i++){cross+=x[i]*x[i+lag];power+=x[i]*x[i]+x[i+lag]*x[i+lag];}scores[lag]=power>1e-6?2*cross/power:0;}
+  // Skip the slope that starts at lag zero, then take the first peak nearly as good as the best one.
+  let start=min;while(start<max&&scores[start]>scores[start+1])start++;
+  for(let lag=start+1;lag<=max;lag++)if(scores[lag]>=scores[lag-1]&&scores[lag]>=scores[lag+1])best=Math.max(best,scores[lag]);
+  if(best<.82)return null;
+  for(let lag=start+1;lag<=max;lag++){
+    const [a,b,c]=[scores[lag-1],scores[lag],scores[lag+1]];
+    if(b>=a&&b>=c&&b>=best*.9){const bend=a-2*b+c;return r/(lag+(bend?(a-c)/(2*bend):0));}
+  }
+  return null;
+}
+export const midi=hz=>69+12*Math.log2(hz/440);
+export const hertz=m=>440*2**((m-69)/12);
+// Everyone sings in their own octave, so any octave of a note counts.
+export function fold(semi){while(semi<-2.5)semi+=12;while(semi>14.5)semi-=12;return semi;}
+export const median=list=>{const s=[...list].sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:null;};
+
+export class Voice{
+  constructor(){this.floor=-60;this.top=-20;this.home=null;this.level=0;this.note=null;this.gap=0;}
+  // Room noise, then an ordinary spoken word: a word lands near the middle and a shout near the top.
+  tune(quiet,spoken){this.floor=clamp(median(quiet)??-60,-90,-25);this.top=clamp(Math.max(spoken+12,this.floor+22),this.floor+15,-3);}
+  update(db,hz,dt){
+    const start=this.floor+7,raw=clamp((db-start)/(this.top-start));this.level=ease(this.level,raw,dt,raw>this.level?.03:.12);
+    if(hz&&raw>.03&&this.home!==null){const semi=fold(midi(hz)-this.home);
+      // Near the edges of the range, stay in the octave already being sung.
+      const near=this.note===null?semi:[semi-12,semi,semi+12].filter(s=>s>=-2.5&&s<=14.5).sort((a,b)=>Math.abs(a-this.note)-Math.abs(b-this.note))[0];
+      this.note=this.note===null?near:ease(this.note,near,dt,.045);this.gap=0;
+    }else if((this.gap+=dt)>.14)this.note=null;
+    return this;
+  }
+}
+
+// Every game: step(dt,voice) advances it and returns what happened, for sound and drawing.
+class Game{constructor(random=Math.random){this.random=random;this.score=0;this.lives=3;this.time=0;this.over=false;this.safe=0;}
+  hurt(events){this.lives--;this.safe=1.4;events.push({type:'hit'});if(this.lives<=0){this.over=true;events.push({type:'over'});}}}
+
+export class Splash extends Game{
+  constructor(random){super(random);this.kind='splash';this.x=.27;this.wave=0;this.duck=0;this.speed=.27;this.things=[];this.next=1.2;this.made=0;}
+  spawn(){
+    const n=this.made++,roll=this.random();
+    if(n>4&&roll>.76){this.things.push({type:'cloud',x:1.2,w:.2,low:.3});this.next=2.6;return;}
+    const size=n<2?0:n<4?Math.min(1,Math.floor(roll*2)):Math.min(2,Math.floor(roll/.76*3)),height=[.16,.34,.56][size];
+    this.things.push({type:'rock',x:1.2,w:[.08,.1,.11][size],height,size},{type:'star',x:1.2,y:height+.17});
+    this.next=Math.max(1.75,2.7-this.made*.035);
+  }
+  step(dt,{level}){
+    const events=[];if(this.over)return events;this.time+=dt;this.safe=Math.max(0,this.safe-dt);this.speed=Math.min(.44,.27+this.time*.0016);
+    if(level>.25&&this.wave<level*.6)events.push({type:'splash',power:level});
+    this.wave=ease(this.wave,level,dt,level>this.wave?.07:.55);this.duck=ease(this.duck,this.wave*.86,dt,.06);
+    if((this.next-=dt)<=0)this.spawn();
+    for(const t of this.things){
+      t.x-=this.speed*dt;const near=Math.abs(t.x-this.x)<(t.w||.04)/2+.035;
+      if(t.type==='star'){if(!t.done&&Math.abs(t.x-this.x)<.06&&Math.abs(t.y-this.duck)<.13){t.done=true;this.score+=5;events.push({type:'star'});}continue;}
+      const bump=near&&(t.type==='rock'?this.duck<t.height-.03:this.duck>t.low);
+      if(bump&&!this.safe&&!t.hit){t.hit=true;this.hurt(events);if(this.over)return events;}
+      if(!t.passed&&t.x<this.x-.1){t.passed=true;if(!t.hit){this.score+=10;events.push({type:'clear'});}}
+    }
+    this.things=this.things.filter(t=>t.x>-.2&&!(t.type==='star'&&t.done));return events;
+  }
+}
+
+export class Holes extends Game{
+  constructor(random){super(random);this.kind='holes';this.x=.26;this.ball=0;this.speed=.17;this.walls=[];this.next=.6;this.made=0;this.last=null;}
+  spawn(events){
+    const pool=this.made<4?[0,2,4]:this.made<8?[0,1,2,3,4]:this.made<13?[0,1,2,3,4,5]:[0,1,2,3,4,5,6,7];
+    let pick;do pick=pool[Math.min(pool.length-1,Math.floor(this.random()*pool.length))];while(pick===this.last&&this.random()<.9);
+    this.last=pick;const note=NOTES[pick];this.walls.push({x:1.12,note,half:Math.max(1.15,1.7-this.made*.03)});this.made++;
+    this.next=Math.max(2.9,4.3-this.made*.07);events.push({type:'tone',note});
+  }
+  step(dt,{note}){
+    const events=[];if(this.over)return events;this.time+=dt;this.safe=Math.max(0,this.safe-dt);this.speed=Math.min(.27,.17+this.time*.0008);
+    this.ball=note===null?Math.max(-2,this.ball-2.6*dt):ease(this.ball,note,dt,.08);
+    if((this.next-=dt)<=0)this.spawn(events);
+    for(const w of this.walls){w.x-=this.speed*dt;
+      if(!w.done&&w.x<=this.x){w.done=true;w.ok=Math.abs(this.ball-w.note.semi)<=w.half;
+        if(w.ok){const off=Math.abs(this.ball-w.note.semi);this.score+=off<.45?20:10;events.push({type:'through',perfect:off<.45,note:w.note});}else this.hurt(events);if(this.over)return events;}}
+    this.walls=this.walls.filter(w=>w.x>-.2);return events;
+  }
+}
+
+export class Copycat extends Game{
+  constructor(random){super(random);this.kind='copycat';this.tune=[];this.grow();this.phase='wait';this.clock=.8;this.index=0;this.hold=0;this.wrong=0;}
+  grow(){const pool=this.tune.length<3?[0,2,4]:this.tune.length<6?[0,1,2,3,4]:[0,1,2,3,4,5];let pick;do pick=pool[Math.min(pool.length-1,Math.floor(this.random()*pool.length))];while(NOTES[pick]===this.tune.at(-1)&&this.random()<.95);this.tune.push(NOTES[pick]);if(this.tune.length<2)this.grow();}
+  step(dt,{note}){
+    const events=[];if(this.over)return events;this.time+=dt;this.clock-=dt;
+    if(this.phase==='wait'){if(this.clock<=0){this.phase='listen';this.index=-1;this.clock=0;}return events;}
+    if(this.phase==='listen'){if(this.clock<=0){this.index++;if(this.index>=this.tune.length){this.phase='sing';this.index=0;this.hold=0;this.clock=7;}else{this.clock=.62;events.push({type:'tone',note:this.tune[this.index]});}}return events;}
+    const want=this.tune[this.index],off=note===null?null:Math.abs(((note-want.semi+6)%12+12)%12-6);
+    if(off!==null&&off<=1.2)this.hold+=dt;else this.hold=Math.max(0,this.hold-dt*.8);
+    if(this.hold>=.32){this.score+=10;events.push({type:'got',note:want});this.index++;this.hold=0;this.clock=7;
+      if(this.index>=this.tune.length){events.push({type:'round'});this.score+=5*this.tune.length;this.grow();this.phase='wait';this.clock=1.1;}}
+    else if(this.clock<=0){this.hurt(events);this.phase='wait';this.clock=1.2;}
+    return events;
+  }
+}

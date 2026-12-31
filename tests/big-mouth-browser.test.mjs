@@ -1,0 +1,60 @@
+// Plays Big Mouth in Chromium with a scripted voice in place of a microphone.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {resolve,extname,join} from 'node:path';
+import {chromium} from 'playwright';
+
+const root=existsSync('_site/games/big-mouth')?resolve('_site/games/big-mouth'):resolve('big-mouth'),shots=process.env.SHOTS,rate=48000,dir=await mkdtemp(join(tmpdir(),'big-mouth-'));
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2'};
+const server=createServer(async(q,s)=>{try{const p=new URL(q.url,'http://x').pathname,f=resolve(root,'.'+(p==='/'?'/index.html':p));if(!f.startsWith(root+'/'))throw 0;const d=await readFile(f);s.writeHead(200,{'content-type':mime[extname(f)]||'application/octet-stream'});s.end(d);}catch{s.writeHead(404);s.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+// script: [seconds, loudness 0-1, Hz]
+async function wav(name,script){
+  const total=Math.round(script.reduce((n,[s])=>n+s,0)*rate),data=Buffer.alloc(44+total*2);data.write('RIFF',0);data.writeUInt32LE(36+total*2,4);data.write('WAVEfmt ',8);data.writeUInt32LE(16,16);data.writeUInt16LE(1,20);data.writeUInt16LE(1,22);data.writeUInt32LE(rate,24);data.writeUInt32LE(rate*2,28);data.writeUInt16LE(2,32);data.writeUInt16LE(16,34);data.write('data',36);data.writeUInt32LE(total*2,40);
+  let at=0;for(const [s,gain,hz] of script)for(let i=0;i<Math.round(s*rate);i++,at++){const t=at/rate*hz*2*Math.PI,v=gain*(Math.sin(t)*.5+Math.sin(2*t)*.35+Math.sin(3*t)*.15)+(Math.random()-.5)*.002;data.writeInt16LE(Math.round(Math.max(-1,Math.min(1,v))*32767),44+at*2);}
+  const path=join(dir,name+'.wav');await writeFile(path,data);return path;
+}
+async function open(voice,{deny=false,wide=false}={}){
+  const args=['--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required'];if(!deny)args.push('--use-fake-ui-for-media-stream');if(voice)args.push('--use-file-for-fake-audio-capture='+voice);if(process.env.FACE)args.push('--use-file-for-fake-video-capture='+process.env.FACE);
+  const browser=await chromium.launch({headless:true,args}),page=await browser.newPage({viewport:wide?{width:1280,height:800}:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
+  return {browser,page,errors,shot:n=>shots?page.screenshot({path:join(shots,n+'.png')}):null,score:async()=>Number(await page.locator('#score').textContent())};
+}
+const fits=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+const setup=[[2.6,0,200],[.6,.08,200]];
+async function splash(){
+  const {browser,page,errors,shot,score}=await open(await wav('splash',[...setup,[3.2,0,200],...Array(30).fill([[.45,.6,240],[.4,0,240]]).flat()]));
+  try{
+    assert.ok(await fits(page));await page.waitForTimeout(300);await shot('menu');
+    await page.locator('[data-game=splash]').click();await page.getByText('Now say “splash!”').waitFor();await shot('tune');
+    await page.locator('#hud').waitFor({timeout:15000});await page.waitForFunction(()=>Number(document.querySelector('#score').textContent)>=10,null,{timeout:20000});await shot('splash');
+    assert.ok(await page.evaluate(()=>document.querySelector('#face').videoWidth>0),'the face must be on screen');
+    await page.locator('#pause').click();const held=await score();await page.waitForTimeout(400);assert.equal(await score(),held);await page.locator('#resume').click();
+    await page.locator('#ending').waitFor({timeout:45000});await page.waitForTimeout(250);await shot('ending');assert.ok(await page.locator('#photo').isVisible(),'a photo of the loudest moment');
+    await page.locator('#home').click();assert.match(await page.locator('[data-best=splash]').textContent(),/Best \d+/);
+    assert.equal(await page.evaluate(()=>document.querySelector('#face').srcObject),null,'camera and microphone are released');assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}
+async function holes(){
+  const {browser,page,errors,shot}=await open(await wav('holes',[...setup,[.9,0,200],[60,.12,196]]),{wide:true});
+  try{
+    await page.locator('[data-game=holes]').click();await page.getByText('Sing a low “dooo”').waitFor({timeout:12000});
+    await page.locator('#hud').waitFor({timeout:15000});await page.waitForTimeout(3200);await shot('holes');
+    // Holding Do forever: right for every Do, wrong for the rest, so the game ends.
+    await page.locator('#ending').waitFor({timeout:45000});assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}
+async function byHand(){
+  const {browser,page,errors,shot}=await open(null,{deny:true});
+  try{
+    await page.locator('[data-game=copycat]').click();await page.locator('#tune-quiet').click({timeout:10000});await page.locator('#hud').waitFor({timeout:10000});
+    await page.waitForTimeout(900);await shot('copycat');
+    const box=await page.locator('#stage').boundingBox(),y=semi=>box.height*.86-(semi+1)/14*box.height*.62;await page.mouse.move(200,y(0));await page.mouse.down();
+    for(let i=0;i<60&&!Number(await page.locator('#score').textContent());i++){await page.mouse.move(200+i%2,y([0,4,7][Math.floor(i/5)%3]));await page.waitForTimeout(100);}
+    assert.ok(Number(await page.locator('#score').textContent())>=10,'playable without a microphone');assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}
+try{await Promise.all([splash(),holes(),byHand()]);console.log('PASS: voice set-up, shouting, singing, pause, photo, released camera, and play without a microphone');}
+finally{server.close();await rm(dir,{recursive:true,force:true});}

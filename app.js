@@ -8,6 +8,25 @@
  */
 const PROJECTS = [
   {
+    "id": "bigmouth",
+    "repo": "arcade",
+    "url": "https://hambonesoftware.github.io/arcade/games/big-mouth/",
+    "sourcePath": "/tree/main/big-mouth",
+    "title": "Big Mouth",
+    "category": "Arcade",
+    "type": "Voice-controlled face games",
+    "description": "See your own face on screen and play with your voice: shout up giant waves, sing a ball through the holes, and copy the tune.",
+    "emoji": "👄",
+    "sideEmoji": "🦆",
+    "colors": [
+      "#ff6533",
+      "#a8153d",
+      "#ffd447"
+    ],
+    "playable": true,
+    "featured": true
+  },
+  {
     "id": "pigsinspace",
     "repo": "pigs-in-space",
     "title": "Pigs in Space: Cosmic Arcade",
