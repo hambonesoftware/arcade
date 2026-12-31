@@ -26,16 +26,16 @@ async function open(voice,{deny=false,wide=false}={}){
 const fits=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 const setup=[[2.6,0,200],[.6,.08,200]];
 async function sealRun(){
-  const {browser,page,errors,shot,score}=await open(await wav('seal',[...setup,[.8,0,200],...Array(50).fill([[.45,.6,240,ort],[.9,0,240]]).flat()]));
+  const {browser,page,errors,shot,score}=await open(await wav('seal',[...setup,[.8,0,200],...Array(40).fill([[.45,.6,240,ort],[.5,0,240],[.45,.6,240,ort],[.5,0,240],[.45,.6,240,ort],[1.8,0,240]]).flat()]));
   try{
     assert.ok(await fits(page));await page.waitForTimeout(300);await shot('menu');
-    // Start at the last level: barking on a fixed beat soon ends it, one way or the other.
-    await page.evaluate(()=>localStorage.setItem('bigmouth-level',4));
+    // Start at the third level, where this uneven beat always ends the game before long.
+    await page.evaluate(()=>localStorage.setItem('bigmouth-level',2));
     await page.locator('[data-game=seal]').click();await page.locator('#tune-title',{hasText:'Bark “ort!”'}).waitFor({timeout:12000});await shot('tune');
     await page.locator('#hud').waitFor({timeout:15000});await page.waitForFunction(()=>Number(document.querySelector('#score').textContent)>=10,null,{timeout:20000});await shot('seal');for(let i=2;i<6;i++){await page.waitForTimeout(1300);await shot('seal'+i);}
     assert.ok(await page.evaluate(()=>document.querySelector('#face').videoWidth>0),'the face must be on screen');
     await page.locator('#pause').click();const held=await score();await page.waitForTimeout(400);assert.equal(await score(),held);await page.locator('#resume').click();
-    await page.locator('#ending').waitFor({timeout:60000});await page.waitForTimeout(250);await shot('ending');assert.ok(await page.locator('#photo').isVisible(),'a photo of the loudest moment');
+    await page.locator('#ending').waitFor({timeout:110000});await page.waitForTimeout(250);await shot('ending');assert.ok(await page.locator('#photo').isVisible(),'a photo of the loudest moment');
     await page.locator('#home').click();assert.match(await page.locator('[data-best=seal]').textContent(),/Best \d+/);
     assert.equal(await page.evaluate(()=>document.querySelector('#face').srcObject),null,'camera and microphone are released');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
@@ -72,6 +72,29 @@ async function pingPongByHand(){
     await page.waitForFunction(()=>document.querySelector('#lives strong').textContent==='1',null,{timeout:6000});assert.equal(await page.locator('#score').textContent(),'0');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
+async function sprint(){
+  const three=(hz,sound)=>[.12,.2,.45].flatMap(v=>[[.35,v,hz,sound],[.35,0,hz]]);
+  const {browser,page,errors,shot}=await open(await wav('sprint',[...setup,[1.3,0,200],...three(220,uh),[1.4,0,200],...three(200,oo),[2.5,0,200],...Array(60).fill([[.35,.4,220,uh],[.6,0,200],[.35,.4,200,oo],[.6,0,200]]).flat()]));
+  try{
+    await page.locator('[data-game=sprint]').click();await page.locator('#tune-title',{hasText:'Player One'}).waitFor({timeout:15000});await page.locator('#hud').waitFor({timeout:30000});assert.ok(await fits(page));
+    await page.evaluate(()=>{window.said=[];const el=document.querySelector('#shout');new MutationObserver(()=>said.push(el.textContent)).observe(el,{childList:true});});
+    // Both players run at once, by thumb, and shout when the dash is ready.
+    const run=page.evaluate(async()=>{const c=document.querySelector('#stage'),w=innerWidth,y=innerHeight*.9;for(let i=0;i<900&&document.querySelector('#ending').hidden;i++){for(const x of [w*(i%2?.36:.12),w*(i%2?.88:.62)])c.dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,pointerId:9,bubbles:true}));await new Promise(r=>setTimeout(r,125));}}).catch(()=>{});
+    for(let i=0;i<8;i++){await page.waitForTimeout(1700);await shot('sprint'+i);}
+    await page.locator('#ending').waitFor({timeout:80000});await page.waitForTimeout(250);await shot('sprint-ending');assert.match(await page.locator('#ending-title').textContent(),/Player (One|Two) wins/);
+    assert.ok(await page.evaluate(()=>said.some(t=>/^(Dash|Zoom)!$/.test(t))),'a shout sets off a dash');
+    await page.locator('#home').click();await run;assert.match(await page.locator('[data-best=sprint]').textContent(),/Fastest \d+\.\d\d s/);assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}
+async function sprintByHand(){
+  const {browser,page,errors,shot}=await open(null,{deny:true,wide:true});
+  try{
+    await page.locator('[data-game=sprint]').click();await page.locator('#tune-quiet').click({timeout:10000});await page.locator('#hud').waitFor({timeout:10000});
+    // Two runs on the arrow keys while One stands still, so Two must win.
+    for(let i=0;i<330&&await page.locator('#ending').isHidden();i++){await page.keyboard.press(i%2?'ArrowLeft':'ArrowRight');if(i%12===0)await page.keyboard.press('ArrowUp');if(i===60)await shot('sprint-hand');await page.waitForTimeout(95);}
+    await page.locator('#ending').waitFor({timeout:15000});assert.match(await page.locator('#ending-title').textContent(),/Player Two wins/);assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}
 async function byHand(){
   const {browser,page,errors,shot}=await open(null,{deny:true});
   try{
@@ -82,5 +105,5 @@ async function byHand(){
     assert.ok(Number(await page.locator('#score').textContent())>=10,'playable without a microphone');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
-try{await Promise.all([sealRun(),wrongSound(),holes(),byHand(),pingPong(),pingPongByHand()]);console.log('PASS: voice set-up, barking, ping pong, wrong sounds, singing, pause, photo, released camera, and play without a microphone');}
+try{await Promise.all([sealRun(),wrongSound(),holes(),byHand(),pingPong(),pingPongByHand()]);await Promise.all([sprint(),sprintByHand()]);console.log('PASS: voice set-up, barking, ping pong, sprint, wrong sounds, singing, pause, photo, released camera, and play without a microphone');}
 finally{server.close();await rm(dir,{recursive:true,force:true});}

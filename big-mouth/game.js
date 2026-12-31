@@ -1,16 +1,16 @@
-import {NOTES,Voice,SealRun,Holes,Copycat,PingPong,Words,WIN,NET,loudness,pitch,vowel,midi,hertz,median} from './engine.js';
+import {NOTES,Voice,SealRun,Holes,Copycat,PingPong,Sprint,Words,Ears,WIN,NET,TRACK,loudness,pitch,vowel,midi,hertz,median} from './engine.js';
 const $=id=>document.getElementById(id),video=$('face'),stage=$('stage'),g=stage.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const INK='#24112b',CREAM='#fff3da',BUTTER='#ffd447',ORANGE='#ff6533',LIP='#d81e4f';
-const games={seal:SealRun,holes:Holes,copycat:Copycat,pong:PingPong},names={seal:'Ort! Ort!',holes:'Do Re Mi',copycat:'Copycat',pong:'Ping Pong'};
+const games={seal:SealRun,holes:Holes,copycat:Copycat,pong:PingPong,sprint:Sprint},names={seal:'Ort! Ort!',holes:'Do Re Mi',copycat:'Copycat',pong:'Ping Pong',sprint:'Sprint'};
 const WHO=['One','Two'],TEAM=[ORANGE,'#a06be0'],words=new Words(),faces=[0,1].map(()=>Object.assign(document.createElement('canvas'),{width:480,height:480}));
-const voice=new Voice();
+const voice=new Voice(),duo=()=>kind==='pong'||kind==='sprint',clock=n=>((6000-n)/100).toFixed(2)+' s';
 let audio=null,ear=null,source=null,buffer=null,stream=null,muteUntil=0;
-let game=null,kind='',state='menu',run=0,last=0,touch=null,hand=false,W=0,H=0,bits=[],shake=0,peak=0,peakAt=0,sung=null,sungFor=0,spoken=false,scolded=0,taps=[],loudest=[0,0],view=null,told={};
+let game=null,kind='',state='menu',run=0,last=0,touch=null,hand=false,W=0,H=0,bits=[],shake=0,peak=0,peakAt=0,sung=null,sungFor=0,spoken=false,scolded=0,taps=[],feet=[],loudest=[0,0],view=null,told={};
 
 const store={get(k){try{return Number(localStorage.getItem('bigmouth-'+k))||0;}catch{return 0;}},set(k,v){try{localStorage.setItem('bigmouth-'+k,v);}catch{}}};
 function show(id){for(const s of ['menu','tune','paused','ending'])$(s).hidden=s!==id;$('hud').hidden=state!=='play'&&state!=='paused';document.body.classList.toggle('playing',state==='play');document.body.classList.toggle('setup',state==='tune');}
-function bests(){for(const el of document.querySelectorAll('[data-best]')){const n=store.get(el.dataset.best);el.textContent=n?(el.dataset.best==='pong'?'Longest rally ':'Best ')+n:'';}}
+function bests(){for(const el of document.querySelectorAll('[data-best]')){const n=store.get(el.dataset.best);el.textContent=n?el.dataset.best==='sprint'?'Fastest '+clock(n):(el.dataset.best==='pong'?'Longest rally ':'Best ')+n:'';}}
 function size(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;stage.width=W*d;stage.height=H*d;g.setTransform(d,0,0,d,0,0);}
 addEventListener('resize',size);size();
 
@@ -29,7 +29,10 @@ async function listen(){
 function hush(){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;document.body.classList.remove('live');}
 function hear(wantPitch){if(!ear)return {db:-100,hz:null};ear.getFloatTimeDomainData(buffer);const db=loudness(buffer);return {db,hz:wantPitch&&db>voice.floor+6?pitch(buffer,audio.sampleRate):null};}
 // Barks are rough and slide in pitch, so they need less of a clear note than singing does.
-function hearBark(){const {db}=hear(false);return {db,shape:ear&&db>voice.floor+6&&pitch(buffer,audio.sampleRate,.55)?vowel(buffer,audio.sampleRate):null};}
+function hearBark(){const {db}=hear(false),hz=ear&&db>voice.floor+6?pitch(buffer,audio.sampleRate,.55):null;return {db,shape:hz&&hz<760?vowel(buffer,audio.sampleRate,hz):null};}
+// Catch the same word a few times over, each time as its own list of moments.
+async function threeTimes(ms){const takes=[];let now=[],gap=0;const done=()=>{if(now.length>=5)takes.push(now);now=[];};
+  const ok=await sample(ms,()=>{const h=hearBark();if(h.db>voice.floor+9){gap=0;now.push(h);}else if(++gap===5)done();meter(takes.length/3);return takes.length>=3;});done();return ok&&takes;}
 function tone(freq,length=.5,type='triangle',volume=.22,listenAgain=true){if(!audio)return;const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=freq;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(volume,t+.02);v.gain.exponentialRampToValueAtTime(.001,t+length);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+length);
   // Do not mistake the game's own notes for singing.
   if(listenAgain)muteUntil=Math.max(muteUntil,performance.now()+length*1000+120);}
@@ -47,22 +50,21 @@ async function begin(next,again=false){
   if(!spoken||again){
     // The microphone settles for a moment after it opens.
     ask('Shhh','Stay quiet for a second.');await wait(500);if(id!==run)return;
-    const quiet=[];if(!await sample(1300,({db})=>{quiet.push(db);meter((db+90)/90);}))return;
+    const quiet=[],hello=[];if(!await sample(1300,({db})=>{quiet.push(db);meter((db+90)/90);}))return;
     const floor=median(quiet);let loud=-100,heard=0;ask('Now say “hello”','In your normal voice.');
-    const ok=await sample(9000,({db},now)=>{meter((db-floor)/45);if(db>floor+12){loud=Math.max(loud,db);heard=heard||now;}return heard&&now-heard>900;});if(!ok)return;
+    const ok=await sample(9000,({db,hz},now)=>{meter((db-floor)/45);if(db>floor+12){hello.push({db,shape:hz?vowel(buffer,audio.sampleRate,hz):null});loud=Math.max(loud,db);heard=heard||now;}return heard&&now-heard>900;});if(!ok)return;
     if(!heard){ask('I can’t hear you','Check that your microphone is on and nothing covers it.',{bar:false,quiet:true});return;}
-    voice.tune(quiet,loud);spoken=true;
+    voice.tune(quiet,loud);voice.ears.ignore(hello);words.ignore(hello);spoken=true;
   }
   if(next==='seal'&&(!voice.ort||again)){
     for(let tries=0;;tries++){
-      ask(tries?'More like “ort!”':'Bark “ort!”',tries?'Round your lips, like a seal: ort, ort, ort!':'Like a seal, three times: ort, ort, ort!');const shapes=[];
-      const ok=await sample(8000,()=>{const {shape}=hearBark();if(shape)shapes.push(shape);meter(shapes.length/22);return shapes.length>=22;});if(!ok)return;
-      if(voice.learn(shapes))break;
+      ask(tries?'More like “ort!”':'Bark “ort!”',tries?'Round your lips, like a seal: ort, ort, ort!':'Like a seal, three times, louder each time: ort, ort, ORT!');const takes=await threeTimes(9000);if(!takes)return;
+      if(takes.length>1&&voice.learn(takes))break;
       if(tries>=3){ask('That’s a tough bark','Say “ort” with a round mouth, a little closer to the microphone.',{bar:false,quiet:true});return;}
     }
     say('Good seal!');await wait(900);if(id!==run)return;
   }
-  if(next==='pong'){if(!words.known[1]||again){if(!await learnWords(id))return;}}
+  if(duo()){if(!words.ready||again){if(!await learnWords(id))return;}}
   else if(next!=='seal'&&(voice.home===null||again)){
     ask('Sing a low “dooo”','Pick a comfortable low note and hold it. That is your Do.');const got=[];
     const ok=await sample(14000,({hz})=>{if(hz){const m=midi(hz);if(got.length&&Math.abs(m-median(got))>1.5)got.length=0;got.push(m);}else if(got.length)got.splice(0,2);meter(got.length/40);return got.length>=40;});if(!ok)return;
@@ -71,15 +73,14 @@ async function begin(next,again=false){
   }
   await countdown(id);
 }
-const byTouch=()=>kind==='pong'?'You can play by tapping: One on the left half, Two on the right.':'You can play by dragging up and down.';
+const byTouch=()=>kind==='sprint'?'You can still race: tap your feet, then tap your runner to dash.':kind==='pong'?'You can play by tapping: One on the left half, Two on the right.':'You can play by dragging up and down.';
 async function learnWords(id){
   for(let round=0;round<2;round++){
     for(const p of [0,1]){
       const word=WHO[p].toLowerCase();
       for(let tries=0;;tries++){
-        ask(`Player ${WHO[p]}: “${word}!”`,`Sit on the ${p?'right':'left'}. Say “${word}!” three times.`);const frames=[];let bursts=0,length=0,gap=0;
-        const ok=await sample(9000,()=>{const h=hearBark();if(h.db>voice.floor+9){gap=0;length++;frames.push(h);if(length===5)bursts++;}else if(++gap>5)length=0;meter(bursts/3);return bursts>=3&&gap>5;});if(!ok)return false;
-        if(bursts>=2&&words.learn(p,frames))break;
+        ask(`Player ${WHO[p]}: “${word}!”`,`Sit on the ${p?'right':'left'}. Say “${word}!” three times, louder each time.`);const takes=await threeTimes(9000);if(!takes)return false;
+        if(takes.length>1&&words.teach(p,takes))break;
         if(tries>=2){ask('I didn’t catch that',`Say “${word}!” a little louder, close to the microphone.`,{bar:false,quiet:true});return false;}
       }
       say('Got it!');await wait(700);if(id!==run)return false;
@@ -89,10 +90,10 @@ async function learnWords(id){
   }
   return true;
 }
-async function countdown(id){show(null);for(const n of ['3','2','1']){say(n);tone(440,.12,'square',.05);await wait(620);if(id!==run)return;}start();say(kind==='copycat'?'Listen':kind==='seal'?game.name:'Go!');}
-function start(){game=new games[kind](Math.random,store.get('level'));taps=[];loudest=[0,0];if(hand)game.lag=0;view=null;told={};voice.level=0;voice.note=null;bits=[];peak=0;sung=null;sungFor=0;touch=null;state='play';show(null);last=performance.now();lives();$('score').textContent='0';}
+async function countdown(id){show(null);for(const n of ['3','2','1']){say(n);tone(440,.12,'square',.05);await wait(620);if(id!==run)return;}start();say(kind==='copycat'?'Listen':kind==='seal'?game.name:kind==='sprint'?'Get set':'Go!');}
+function start(){game=new games[kind](Math.random,store.get('level'));taps=[];feet=[];words.rest();voice.ears.rest();loudest=[0,0];if(hand)game.lag=0;view=null;told={};voice.level=0;voice.note=null;bits=[];peak=0;sung=null;sungFor=0;touch=null;state='play';show(null);last=performance.now();lives();$('score').textContent='0';}
 function say(text){const el=$('shout');el.textContent=text;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
-function lives(){if(kind==='pong'){$('score-label').textContent='One';$('lives').setAttribute('aria-label','Player Two has '+game.points[1]);$('lives').innerHTML='<div class="two"><small>Two</small><strong>'+game.points[1]+'</strong></div>';return;}$('score-label').textContent='Score';const n=game.lives;$('lives').setAttribute('aria-label',n+(n===1?' life left':' lives left'));$('lives').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 34 21" class="${i<n?'':'gone'}"><path d="M1 9C6 5 10 1 13 1c2 0 3 2 4 2s2-2 4-2c3 0 7 4 12 8-3 7-9 11-16 11S4 16 1 9Z" fill="${LIP}" stroke="${CREAM}" stroke-width="1.6"/></svg>`).join('');}
+function lives(){if(duo()){$('score-label').textContent='One';$('lives').setAttribute('aria-label','Player Two has '+game.points[1]);$('lives').innerHTML='<div class="two"><small>Two</small><strong>'+game.points[1]+'</strong></div>';return;}$('score-label').textContent='Score';const n=game.lives;$('lives').setAttribute('aria-label',n+(n===1?' life left':' lives left'));$('lives').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 34 21" class="${i<n?'':'gone'}"><path d="M1 9C6 5 10 1 13 1c2 0 3 2 4 2s2-2 4-2c3 0 7 4 12 8-3 7-9 11-16 11S4 16 1 9Z" fill="${LIP}" stroke="${CREAM}" stroke-width="1.6"/></svg>`).join('');}
 function pause(){if(state!=='play')return;state='paused';show('paused');$('resume').focus();}
 async function resume(){const id=++run;if(!hand)try{await listen();}catch{hand=true;}if(id!==run)return;state='tune';await countdownResume(id);}
 async function countdownResume(id){show(null);say('Ready?');await wait(900);if(id!==run)return;state='play';show(null);last=performance.now();}
@@ -101,7 +102,8 @@ function finish(){
   $('ending-title').textContent=record&&game.score?'New best!':game.score>=100?'What a voice!':'Ort again?';if(kind!=='seal'&&!(record&&game.score))$('ending-title').textContent=game.score>=100?'What a voice!':'One more time?';
   if(game.won)$('ending-title').textContent='Top seal!';$('ending-score').textContent=(game.won?'All five levels finished: ':kind==='seal'?'Level '+(game.level+1)+': ':names[kind]+': ')+game.score+' points'+(record||!best?'':'. Your best is '+best+'.');
   if(kind==='pong'){const w=game.winner;$('ending-title').textContent='Player '+WHO[w]+' wins!';$('ending-score').textContent=game.points.join('–')+'. Longest rally: '+game.longest+(game.longest===1?' hit':' hits')+(record&&best?', a new record!':'.');peak=winningFace(w);}
-  $('photo').hidden=!peak;$('save-photo').hidden=!peak;$('photo-caption').textContent=kind==='pong'?'The winning face':kind==='seal'?'Your loudest moment':'Your finest note';bests();
+  if(kind==='sprint'){const w=game.winner;$('ending-title').textContent='Player '+WHO[w]+' wins!';$('ending-score').textContent=game.points.join('–')+'. Fastest race: '+game.best.toFixed(2)+' seconds'+(record&&best?', a new record!':'.');peak=winningFace(w);}
+  $('photo').hidden=!peak;$('save-photo').hidden=!peak;$('photo-caption').textContent=duo()?'The winning face':kind==='seal'?'Your loudest moment':'Your finest note';bests();
   setTimeout(()=>{if(state==='over'){show('ending');$('again').focus();}},900);
 }
 function home(){run++;state='menu';game=null;hush();bests();show('menu');g.clearRect(0,0,W,H);}
@@ -117,17 +119,17 @@ function snapFace(p,worth){if(!seen()||worth<=loudest[p])return;loudest[p]=worth
 function winningFace(p){if(!loudest[p])return 0;$('best-face').getContext('2d').drawImage(faces[p],0,0);return loudest[p];}
 function hearWords(dt,now){
   if(hand){const s=taps;taps=[];voice.level*=.9;for(const w of s)voice.level=w.power;return s;}
-  const h=now<muteUntil?{db:-120,shape:null}:hearBark();voice.update(h.db,null,dt);const player=words.hear(h.db>voice.floor+8,h.shape,dt,game.due);return player===null?[]:[{player,power:voice.level}];
+  const h=now<muteUntil?{db:-120,shape:null}:hearBark();voice.update(h.db,null,dt);const player=words.listen(h.db>voice.floor+8,h.db,h.shape,dt,game.due);return player===null?[]:[{player,power:voice.level}];
 }
 function handVoice(dt){const want=touch??0;voice.level+=(want-voice.level)*Math.min(1,dt*12);voice.note=touch===null?null:touch*14-1;}
 function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   if(state==='play'){
-    let input=voice;if(kind==='pong')input={swings:hearWords(dt,now)};else if(hand)handVoice(dt);else{const muted=now<muteUntil;if(kind==='seal'){const h=muted?{db:-120,shape:null}:hearBark();if(voice.bark(h.db,h.shape,dt)&&now-scolded>2500){scolded=now;say('Say ort!');}}else{const h=hear(true);voice.update(muted?-120:h.db,muted?null:h.hz,dt);}}
+    let input=voice;if(duo()){input={swings:hearWords(dt,now),steps:feet};feet=[];}else if(hand)handVoice(dt);else{const muted=now<muteUntil;if(kind==='seal'){const h=muted?{db:-120,shape:null}:hearBark();if(voice.bark(h.db,h.shape,dt)&&now-scolded>2500){scolded=now;say('Say ort!');}}else{const h=hear(true);voice.update(muted?-120:h.db,muted?null:h.hz,dt);}}
     for(const e of game.step(dt,input))react(e);
-    if(kind==='pong'){}else if(kind==='seal')snap(voice.level,now);else if(voice.note!==null){sungFor=sung!==null&&Math.abs(sung-voice.note)<.8?sungFor+dt:0;sung=voice.note;snap(Math.min(1,sungFor/4+.01),now);}
-    $('score').textContent=kind==='pong'?game.points[0]:game.score;
-  }else if(state==='tune'&&kind==='pong'&&!game)drawSeats();
+    if(duo()){}else if(kind==='seal')snap(voice.level,now);else if(voice.note!==null){sungFor=sung!==null&&Math.abs(sung-voice.note)<.8?sungFor+dt:0;sung=voice.note;snap(Math.min(1,sungFor/4+.01),now);}
+    $('score').textContent=duo()?game.points[0]:game.score;
+  }else if(state==='tune'&&duo()&&!game)drawSeats();
   if(game&&state!=='menu')draw(now,dt);
 }
 function react(e){
@@ -151,6 +153,16 @@ function react(e){
     if(e.type==='whiff')say('Too soon!');
     if(e.type==='point'){lives();say(e.why==='out'?'Out!':'Point '+WHO[e.player]+'!');}
   }
+  if(kind==='sprint'){
+    const p=e.player,spot=p===undefined?null:lanes().body(p);
+    if(e.type==='gun'){say('Go!');tone(180,.18,'square',.12);}
+    if(e.type==='early')say(WHO[p]+' jumped the gun!');
+    if(e.type==='step'&&Math.random()<.4)burst(spot[0]-spot[2]*.5,spot[1]+spot[2]*1.7,1,CREAM,60);
+    if(e.type==='ready')tick(1900,.05);
+    if(e.type==='dash'){say(e.power>.7?'Zoom!':'Dash!');burst(...spot.slice(0,2),14,TEAM[p],320);snapFace(p,e.power);shake=calm.matches?0:.12;}
+    if(e.type==='finish'){lives();snapFace(p,.2);burst(...spot.slice(0,2),26,BUTTER,420);say(e.close?'Photo finish!':WHO[p]+' wins!');}
+    if(e.type==='line'){view=null;say('Race '+game.race);}
+  }
   if(e.type==='through'){tone(hertz(84),.12,'sine',.1);const {ball}=lane();burst(...ball(game.ball),e.perfect?16:7,BUTTER,240);if(e.perfect)say('Perfect '+e.note.name.toLowerCase()+'!');}
   if(e.type==='got')burst(W/2,H*.45,10,BUTTER,260);
   if(e.type==='round')say('Got it!');
@@ -167,10 +179,10 @@ const path=(fill,fn,line=5)=>{g.beginPath();fn();g.fillStyle=fill;g.fill();if(li
 function label(text,x,y,px,fill=CREAM){g.font=`400 ${px}px Bowlby, "Arial Black", sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=px*.28;g.strokeStyle=INK;g.strokeText(text,x,y);g.fillStyle=fill;g.fillText(text,x,y);}
 function draw(now,dt){
   const t=now/1000;g.clearRect(0,0,W,H);
-  if(!document.body.classList.contains('live')){g.fillStyle='#ff8a4c';g.fillRect(0,0,W,H);if(kind!=='pong')mouth(W/2,H*.36,Math.min(W*.5,H*.36),voice.level||(voice.note!==null&&game?.kind!=='seal'?.5:0));}
+  if(!document.body.classList.contains('live')){g.fillStyle='#ff8a4c';g.fillRect(0,0,W,H);if(!duo())mouth(W/2,H*.36,Math.min(W*.5,H*.36),voice.level||(voice.note!==null&&game?.kind!=='seal'?.5:0));}
   video.style.transform=`scaleX(-1) scale(${1+(state==='play'&&!calm.matches?voice.level*.05:0)})`;
   g.save();if(shake>0){shake-=dt;g.translate(Math.sin(t*70)*shake*26,Math.cos(t*61)*shake*18);}
-  if(game.kind==='seal')drawSeal(t,dt);else if(game.kind==='pong')drawPong(t);else if(game.kind==='holes')drawHoles(t);else drawCopycat(t);
+  if(game.kind==='seal')drawSeal(t,dt);else if(game.kind==='pong')drawPong(t);else if(game.kind==='sprint')drawSprint(t,dt);else if(game.kind==='holes')drawHoles(t);else drawCopycat(t);
   for(const b of bits){b.life-=dt*1.4;b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;path(b.color,()=>g.arc(b.x,b.y,Math.max(0,b.r*b.life),0,7),2.5);}bits=bits.filter(b=>b.life>0);
   g.restore();
 }
@@ -288,6 +300,51 @@ function drawPong(t){
   if(game.phase==='serve'&&game.clock<=0&&!game.over)label((hand?'Tap to serve':word+' to serve'),W/2,H*.2,px,BUTTER);
   if(game.phase==='rally'&&b.d>.5===!!due&&!game.whiffed&&!game.out){const left=Math.max(0,game.until),hot=left<.3;g.beginPath();g.arc(x,y,r*1.2+left*r*2.4,0,7);g.lineWidth=10;g.strokeStyle=INK;g.stroke();g.lineWidth=5.5;g.strokeStyle=hot?BUTTER:CREAM;g.stroke();label(hand?'Tap!':word,x+(due?-1:1)*r*.3,y-r*1.75,px*(hot?1.15:1),hot?BUTTER:CREAM);}
 }
+// Sprint: two lanes seen from the side and a little above, with four foot pads along the bottom.
+function pads(){const h=Math.min(150,H*.2),gap=8,side=Math.max(10,(W-1100)/2),w=(W-side*2-gap*5)/4,y=H-h-Math.max(12,H*.018);return [0,1,2,3].map(i=>({player:i>>1,foot:i&1,x:side+i*(w+gap)+(i>1?gap*2:0),y,w,h}));}
+function press(x,y){const pad=pads().find(p=>x>p.x-4&&x<p.x+p.w+4&&y>p.y-10);if(pad)feet.push({player:pad.player,foot:pad.foot});else if(hand)for(const p of [1,0]){const [bx,by,r]=lanes().body(p);if(Math.hypot(x-bx,y-by-r*.6)<r*2.2){taps.push({player:p,power:.6});break;}}}
+function lanes(){
+  const floor=pads()[0].y,u=Math.min(W/11,H*.055),wide=Math.min(H*.165,W*.36),near=floor-Math.max(26,H*.045),r=Math.min(H*.062,W*.105,58),lead=view??0;
+  const sx=(x,lane=0)=>W*.5+(x-lead)*u+(lane-.5)*wide*.34,ground=lane=>near-(.58-lane*.5)*wide;
+  return {u,wide,near,r,sx,ground,body:p=>[Math.min(W-r*1.2,Math.max(r*1.2,sx(game.runners[p].x,1-p))),ground(p)-r*2.5,r]};
+}
+function drawSprint(t,dt){
+  const [a,b]=game.runners,ahead=Math.max(a.x,b.x),mid=(a.x+b.x)/2,span=W/lanes().u,goal=Math.max(mid,ahead-span*.27)+span*.06;view=view===null||calm.matches?goal:view+(goal-view)*Math.min(1,dt*7);
+  const {u,wide,near,r,sx,ground,body}=lanes(),from=Math.floor(view-span*.75),to=Math.ceil(view+span*.75),edge=l=>near-(1-l)*wide;
+  // Lane 0 is the far one. The track leans back, like the table in Ping Pong.
+  const X=(x,l)=>sx(x,1-l),slab=(x0,x1,l0,l1,c,line=0)=>path(c,()=>{g.moveTo(X(x0,l0),edge(l0));g.lineTo(X(x1,l0),edge(l0));g.lineTo(X(x1,l1),edge(l1));g.lineTo(X(x0,l1),edge(l1));g.closePath();},line);
+  slab(from,to,-.06,1.06,'#c8452f');for(let x=Math.max(0,Math.floor(from/5)*5);x<=TRACK;x+=5)slab(x,x+.12,-.0,1,'#fff3da66');
+  slab(TRACK-.5,TRACK+.5,0,1,CREAM);for(let i=0;i<8;i++)slab(TRACK-(i%2?.5:0),TRACK+(i%2?0:.5),i/8,(i+1)/8,INK);slab(-.3,-.1,0,1,CREAM);
+  for(const l of [0,.5,1]){g.beginPath();g.moveTo(X(from,l),edge(l));g.lineTo(X(to,l),edge(l));g.lineWidth=5;g.strokeStyle=CREAM;g.stroke();}
+  for(let x=Math.max(10,Math.ceil(from/10)*10);x<TRACK;x+=10)label(x+' m',X(x,-.06),edge(-.06)-14,15);
+  if(TRACK<to){const px=X(TRACK,0),py=edge(0),qx=X(TRACK,1),qy=edge(1),tall=r*4.6;for(const [x,y] of [[px,py],[qx,qy]])path(LIP,()=>g.roundRect(x-5,y-tall,10,tall,4),3);path(BUTTER,()=>{g.moveTo(px,py-tall);g.lineTo(qx,qy-tall);g.lineTo(qx,qy-tall+r*.8);g.lineTo(px,py-tall+r*.8);g.closePath();},4);}
+  for(const p of [0,1])runner(p,t);
+  // How far each has come.
+  const bx=Math.max(24,W*.08),bw=W-bx*2,by=Math.max(92,H*.115);path(INK,()=>g.roundRect(bx,by-5,bw,10,5),0);path(CREAM,()=>g.roundRect(bx+bw-5,by-15,7,30,3),3);
+  for(const p of [0,1])path(TEAM[p],()=>g.arc(bx+bw*Math.min(1,game.runners[p].x/TRACK),by+(p?9:-9),10,0,7),4);
+  for(const pad of pads()){const q=game.runners[pad.player],next=q.foot===null?pad.foot===0:q.foot!==pad.foot;path(next&&game.phase==='run'?TEAM[pad.player]:'#5b4263',()=>g.roundRect(pad.x,pad.y,pad.w,pad.h,20),5);
+    label(pad.foot?'R':'L',pad.x+pad.w/2,pad.y+pad.h*.5,Math.min(pad.w,pad.h)*.62);}
+  // The dash bar sits over each player's own pads.
+  for(const p of [0,1]){const q=game.runners[p],[l,m]=pads().filter(d=>d.player===p),w=m.x+m.w-l.x,y=l.y-19,full=q.fuel>=1;path(INK,()=>g.roundRect(l.x,y,w,13,7),0);if(q.fuel>.05)path(full?BUTTER:CREAM,()=>g.roundRect(l.x+2,y+2,(w-4)*q.fuel,9,5),0);
+    if(full&&game.phase==='run'){const [x,yy]=body(p);label(hand?'Tap me!':'“'+WHO[p].toLowerCase()+'!”',x,yy-r*1.7,Math.min(30,W*.068)*(calm.matches?1:1+Math.sin(t*12)*.06),BUTTER);}}
+  if(game.phase==='set'&&game.race===1)label('Left, right, left, right!',W/2,H*.2,Math.min(30,W*.066),BUTTER);
+  if(game.phase==='won')label(game.finish.toFixed(2)+' s',W/2,H*.2,Math.min(44,W*.1),BUTTER);
+}
+function runner(p,t){
+  const {body}=lanes(),q=game.runners[p],[x,y,r]=body(p),going=q.v>.4,k=q.stride*1.9,lean=Math.min(.32,(q.pace||0)*.022)+(q.dash>0?.12:0),hop=going?Math.abs(Math.sin(k))*r*.14:0,dark=p?'#6f3fae':'#c93f16';
+  g.fillStyle='#24112b66';g.beginPath();g.ellipse(x,y+r*2.5,r*1.05,r*.26,0,0,7);g.fill();
+  if(q.dash>0&&!calm.matches)for(let i=0;i<5;i++){g.beginPath();const yy=y-r*.6+i*r*.62,l=r*(1.4+(i*7%3)*.5);g.moveTo(x-r*1.5,yy);g.lineTo(x-r*1.5-l,yy);g.lineWidth=6;g.lineCap='round';g.strokeStyle=BUTTER;g.stroke();}
+  g.save();g.translate(x,y-hop+r*1.55);g.rotate(q.trip>0?Math.sin(t*22)*.12:0);
+  const limb=(x0,y0,a,b,l,c,w)=>{const mx=x0+Math.sin(a)*l,my=y0+Math.cos(a)*l,ex=mx+Math.sin(b)*l,ey=my+Math.cos(b)*l;for(const [ww,cc] of [[w+7,INK],[w,c]]){g.beginPath();g.moveTo(x0,y0);g.lineTo(mx,my);g.lineTo(ex,ey);g.lineWidth=ww;g.lineCap=g.lineJoin='round';g.strokeStyle=cc;g.stroke();}return [ex,ey];};
+  const leg=(phase,c)=>{const s=going?Math.sin(k+phase):phase?.25:-.25,c2=going?Math.cos(k+phase):0,[fx,fy]=limb(0,0,s*.95,s*.95-Math.max(0,.35+c2*.85),r*.5,c,r*.22);path(CREAM,()=>g.ellipse(fx+r*.1,fy+r*.03,r*.24,r*.12,-Math.max(0,-s)*.5,0,7),3.5);};
+  const top=[Math.sin(lean)*r*.85,-Math.cos(lean)*r*.85],arm=(phase,c)=>{const s=going?Math.sin(k+phase):.15;limb(top[0]*.8,top[1]*.75,s*1.1,s*1.1+1.35,r*.36,c,r*.17);};
+  arm(0,dark);leg(Math.PI,dark);
+  path(TEAM[p],()=>{g.moveTo(-r*.3,r*.08);g.lineTo(top[0]-r*.4,top[1]);g.lineTo(top[0]+r*.4,top[1]);g.lineTo(r*.3,r*.08);g.closePath();},5);label(String(p+1),top[0]*.5,top[1]*.42,r*.42);
+  leg(0,TEAM[p]);arm(Math.PI,TEAM[p]);
+  g.translate(top[0]*1.35,top[1]-r*.72);path(TEAM[p],()=>g.arc(0,0,r*.98,0,7),5);g.save();g.beginPath();g.arc(0,0,r*.85,0,7);g.clip();
+  if(seen()){const f=part(p);g.scale(-1,1);g.drawImage(video,f.x,f.y,f.s,f.s,-r*.9,-r*.9,r*1.8,r*1.8);}else{g.fillStyle=CREAM;g.fillRect(-r,-r,r*2,r*2);for(const e of [-1,1]){g.fillStyle=INK;g.beginPath();g.arc(e*r*.32,-r*.22,r*.1,0,7);g.fill();}mouth(0,r*.3,r,q.dash>0?1:.1);}
+  g.restore();g.restore();
+}
 function drawCopycat(t){
   const n=game.tune.length,cols=Math.min(n,W<560?5:8),step=Math.min(96,(W-24)/cols),rows=Math.ceil(n/cols),top=H*.8-(rows-1)*step/2;
   const singing=game.phase==='sing';
@@ -300,9 +357,10 @@ function drawCopycat(t){
 }
 
 // Without a microphone: drag, or hold the arrow keys or Space.
-stage.onpointerdown=stage.onpointermove=e=>{if(hand&&kind==='pong'){if(e.type==='pointerdown')taps.push({player:e.clientX<W/2?0:1,power:Math.min(1,Math.max(.1,1.15-e.clientY/H))});return;}if(!hand||e.type==='pointermove'&&!e.buttons)return;touch=Math.min(1,Math.max(0,(H*.86-e.clientY)/(H*.62)));};
+stage.onpointerdown=stage.onpointermove=e=>{if(kind==='sprint'){if(e.type==='pointerdown'&&state==='play')press(e.clientX,e.clientY);return;}if(hand&&kind==='pong'){if(e.type==='pointerdown')taps.push({player:e.clientX<W/2?0:1,power:Math.min(1,Math.max(.1,1.15-e.clientY/H))});return;}if(!hand||e.type==='pointermove'&&!e.buttons)return;touch=Math.min(1,Math.max(0,(H*.86-e.clientY)/(H*.62)));};
 stage.onpointerup=stage.onpointercancel=()=>{touch=null;};
-addEventListener('keydown',e=>{if(e.key==='Escape')return state==='play'?pause():state==='paused'?void resume():undefined;if(!hand||state!=='play')return;if(kind==='pong'){if((e.key==='1'||e.key==='2')&&!e.repeat)taps.push({player:Number(e.key)-1,power:.55});return;}if(e.key==='ArrowUp')touch=Math.min(1,(touch??.1)+.071);else if(e.key==='ArrowDown')touch=Math.max(0,(touch??.5)-.071);else if(e.key===' ')touch=1;else return;e.preventDefault();});
+const KEYS={a:[0,0],d:[0,1],w:[0],ArrowLeft:[1,0],ArrowRight:[1,1],ArrowUp:[1]};
+addEventListener('keydown',e=>{if(e.key==='Escape')return state==='play'?pause():state==='paused'?void resume():undefined;if(kind==='sprint'&&state==='play'){const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];if(k&&!e.repeat){if(k.length>1)feet.push({player:k[0],foot:k[1]});else if(hand)taps.push({player:k[0],power:.6});}if(k)e.preventDefault();return;}if(!hand||state!=='play')return;if(kind==='pong'){if((e.key==='1'||e.key==='2')&&!e.repeat)taps.push({player:Number(e.key)-1,power:.55});return;}if(e.key==='ArrowUp')touch=Math.min(1,(touch??.1)+.071);else if(e.key==='ArrowDown')touch=Math.max(0,(touch??.5)-.071);else if(e.key===' ')touch=1;else return;e.preventDefault();});
 addEventListener('keyup',e=>{if(e.key===' ')touch=null;});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||state==='menu')return;pause();if(state==='tune')home();else hush();});
 for(const b of document.querySelectorAll('[data-game]'))b.onclick=()=>void begin(b.dataset.game);

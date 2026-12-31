@@ -15,7 +15,7 @@ const PROJECTS = [
     "title": "Big Mouth",
     "category": "Arcade",
     "type": "Voice-controlled face games",
-    "description": "See your own face on screen and play with your voice: bark “ort!” to help a seal jump and swim through five levels, sing a ball through the wall, copy the tune, or shout “one!” and “two!” in two-player ping pong.",
+    "description": "See your own face on screen and play with your voice: bark “ort!” to help a seal jump and swim through five levels, sing a ball through the wall, copy the tune, or shout “one!” and “two!” in two-player ping pong and sprint races.",
     "emoji": "👄",
     "sideEmoji": "🦭",
     "colors": [
