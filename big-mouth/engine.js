@@ -187,8 +187,8 @@ export class PingPong{
   get due(){return this.phase==='serve'?this.server:this.to;}
   place(){this.ball={d:this.server?1.04:-.04,s:0,z:.24};this.paddles[this.server]=0;}
   hit(player,power,off,events){
-    const smash=power>.8,soft=power<.3,pace=Math.max(1.2,1.95-this.rally*.05);
-    this.out=smash&&Math.abs(off)>.17;this.smash=smash;this.flight=Math.max(.92,pace*(smash?.74:soft?1.15:1));this.lift=smash?.17:soft?.42:.3;this.bounce=this.out?.97:.72;
+    const smash=power>.8,soft=power<.3,pace=Math.max(1,1.66-this.rally*.05);
+    this.out=smash&&Math.abs(off)>.17;this.smash=smash;this.flight=Math.max(.8,pace*(smash?.74:soft?1.15:1));this.lift=smash?.17:soft?.42:.3;this.bounce=this.out?.97:.72;
     // Early sends the ball across the table, late sends it straight down the line.
     const side=this.ball.s>=0?1:-1,aim=clamp(off/.2,-1,1)*side*.55+(this.random()-.5)*.5;
     this.from={d:clamp(this.ball.d,-.14,1.14),s:this.ball.s,z:Math.max(.12,this.ball.z)};this.aim=clamp(aim,-.7,.7);this.to=1-player;this.t=0;this.bounced=false;this.whiffed=false;this.phase='rally';this.rally++;this.longest=Math.max(this.longest,this.rally);this.swung[player]=0;
