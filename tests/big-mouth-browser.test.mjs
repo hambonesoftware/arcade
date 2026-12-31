@@ -25,28 +25,30 @@ async function open(voice,{deny=false,wide=false}={}){
 }
 const fits=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 const setup=[[2.6,0,200],[.6,.08,200]];
-async function splash(){
-  const {browser,page,errors,shot,score}=await open(await wav('splash',[...setup,[.8,0,200],...Array(50).fill([[.45,.6,240,ort],[.4,0,240]]).flat()]));
+async function sealRun(){
+  const {browser,page,errors,shot,score}=await open(await wav('seal',[...setup,[.8,0,200],...Array(50).fill([[.45,.6,240,ort],[.9,0,240]]).flat()]));
   try{
     assert.ok(await fits(page));await page.waitForTimeout(300);await shot('menu');
-    await page.locator('[data-game=splash]').click();await page.locator('#tune-title',{hasText:'Bark “ort!”'}).waitFor({timeout:12000});await shot('tune');
-    await page.locator('#hud').waitFor({timeout:15000});await page.waitForFunction(()=>Number(document.querySelector('#score').textContent)>=10,null,{timeout:20000});await shot('splash');
+    // Start at the last level: barking on a fixed beat soon ends it, one way or the other.
+    await page.evaluate(()=>localStorage.setItem('bigmouth-level',4));
+    await page.locator('[data-game=seal]').click();await page.locator('#tune-title',{hasText:'Bark “ort!”'}).waitFor({timeout:12000});await shot('tune');
+    await page.locator('#hud').waitFor({timeout:15000});await page.waitForFunction(()=>Number(document.querySelector('#score').textContent)>=10,null,{timeout:20000});await shot('seal');for(let i=2;i<6;i++){await page.waitForTimeout(1300);await shot('seal'+i);}
     assert.ok(await page.evaluate(()=>document.querySelector('#face').videoWidth>0),'the face must be on screen');
     await page.locator('#pause').click();const held=await score();await page.waitForTimeout(400);assert.equal(await score(),held);await page.locator('#resume').click();
-    await page.locator('#ending').waitFor({timeout:45000});await page.waitForTimeout(250);await shot('ending');assert.ok(await page.locator('#photo').isVisible(),'a photo of the loudest moment');
-    await page.locator('#home').click();assert.match(await page.locator('[data-best=splash]').textContent(),/Best \d+/);
+    await page.locator('#ending').waitFor({timeout:60000});await page.waitForTimeout(250);await shot('ending');assert.ok(await page.locator('#photo').isVisible(),'a photo of the loudest moment');
+    await page.locator('#home').click();assert.match(await page.locator('[data-best=seal]').textContent(),/Best \d+/);
     assert.equal(await page.evaluate(()=>document.querySelector('#face').srcObject),null,'camera and microphone are released');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
 async function wrongSound(){
   const {browser,page,errors}=await open(await wav('eee',[...setup,[.8,0,200],...Array(30).fill([[.45,.6,240,eee],[.3,0,240]]).flat()]));
-  try{await page.locator('[data-game=splash]').click();await page.getByText('More like “ort!”').waitFor({timeout:20000});assert.ok(await page.locator('#hud').isHidden());assert.deepEqual(errors,[]);}finally{await browser.close();}
+  try{await page.locator('[data-game=seal]').click();await page.getByText('More like “ort!”').waitFor({timeout:20000});assert.ok(await page.locator('#hud').isHidden());assert.deepEqual(errors,[]);}finally{await browser.close();}
 }
 async function holes(){
   const {browser,page,errors,shot}=await open(await wav('holes',[...setup,[.9,0,200],[60,.12,196]]),{wide:true});
   try{
     await page.locator('[data-game=holes]').click();await page.getByText('Sing a low “dooo”').waitFor({timeout:12000});
-    await page.locator('#hud').waitFor({timeout:15000});await page.waitForTimeout(3200);await shot('holes');
+    await page.locator('#hud').waitFor({timeout:15000});await page.waitForTimeout(3200);await shot('holes');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(900);await shot('holes-phone');
     // Holding Do forever: right for every Do, wrong for the rest, so the game ends.
     await page.locator('#ending').waitFor({timeout:45000});assert.deepEqual(errors,[]);
   }finally{await browser.close();}
@@ -61,5 +63,5 @@ async function byHand(){
     assert.ok(Number(await page.locator('#score').textContent())>=10,'playable without a microphone');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
-try{await Promise.all([splash(),wrongSound(),holes(),byHand()]);console.log('PASS: voice set-up, barking, wrong sounds, singing, pause, photo, released camera, and play without a microphone');}
+try{await Promise.all([sealRun(),wrongSound(),holes(),byHand()]);console.log('PASS: voice set-up, barking, wrong sounds, singing, pause, photo, released camera, and play without a microphone');}
 finally{server.close();await rm(dir,{recursive:true,force:true});}

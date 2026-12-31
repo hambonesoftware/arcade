@@ -1,3 +1,4 @@
+import {LEVELS} from './levels.js';
 // Big Mouth: voice measurement and game rules. No DOM, so everything here can be tested in Node.
 export const NOTES=[['Do',0],['Re',2],['Mi',4],['Fa',5],['So',7],['La',9],['Ti',11],['Do',12]].map(([name,semi])=>({name,semi}));
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
@@ -69,28 +70,59 @@ export class Voice{
 class Game{constructor(random=Math.random){this.random=random;this.score=0;this.lives=3;this.time=0;this.over=false;this.safe=0;}
   hurt(events){this.lives--;this.safe=1.4;events.push({type:'hit'});if(this.lives<=0){this.over=true;events.push({type:'over'});}}}
 
-export class Splash extends Game{
-  constructor(random){super(random);this.kind='splash';this.x=.27;this.wave=0;this.seal=0;this.speed=.27;this.things=[];this.next=1.2;this.made=0;}
-  spawn(){
-    const n=this.made++,roll=this.random();
-    if(n>4&&roll>.76){this.things.push({type:'cloud',x:1.2,w:.2,low:.3});this.next=2.6;return;}
-    const size=n<2?0:n<4?Math.min(1,Math.floor(roll*2)):Math.min(2,Math.floor(roll/.76*3)),height=[.16,.34,.56][size];
-    this.things.push({type:'rock',x:1.2,w:[.08,.1,.11][size],height,size},{type:'star',x:1.2,y:height+.17});
-    this.next=Math.max(1.75,2.7-this.made*.035);
+// A side-view platformer. The seal always heads right; a bark jumps on land and swims up in water.
+const JUMP=26,HALF=.42,TALL=.8;
+export class SealRun extends Game{
+  constructor(random,level=0){super(random);this.kind='seal';this.level=Math.min(level,LEVELS.length-1);this.load();}
+  load(){
+    const {rows,name,width}=LEVELS[this.level];this.name=name;this.width=width;this.grid=rows.map(r=>[...r]);this.items=[];this.x=2;this.y=8;this.vy=0;this.ground=true;this.wet=false;this.airborne=0;this.finished=0;this.hold=0;this.face=0;
+    this.grid.forEach((row,r)=>row.forEach((ch,x)=>{if('oxc|F'.includes(ch)){this.items.push({type:{o:'fish',x:'urchin',c:'crab','|':'flag',F:'goal'}[ch],x:x+.5,y:r+1,from:x+.5,way:-1});row[x]=r>=9?'~':'.';}}));
+    this.home={x:2,y:8};
   }
+  at(x,y){const c=Math.floor(x),r=Math.floor(y);return r<0?'.':r>13?'.':c<0||c>=this.width?'#':this.grid[r][c];}
+  solid(x,y){return this.at(x,y)==='#';}
+  // Leaping out of water is lower than jumping from land, so a cave cannot be skipped over its roof.
+  jumpSpeed(level,wet=false){return Math.sqrt(2*JUMP*(wet?1.5+1.2*level:1.25+3.45*level));}
+  hurtSeal(events){this.hurt(events);if(!this.over&&!this.wet)this.vy=-6;}
   step(dt,{level}){
-    const events=[];if(this.over)return events;this.time+=dt;this.safe=Math.max(0,this.safe-dt);this.speed=Math.min(.44,.27+this.time*.0016);
-    if(level>.25&&this.wave<level*.6)events.push({type:'splash',power:level});
-    this.wave=ease(this.wave,level,dt,level>this.wave?.07:.55);this.seal=ease(this.seal,this.wave*.86,dt,.06);
-    if((this.next-=dt)<=0)this.spawn();
-    for(const t of this.things){
-      t.x-=this.speed*dt;const near=Math.abs(t.x-this.x)<(t.w||.04)/2+.035;
-      if(t.type==='star'){if(!t.done&&Math.abs(t.x-this.x)<.06&&Math.abs(t.y-this.seal)<.13){t.done=true;this.score+=5;events.push({type:'star'});}continue;}
-      const bump=near&&(t.type==='rock'?this.seal<t.height-.03:this.seal>t.low);
-      if(bump&&!this.safe&&!t.hit){t.hit=true;this.hurt(events);if(this.over)return events;}
-      if(!t.passed&&t.x<this.x-.1){t.passed=true;if(!t.hit){this.score+=10;events.push({type:'clear'});}}
+    const events=[];if(this.over)return events;this.time+=dt;this.safe=Math.max(0,this.safe-dt);
+    if(this.finished){if((this.finished-=dt)<=0){this.finished=0;if(this.level+1<LEVELS.length){this.level++;this.load();events.push({type:'level'});}else{this.over=this.won=true;events.push({type:'won'},{type:'over'});}}return events;}
+    const bark=level>.12;
+    // Water: sink gently, rise with each bark, and leap out from the surface.
+    const wasWet=this.wet;this.wet=this.at(this.x,this.y-.3)==='~';if(this.wet!==wasWet&&Math.abs(this.vy)>3)events.push({type:'splash'});
+    const atTop=this.wet&&this.at(this.x,this.y-1)!=='~'&&!this.solid(this.x,this.y-1);
+    if(this.wet&&!atTop){this.vy+=((bark?-2.6-5.4*level:1.5)-this.vy)*Math.min(1,dt*7);if(bark&&!this.swam)events.push({type:'swim'});this.swam=bark;}
+    else if((this.ground||atTop)&&bark){this.vy=-this.jumpSpeed(level,atTop);this.fromWater=atTop;this.launch=0;this.ground=false;this.jumping=true;events.push({type:'jump',power:level});}
+    else if(atTop)this.vy+=(.9-this.vy)*Math.min(1,dt*7);
+    else{
+      // Loudness builds over the first moments of a bark, so the jump can still grow just after take-off.
+      if(this.jumping){this.launch+=dt;if(this.launch<.2)this.vy=Math.min(this.vy,-this.jumpSpeed(level,this.fromWater)+JUMP*this.launch);else this.jumping=false;}
+      this.vy=Math.min(16,this.vy+JUMP*dt);
     }
-    this.things=this.things.filter(t=>t.x>-.2&&!(t.type==='star'&&t.done));return events;
+    if(this.wet)this.jumping=this.jumping&&atTop;
+    // Along: rock stops the seal, but a flipper over a low edge is enough to climb it.
+    const speed=this.wet?3:this.ground?3.3:4,ahead=this.x+speed*dt,edge=ahead+HALF;this.blocked=false;
+    if(this.solid(edge,this.y-.05)||this.solid(edge,this.y-TALL)){const top=Math.floor(this.y-.05);
+      if(this.solid(edge,this.y-.05)&&this.y-top<.4&&!this.solid(edge,top-.1)&&!this.solid(edge,top-TALL)&&!this.solid(this.x,top-TALL)){this.y=top;this.x=ahead;this.vy=Math.min(0,this.vy);}else this.blocked=true;
+    }else this.x=ahead;
+    // Up and down.
+    const head=this.wet?1.25:TALL,before=this.y;let y=this.y+this.vy*dt;this.ground=false;const feet=[this.x-HALF*.8,this.x+HALF*.8];
+    if(this.vy>=0){const row=Math.floor(y);if(feet.some(x=>this.solid(x,y)||this.at(x,y)==='='&&before<=row+.001)){y=row;this.ground=!this.wet;this.vy=0;this.jumping=false;}}
+    else if(feet.some(x=>this.solid(x,y-head))){y=Math.floor(y-head)+1+head+.001;this.vy=0;this.jumping=false;}
+    this.y=y;
+    for(const i of this.items){
+      if(i.type==='crab'){i.x+=i.way*1.1*dt;if(Math.abs(i.x-i.from)>1.5||this.solid(i.x+i.way*.5,i.y-.4)||!this.solid(i.x+i.way*.4,i.y+.1)&&this.at(i.x+i.way*.4,i.y+.1)!=='=')i.way=i.x>i.from?-1:1;}
+      const dx=Math.abs(i.x-this.x),dy=Math.abs(i.y-.5-(this.y-.4));if(dx>1.1&&i.type!=='goal')continue;
+      if(i.type==='fish'&&dx<.75&&dy<.8){i.gone=true;this.score+=10;events.push({type:'fish',x:i.x,y:i.y});}
+      if(i.type==='flag'&&!i.lit&&this.x>i.x){i.lit=true;this.home={x:i.x,y:i.y};events.push({type:'flag'});}
+      if(i.type==='goal'&&this.x>i.x-.6&&this.ground){this.score+=100;this.finished=1.6;events.push({type:'goal',x:i.x,y:i.y});}
+      if((i.type==='urchin'||i.type==='crab')&&dx<.68&&dy<.68){
+        if(i.type==='crab'&&this.vy>2&&this.y<i.y-.2){i.gone=true;this.vy=-9;this.score+=20;events.push({type:'stomp',x:i.x,y:i.y});}
+        else if(!this.safe){this.hurtSeal(events);if(this.over)return events;}}
+    }
+    this.items=this.items.filter(i=>!i.gone);
+    if(this.y>15){this.hurtSeal(events);if(!this.over){this.x=this.home.x;this.y=this.home.y;this.vy=0;}}
+    return events;
   }
 }
 

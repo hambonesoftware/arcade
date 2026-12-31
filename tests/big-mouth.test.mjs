@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,Splash,Holes,Copycat,NOTES} from '../big-mouth/engine.js';
+import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,NOTES} from '../big-mouth/engine.js';
+import {LEVELS} from '../big-mouth/levels.js';
 
 const rate=48000;
 const sing=(hz,gain=.2,noise=0)=>Float32Array.from({length:2048},(_,i)=>{const t=i/rate*hz*2*Math.PI;return gain*(Math.sin(t)*.5+Math.sin(2*t+.4)*.8+Math.sin(3*t+1)*.45+Math.sin(4*t)*.2)+noise*(Math.random()*2-1);});
@@ -40,11 +41,29 @@ test('any octave of a note counts and the ball does not jump between octaves',()
   const voice=new Voice();voice.home=48;for(let i=0;i<30;i++)voice.update(-20,440*2**((60-69)/12)*2**(4/12),1/60);assert.ok(Math.abs(voice.note-4)<.1);
   for(let i=0;i<20;i++)voice.update(-80,null,1/60);assert.equal(voice.note,null);
 });
-test('Splash can be cleared with well-timed shouts and lost by staying silent',()=>{
-  const silent=new Splash(seeded());play(silent,()=>({level:0}),60);assert.ok(silent.over&&silent.score===0);
-  const game=new Splash(seeded());play(game,g=>{const next=g.things.find(t=>t.type!=='star'&&t.x>g.x-.11);return {level:next?.type==='rock'&&next.x-g.x<.16?Math.min(1,(next.height+.12)/.86):0};},60);
-  assert.equal(game.lives,3);assert.ok(game.score>250,game.score);
-  const loud=new Splash(seeded());play(loud,()=>({level:1}),90);assert.ok(loud.over,'constant shouting must meet the clouds');
+// A patient robot: tries a few barks at a time and keeps the most promising positions.
+const copy=g=>{const c=Object.assign(Object.create(SealRun.prototype),g);c.items=g.items.map(i=>({...i}));return c;};
+const onRoof=g=>g.ground&&g.at(g.x,g.y+.1)==='#'&&g.at(g.x,10.5)==='~';
+function solve(level,barks=[0,.3,.6,1],reject=()=>false){
+  let beam=[new SealRun(Math.random,level)];
+  for(let turn=0;turn<400;turn++){
+    const next=new Map();
+    for(const g of beam)for(const bark of barks){const c=copy(g);for(let i=0;i<14;i++){c.step(1/60,{level:i<9?bark:0});if(c.finished)return {game:c,seconds:c.time};}
+      if(c.over||c.lives<3||reject(c))continue;const key=[Math.round(c.x*2),Math.round(c.y*3),Math.round(c.vy/4),c.wet].join();if(!next.has(key)||next.get(key).score<c.score)next.set(key,c);}
+    beam=[...next.values()].sort((a,b)=>b.x+b.score*.01-a.x-a.score*.01).slice(0,120);if(!beam.length)return null;
+  }
+  return null;
+}
+test('every level can be finished without losing a life, even without the loudest shout',()=>{
+  for(let i=0;i<LEVELS.length;i++){const {rows,width,name}=LEVELS[i];assert.ok(rows.length===14&&rows.every(r=>r.length===width),name);
+    for(const barks of [[0,.3,.6,1],[0,.25,.55]]){let roof=false;const won=solve(i,barks,g=>{roof||=onRoof(g);return onRoof(g);});assert.ok(won,`${name} with ${barks}`);assert.equal(roof,false,`${name}: a cave must be swum, not run over`);}}
+});
+test('a seal jumps higher for a louder bark, lands on platforms and swims in water',()=>{
+  const height=level=>{const g=new SealRun(Math.random,0);let top=g.y;for(let i=0;i<50;i++){g.step(1/60,{level:i<8?level:0});top=Math.min(top,g.y);}return 8-top;};
+  assert.ok(height(.2)>1.2&&height(.2)<2.6,height(.2));assert.ok(height(1)>4.2&&height(1)<5,height(1));
+  const g=new SealRun(Math.random,0);let dry=true,sunk=0,rose=false;
+  for(let i=0;i<60*40&&!g.finished&&!g.over;i++){const low=g.wet&&g.y>12;sunk=Math.max(sunk,g.wet?g.y:0);if(g.wet)dry=false;const y=g.y;g.step(1/60,{level:g.blocked||low||g.wet&&g.vy<-1&&g.y>9.8?.6:0});if(g.wet&&g.y<y-.02)rose=true;}
+  assert.ok(!dry&&sunk>11&&rose);assert.ok(g.finished,'barking only at walls and the sea bed finishes the first level');
 });
 test('Do Re Mi rewards the right note and punishes the wrong one',()=>{
   const game=new Holes(seeded());const events=play(game,g=>({note:g.walls.find(w=>!w.done)?.note.semi??null}),60);

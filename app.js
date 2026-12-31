@@ -15,7 +15,7 @@ const PROJECTS = [
     "title": "Big Mouth",
     "category": "Arcade",
     "type": "Voice-controlled face games",
-    "description": "See your own face on screen and play with your voice: bark “ort!” to send a seal over giant waves, sing a ball through the holes, and copy the tune.",
+    "description": "See your own face on screen and play with your voice: bark “ort!” to help a seal jump and swim through five levels, sing a ball through the wall, and copy the tune.",
     "emoji": "👄",
     "sideEmoji": "🦭",
     "colors": [
