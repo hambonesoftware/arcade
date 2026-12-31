@@ -41,6 +41,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #hud>div:first-child{display:flex;align-items:baseline;gap:8px;min-width:104px;padding:7px 14px;border-radius:14px;background:var(--cream)}
 #hud small{font-weight:600}#score{font:400 1.35rem/1.2 var(--big);font-variant-numeric:tabular-nums}
 #lives{display:flex;gap:5px}#lives svg{width:34px;height:21px}#lives .gone{opacity:.28}
+#lives .two{display:flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:14px;background:var(--cream)}#lives .two strong{font:400 1.35rem/1.2 var(--big)}
 #pause{min-width:104px;background:var(--cream);pointer-events:auto}
 #shout{position:fixed;inset:24% 12px auto;text-align:center;font:400 clamp(2.4rem,12vw,5.5rem)/1 var(--big);color:var(--cream);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0}
 #shout.on{animation:pop .9s ease-out}
@@ -49,6 +50,6 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #photo canvas{display:block;width:min(56vw,250px,32vh);height:auto}
 #photo figcaption{margin-top:8px;font-weight:650}
 body.playing #hamboneReturn,body.setup #hamboneReturn{display:none!important}
-@media(min-width:760px){.games{grid-template-columns:repeat(3,1fr);width:min(100%,860px)}.games button{align-content:start}.sheet{inset:auto auto 32px 50%;width:min(560px,92vw);transform:translateX(-50%);padding-bottom:28px;border-radius:26px}}
-@media(max-height:520px){.mouth{display:none}#menu h1{font-size:2.6rem}.games{grid-template-columns:repeat(3,1fr);width:100%}.games strong{font-size:1.1rem}}
+@media(min-width:760px){.games{grid-template-columns:repeat(2,1fr);width:min(100%,720px)}.games button{align-content:start}.sheet{inset:auto auto 32px 50%;width:min(560px,92vw);transform:translateX(-50%);padding-bottom:28px;border-radius:26px}}
+@media(max-height:520px){.mouth{display:none}#menu h1{font-size:2.6rem}.games{grid-template-columns:repeat(4,1fr);width:100%}.games strong{font-size:1.1rem}}
 @media(prefers-reduced-motion:reduce){.mouth path{animation:none}#shout.on{animation:show .9s}@keyframes show{0%,80%{opacity:1}100%{opacity:0}}}

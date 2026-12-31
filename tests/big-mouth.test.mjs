@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,NOTES} from '../big-mouth/engine.js';
+import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,PingPong,Words,WIN,NET,NOTES} from '../big-mouth/engine.js';
 import {LEVELS} from '../big-mouth/levels.js';
 
 const rate=48000;
@@ -74,4 +74,32 @@ test('Copycat grows as it is sung back, in any octave, and ends when nobody sing
   const game=new Copycat(seeded());play(game,g=>({note:g.phase==='sing'?g.tune[g.index].semi+(g.tune[g.index].semi<3?12:0):null}),40);
   assert.ok(game.tune.length>=6,game.tune.length);assert.equal(game.lives,3);
   const quiet=new Copycat(seeded());play(quiet,()=>({note:null}),60);assert.ok(quiet.over);assert.equal(NOTES.length,8);
+});
+const UH=[[660,110,1],[1200,130,.4],[2600,180,.06]],OO=[[320,70,1],[1150,140,.12],[2400,180,.03]],W=[[330,70,1],[700,100,.12]],N=[[270,60,1],[1100,200,.05]];
+test('“one” and “two” are told apart for any two players, spoken or shouted',()=>{
+  const frame=(hz,peaks,size,db)=>{const sound=speak(hz,peaks,size);return {db,shape:pitch(sound,rate,.55)?vowel(sound,rate):null};};
+  for(const a of [[110,1],[210,1.12],[300,1.25]])for(const b of [[110,1],[210,1.12],[300,1.25]]){
+    const words=new Words(),one=(loud=1)=>[...Array(4).fill(frame(a[0]*loud,W,a[1],-34)),...Array(9).fill(frame(a[0]*loud,UH,a[1],-22)),...Array(6).fill(frame(a[0]*loud,N,a[1],-33))],two=(loud=1)=>Array(14).fill(frame(b[0]*loud,OO,b[1],-24));
+    assert.ok(words.learn(0,[...one(),...one()]));assert.ok(words.learn(1,[...two(),...two()]));assert.ok(words.compare(),`${a} and ${b}`);
+    const heard=list=>{const got=[];for(const f of list){const p=words.hear(true,f.shape,1/60);if(p!==null)got.push(p);}for(let i=0;i<8;i++)words.hear(false,null,1/60);return got;};
+    for(const loud of [1,1.3]){assert.equal(heard(one(loud)).filter(p=>p===0).length,1,'one shout, one swing');assert.deepEqual(heard(two(loud)),[1]);}
+    assert.deepEqual(heard(Array(20).fill({shape:null})),[],'noise is not a word');
+  }
+});
+// Two robots; each shouts so that it is heard "error" seconds from the ideal moment.
+function match({error=()=>0,power=()=>.55,mute=null,seconds=600}={}){
+  const g=new PingPong(),log=[];let plan=null;
+  while(!g.over&&g.time<seconds){const swings=[];
+    if(g.phase==='serve'){if(g.clock<=0&&g.due!==mute)swings.push({player:g.due,power:.5});plan=null;}
+    else{if(plan?.rally!==g.rally)plan={rally:g.rally,at:g.flight+g.lag+error(),done:false};if(!plan.done&&g.t>=plan.at&&g.to!==mute){plan.done=true;swings.push({player:g.to,power:power()});}}
+    for(const e of g.step(1/60,{swings}))log.push(e);
+    if(g.phase==='rally'&&g.ball.d>.48&&g.ball.d<.52)assert.ok(g.ball.z>NET,'over the net');}
+  return {g,log};
+}
+test('Ping Pong rewards timing: steady players rally, silence and early shouts lose the point',()=>{
+  const steady=match({error:()=>(Math.random()-.5)*.2,seconds:60});assert.ok(steady.g.longest>30&&!steady.log.some(e=>e.type==='point'));
+  const silent=match({mute:1});assert.equal(silent.g.over||silent.g.points[0]>=2,true);assert.equal(silent.g.points[1],0);
+  const early=match({error:()=>-.55});assert.ok(early.g.over&&early.log.some(e=>e.type==='whiff'));assert.equal(Math.max(...early.g.points),WIN);
+  const wild=match({power:()=>1,error:()=>-.24});assert.ok(wild.log.some(e=>e.why==='out'),'a badly timed smash flies long');
+  const g=new PingPong();for(let i=0;i<30;i++)g.step(1/60,{swings:[{player:1,power:1}]});assert.equal(g.phase,'serve','Two cannot serve for One');
 });

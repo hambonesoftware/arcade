@@ -160,3 +160,59 @@ export class Copycat extends Game{
     return events;
   }
 }
+
+// Two players, one microphone: One shouts "one!" to hit and Two shouts "two!".
+// Each word is learned from its loud middle, because the edges of "one" (w, n) sound much like "oo".
+export class Words{
+  constructor(){this.known=[null,null];this.streak=[0,0];this.held=null;this.quiet=0;this.apart=true;}
+  learn(player,frames){const top=Math.max(...frames.map(f=>f.db)),v=frames.filter(f=>f.shape&&f.db>top-9).map(f=>f.shape);if(v.length<6)return false;this.known[player]={bright:median(v.map(s=>s.bright)),centre:median(v.map(s=>s.centre))};return true;}
+  static gap(a,b){return Math.hypot(Math.log2(a.centre/b.centre)*2,(a.bright-b.bright)/16);}
+  // If the two words came out alike, any shout counts for whoever is due to hit.
+  compare(){this.apart=Words.gap(...this.known)>.55;return this.apart;}
+  which(shape){if(shape.bright>Math.max(...this.known.map(k=>k.bright))+16)return null;const [a,b]=this.known.map(k=>Words.gap(k,shape));return a<b?0:1;}
+  // Returns the player whose word has just been heard, once per shout.
+  hear(loud,shape,dt,due=0){
+    if(!loud){this.quiet+=dt;if(this.quiet>.06){this.held=null;this.streak=[0,0];}return null;}
+    this.quiet=0;if(!shape)return null;const p=this.apart?this.which(shape):this.held??due;if(p===null)return null;
+    this.streak[1-p]=0;this.streak[p]+=dt;if(this.streak[p]<.05||this.held===p)return null;this.held=p;return p;
+  }
+}
+
+// d runs along the table from One (0) to Two (1), s across it (-1 to 1), z is height.
+export const WIN=7,NET=.16;
+export class PingPong{
+  constructor(random=Math.random){this.random=random;this.kind='pong';this.points=[0,0];this.phase='serve';this.server=0;this.clock=0;this.time=0;this.rally=0;this.longest=0;this.over=false;this.lag=.13;this.paddles=[0,0];this.swung=[9,9];this.place();}
+  get score(){return this.longest;}
+  // Whose word counts now.
+  get due(){return this.phase==='serve'?this.server:this.to;}
+  place(){this.ball={d:this.server?1.04:-.04,s:0,z:.24};this.paddles[this.server]=0;}
+  hit(player,power,off,events){
+    const smash=power>.8,soft=power<.3,pace=Math.max(1.2,1.95-this.rally*.05);
+    this.out=smash&&Math.abs(off)>.17;this.smash=smash;this.flight=Math.max(.92,pace*(smash?.74:soft?1.15:1));this.lift=smash?.17:soft?.42:.3;this.bounce=this.out?.97:.72;
+    // Early sends the ball across the table, late sends it straight down the line.
+    const side=this.ball.s>=0?1:-1,aim=clamp(off/.2,-1,1)*side*.55+(this.random()-.5)*.5;
+    this.from={d:clamp(this.ball.d,-.14,1.14),s:this.ball.s,z:Math.max(.12,this.ball.z)};this.aim=clamp(aim,-.7,.7);this.to=1-player;this.t=0;this.bounced=false;this.whiffed=false;this.phase='rally';this.rally++;this.longest=Math.max(this.longest,this.rally);this.swung[player]=0;
+    events.push({type:'hit',player,power,smash,perfect:this.rally>1&&Math.abs(off)<.06});
+  }
+  point(player,why,events){this.points[player]++;events.push({type:'point',player,why});this.rally=0;this.phase='serve';
+    if(this.points[player]>=WIN){this.over=true;this.winner=player;events.push({type:'over'});return;}
+    this.server=Math.floor((this.points[0]+this.points[1])/2)%2;this.clock=1.3;}
+  // Seconds until the ball is best hit, once it is on its way.
+  get until(){return this.phase==='rally'?this.flight-this.t:null;}
+  step(dt,{swings=[]}={}){
+    const events=[];if(this.over)return events;this.time+=dt;this.swung=this.swung.map(t=>t+dt);
+    if(this.phase==='serve'){const was=this.clock;this.clock-=dt;if(this.clock>0)return events;if(was>0||!this.ready){this.ready=true;this.place();}for(const w of swings)if(w.player===this.server){this.hit(w.player,Math.min(.75,w.power),0,events);break;}return events;}
+    this.t+=dt;const u=this.t/this.flight,b=this.bounce,end=this.to?1.1:-.1;
+    this.ball.d=this.from.d+(end-this.from.d)*u;this.ball.s=this.from.s+(this.aim-this.from.s)*u;
+    if(u<b){const v=u/b;this.ball.z=this.from.z*(1-v)+4*this.lift*v*(1-v);}
+    else{if(!this.bounced){this.bounced=true;events.push({type:this.out?'long':'bounce'});}const w=(u-b)/(1-b)*.5;this.ball.z=this.out?-w*.6:Math.max(-.5,4*.27*w*(1-w));}
+    this.paddles[this.to]=ease(this.paddles[this.to],this.aim,dt,.16);this.paddles[1-this.to]=ease(this.paddles[1-this.to],0,dt,.4);
+    // A shout is heard a moment after it starts, so the ball is judged where it was then.
+    const off=this.t-this.lag-this.flight;
+    for(const w of swings){if(w.player!==this.to||u<.5||this.whiffed||this.out)continue;
+      if(off<-.36){this.whiffed=true;this.swung[w.player]=0;events.push({type:'whiff',player:w.player});}
+      else if(off<=.2){this.hit(w.player,w.power,off,events);return events;}}
+    if(off>.24)this.point(this.out?this.to:1-this.to,this.out?'out':this.whiffed?'soon':'miss',events);
+    return events;
+  }
+}
