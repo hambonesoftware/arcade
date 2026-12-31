@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ff6533">
-<meta name="description" content="Three games you play with your voice, with your own face as the scenery.">
+<meta name="description" content="Four games you play with your voice, with your own face as the scenery.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Big Mouth</title>
 <link rel="stylesheet" href="./style.css">
@@ -21,13 +21,14 @@
     <button data-game="seal"><strong>Ort! Ort!</strong><span>Bark “ort!” to make the seal jump and swim. Louder barks jump higher.</span><small data-best="seal"></small></button>
     <button data-game="holes"><strong>Do Re Mi</strong><span>Sing the note to float the ball through the hole.</span><small data-best="holes"></small></button>
     <button data-game="copycat"><strong>Copycat</strong><span>Listen to the tune, then sing it back.</span><small data-best="copycat"></small></button>
+    <button data-game="pong"><strong>Ping Pong</strong><span>Two players. One shouts “one!”, Two shouts “two!”. Louder hits harder.</span><small data-best="pong"></small></button>
   </div>
   <p class="private">Uses your camera and microphone. Nothing is recorded or sent; it all stays on this device.</p>
 </main>
 
 <section id="tune" class="screen sheet" hidden aria-live="polite"><h2 id="tune-title"></h2><p id="tune-text"></p><div id="tune-meter" class="meter" aria-hidden="true"><i></i></div><div class="row"><button id="tune-quiet" class="plain" hidden>Play without sound</button><button id="tune-back" class="plain">Back</button></div></section>
 
-<section id="hud" hidden><div><small>Score</small><strong id="score">0</strong></div><div id="lives" role="img"></div><button id="pause" aria-label="Pause">Pause</button></section>
+<section id="hud" hidden><div><small id="score-label">Score</small><strong id="score">0</strong></div><div id="lives" role="img"></div><button id="pause" aria-label="Pause">Pause</button></section>
 <p id="shout" aria-live="polite"></p>
 
 <section id="paused" class="screen sheet" hidden><h2>Paused</h2><div class="row"><button id="resume" class="main">Keep playing</button><button id="retune" class="plain">Set up my voice and restart</button><button id="quit" class="plain">All games</button></div></section>

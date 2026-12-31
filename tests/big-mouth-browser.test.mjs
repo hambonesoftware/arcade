@@ -53,6 +53,25 @@ async function holes(){
     await page.locator('#ending').waitFor({timeout:45000});assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
+const uh=[.25,.45,1,.35,.3,.1],oo=[1,.25,.05,.06,.06,.03];
+async function pingPong(){
+  const three=(hz,sound)=>Array(3).fill([[.35,.3,hz,sound],[.35,0,hz]]).flat();
+  const {browser,page,errors,shot}=await open(await wav('pong',[...setup,[1.3,0,200],...three(220,uh),[1.4,0,200],...three(200,oo),[2.5,0,200],...Array(60).fill([[.35,.4,220,uh],[.6,0,200],[.35,.4,200,oo],[.6,0,200]]).flat()]));
+  try{
+    await page.locator('[data-game=pong]').click();await page.locator('#tune-title',{hasText:'Player One'}).waitFor({timeout:15000});await shot('pong-one');
+    await page.locator('#tune-title',{hasText:'Player Two'}).waitFor({timeout:12000});await page.locator('#hud').waitFor({timeout:20000});assert.ok(await fits(page));
+    await page.waitForFunction(()=>Number(document.querySelector('#score').textContent)+Number(document.querySelector('#lives strong').textContent)>=2,null,{timeout:30000});await shot('pong');assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}
+async function pingPongByHand(){
+  const {browser,page,errors,shot}=await open(null,{deny:true,wide:true});
+  try{
+    await page.locator('[data-game=pong]').click();await page.locator('#tune-quiet').click({timeout:10000});await page.locator('#hud').waitFor({timeout:10000});await page.waitForTimeout(300);
+    await page.keyboard.press('2');await page.waitForTimeout(150);await page.keyboard.press('1');await page.waitForTimeout(1750);await shot('pong-hand');await page.keyboard.press('2');
+    // One lets the return go by, so Two scores, and the rally was two hits long.
+    await page.waitForFunction(()=>document.querySelector('#lives strong').textContent==='1',null,{timeout:6000});assert.equal(await page.locator('#score').textContent(),'0');assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+}
 async function byHand(){
   const {browser,page,errors,shot}=await open(null,{deny:true});
   try{
@@ -63,5 +82,5 @@ async function byHand(){
     assert.ok(Number(await page.locator('#score').textContent())>=10,'playable without a microphone');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
-try{await Promise.all([sealRun(),wrongSound(),holes(),byHand()]);console.log('PASS: voice set-up, barking, wrong sounds, singing, pause, photo, released camera, and play without a microphone');}
+try{await Promise.all([sealRun(),wrongSound(),holes(),byHand(),pingPong(),pingPongByHand()]);console.log('PASS: voice set-up, barking, ping pong, wrong sounds, singing, pause, photo, released camera, and play without a microphone');}
 finally{server.close();await rm(dir,{recursive:true,force:true});}

@@ -4,6 +4,7 @@ Three browser games played with your voice, over your own live camera picture.
 
 - **Ort! Ort!:** a side-view platformer in five levels. The seal heads right by itself; bark “ort!” to jump on land and swim up in water. Louder is higher, and other sounds do nothing.
 - **Do Re Mi:** an isometric wall slides in. Its hole sits as high as the note, so sing that note to float the ball through.
+- **Ping Pong:** two players on an isometric table, each with their own half of the picture on a paddle. One shouts “one!” to hit and Two shouts “two!”. Timing aims the ball, loudness sets its speed, and a badly timed smash flies long. First to 7. Without a microphone, tap your half of the screen or press 1 and 2.
 - **Copycat:** sing back a tune that grows by one note each round, in any octave.
 
 `levels.js` holds the seal levels, and the tests prove each one can be finished. `engine.js` holds the voice measurement and rules (no DOM); `game.js` holds the camera, sound, drawing and controls.
