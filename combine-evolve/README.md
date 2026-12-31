@@ -1,11 +1,19 @@
 # Combine & Evolve
 
-An offline discovery sandbox. Four starting elements, curated scientific/fantasy/comedy recipes, deterministic procedural speculative and absurd combinations, persistent discovery history and a small climate-driven ecosystem.
+Start with Water, Fire, Air and Earth. Drop one word on another to make something new. There are 1,320 things to find. Pairs with no good answer bounce apart. Anything alive moves into a small 3D world with its own climate.
 
-Run from any static server at this directory. No external libraries or model calls. From the Arcade root run `node --test tests/combine-evolve.test.mjs`.
+It runs offline with no accounts, no AI and no dependencies. Progress is saved in the browser (`combine-evolve-v2`). Real discoveries from the first version (`combine-evolve-v1`) are carried over, and that old save is left alone.
 
-The world is a stylized Canvas 2D prototype, not a scientific simulation or a 3D creature generator. Known recipes are playful abstractions. Uncharted pairs are generated deterministically and saved locally; chaos settings apply only to newly attempted pairs.
+## The recipe book
 
-## Version 2 — Living world
+The recipes are plain text in `book/`:
 
-Software-rendered 3D geometry with orbit, zoom, species inspection, species-specific body plans, inherited hybrid size, color, speed and climate preferences. Saved v1 discoveries are migrated in place. Solar cows produce food in the simplified ecology. No external dependencies; model display is capped at 36 individuals for mobile performance. This is a stylized 3D diorama, not a WebGL engine or a full genetic evolution simulation.
+    🐧 Penguin = Bird+Ice | Bird+Snow
+
+- A `[type form]` line sets the chapter and, for living things, the 3D body.
+- `+0` after a pair marks a weaker idea that gives way if another line wants the same pair.
+- `0-picks.txt` settles pairs that two good ideas both claim. Otherwise the first line wins.
+
+After an edit, run `node combine-evolve/build-book.mjs --check`. It writes `recipes.js` and lists unknown words, clashes and anything that can't be reached. `npm test` fails if `recipes.js` is out of date.
+
+Fonts: Bagel Fat One and Gabarito, both under the SIL Open Font License (see `fonts/`).

@@ -1,63 +1,70 @@
-// Combine & Evolve: deterministic offline discovery and miniature ecology.
-export const key=(a,b)=>[a,b].sort().join('|');
+// Combine & Evolve: a fixed, offline recipe book and a miniature ecology.
+import {kinds,things,makes} from './recipes.js';
+export const key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 export const hash=s=>{let h=2166136261;for(const c of s){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0};
-export const kinds=['Scientific','Speculative','Fantastical','Ridiculous'];
-const rows=[
-['water','Water','💧','element','The solvent of life.'],['earth','Earth','🪨','element','Minerals and solid ground.'],['fire','Fire','🔥','element','Heat and energy.'],['air','Air','🌬️','element','A mixture of gases.'],
-['sun','Sunlight','☀️','element','Radiant energy.'],['ocean','Ocean','🌊','habitat','An enormous saltwater habitat.'],['mud','Mud','🟤','habitat','A damp mineral mixture.'],['steam','Steam','♨️','element','Water vapor.'],['lava','Lava','🌋','habitat','Molten rock.'],['dust','Dust','🌫️','element','Fine mineral particles.'],['cloud','Cloud','☁️','element','Suspended droplets.'],['rain','Rain','🌧️','element','Water returns to the surface.'],['energy','Energy','⚡','concept','Power for change.'],['minerals','Minerals','💎','element','Inorganic building blocks.'],['organic','Organic Molecules','🧪','concept','Carbon-based chemistry.'],['life','Early Life','🦠','microbe','A simplified origin-of-life milestone.'],['microbe','Microbe','🦠','microbe','A microscopic population.'],['algae','Algae','🟢','plant','Photosynthetic aquatic organisms.'],['plant','Plant','🌱','plant','A light-powered producer.'],['forest','Forest','🌳','plant','A terrestrial community of plants.'],['fungus','Fungus','🍄','fungus','A decomposer and recycler.'],['colony','Multicellular Colony','🫧','microbe','Cells cooperating in a lineage.'],['animal','Early Animal','🪱','animal','A mobile consumer.'],['fish','Fish','🐟','aquatic','An aquatic animal.'],['coral','Coral','🪸','aquatic','A marine animal colony.'],['crab','Crab','🦀','aquatic','A clawed crustacean.'],['octopus','Octopus','🐙','aquatic','A clever marine animal.'],['frog','Frog','🐸','animal','An amphibian.'],['reptile','Reptile','🦎','animal','A terrestrial vertebrate.'],['dinosaur','Dinosaur','🦕','animal','An ancient vertebrate lineage.'],['bird','Bird','🐦','animal','A feathered dinosaur lineage.'],['mammal','Mammal','🐭','animal','A warm-blooded vertebrate.'],['cow','Cow','🐄','animal','A grazing mammal.'],['penguin','Penguin','🐧','animal','A cold-adapted bird.'],['insect','Insect','🐛','animal','A terrestrial arthropod.'],['flower','Flower','🌸','plant','A reproductive plant structure.'],['bee','Bee','🐝','animal','A pollinator.'],['ice','Ice','🧊','habitat','Frozen water.'],['cold','Cold','❄️','concept','A low-temperature condition.'],['intelligence','Intelligence','🧠','concept','Learning and flexible behavior.'],['civilization','Civilization','🏛️','concept','A complex social community.'],['music','Music','🎵','concept','Organized sound.'],['disco','Disco','🪩','concept','The evolutionary pressure to dance.'],['electricity','Electricity','⚡','concept','Moving electrical charge.'],['space','Space','🌌','habitat','Beyond the atmosphere.'],['technology','Technology','⚙️','concept','Tools and engineered systems.'],['library','Library','📚','concept','A collection of knowledge.'],['photosynthesis','Photosynthesis','☀️','concept','Light-powered chemical energy.'],['dragon','Dragon','🐉','animal','A mythical heat-loving reptile.','Fantastical'],['disco-crab','Disco Crab','🦀','aquatic','Finds mates with an impeccable four-claw dance.','Ridiculous'],['boogie','Electro Boogie Crab','🪩','aquatic','Glowing claws and excellent rhythm.','Ridiculous'],['crabopolis','Crabopolis','🏙️','aquatic','An underwater society powered by dance.','Ridiculous'],['solar-cow','Solar Cow','🐄','animal','Grazes less whenever the sun is shining.','Ridiculous'],['lava-penguin','Lava Penguin','🐧','animal','Waddles cheerfully beside volcanoes.','Ridiculous'],['astrotoad','Astrotoad','🐸','animal','A frog with interplanetary ambitions.','Ridiculous'],['librarian','Eight-handed Librarian','🐙','aquatic','Shelves eight books at once.','Ridiculous'],['fungal-empire','Fungal Empire','🍄','fungus','A speculative networked fungal society.','Speculative'],['aquatic-civ','Aquatic Civilization','🏙️','aquatic','An imagined intelligent marine lineage.','Speculative'],['bioluminescence','Glowing Mushroom','🍄','fungus','A luminous fungal population.','Speculative'],['snail','Snail','🐌','animal','A very patient mollusk.'],['immortality','Immortality','♾️','concept','An imaginary exemption from aging.','Fantastical'],['eternal-snail','Eternal Snail','🐌','animal','It will arrive eventually.','Ridiculous'],['capitalism','Capitalism','💰','concept','A human economic system.'],['trex-bucks','Tyrannosaurus Bucks','🦖','animal','A dinosaur with a diversified portfolio.','Ridiculous'],['pond','Pond','🏞️','habitat','A freshwater habitat.'],['oxygen','Oxygen','🫧','element','A respiratory gas.'],['reef','Reef','🪸','habitat','A complex marine habitat.'],['symbiosis','Symbiosis','🤝','concept','A close relationship between species.'],['seed','Seed','🌰','plant','A plant reproductive unit.'],['evolution','Evolution','🧬','concept','Heritable change across generations.'],['mutation','Mutation','🧬','concept','A change in genetic material.'],['fossil','Fossil','🦴','element','Preserved evidence of ancient life.']];
-export const catalog=Object.fromEntries(rows.map(([id,name,icon,type,description,category='Scientific'])=>[id,{id,name,icon,type,description,category}]));
-export const starter=['water','earth','fire','air'];
-const triples=[
-['water','water','ocean'],['water','earth','mud'],['fire','water','steam'],['earth','fire','lava'],['earth','air','dust'],['water','air','cloud'],['cloud','water','rain'],['fire','air','energy'],['fire','fire','sun'],['earth','earth','minerals'],['mud','energy','organic'],['water','minerals','organic'],['organic','energy','life'],['life','life','microbe'],['microbe','sun','algae'],['algae','sun','photosynthesis'],['photosynthesis','water','oxygen'],['algae','earth','plant'],['plant','plant','forest'],['plant','earth','seed'],['seed','sun','flower'],['plant','mud','fungus'],['microbe','microbe','colony'],['colony','energy','animal'],['animal','water','fish'],['animal','earth','insect'],['animal','animal','evolution'],['evolution','energy','mutation'],['fish','earth','frog'],['fish','ocean','coral'],['coral','ocean','reef'],['animal','ocean','crab'],['crab','intelligence','octopus'],['fish','intelligence','octopus'],['frog','earth','reptile'],['reptile','earth','dinosaur'],['dinosaur','air','bird'],['animal','forest','mammal'],['mammal','plant','cow'],['bird','ice','penguin'],['insect','flower','bee'],['water','cold','ice'],['air','air','cold'],['animal','energy','intelligence'],['intelligence','intelligence','civilization'],['air','energy','music'],['music','electricity','disco'],['energy','energy','electricity'],['sun','air','space'],['civilization','energy','technology'],['civilization','intelligence','library'],['civilization','technology','capitalism'],['reptile','fire','dragon'],['crab','disco','disco-crab'],['disco-crab','electricity','boogie'],['boogie','intelligence','crabopolis'],['cow','photosynthesis','solar-cow'],['penguin','lava','lava-penguin'],['frog','space','astrotoad'],['octopus','library','librarian'],['fungus','civilization','fungal-empire'],['octopus','civilization','aquatic-civ'],['fungus','electricity','bioluminescence'],['animal','mud','snail'],['life','space','immortality'],['snail','immortality','eternal-snail'],['dinosaur','capitalism','trex-bucks'],['water','mud','pond'],['coral','algae','symbiosis'],['dinosaur','mud','fossil']];
-export const recipes=Object.fromEntries(triples.map(([a,b,c])=>[key(a,b),c]));
+export const slug=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/['.’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+export const chapters=[['element','Elements'],['sky','Sky & space'],['place','Places'],['life','Body & time'],['plant','Plants'],['fungus','Fungi'],['microbe','Tiny life'],['animal','Animals'],['aquatic','Sea life'],['person','People'],['food','Food'],['thing','Stuff'],['tech','Inventions'],['culture','Culture'],['myth','Myths & legends'],['concept','Ideas']];
+export const catalog={},recipes=new Map(),ways={};
+const ids=things.map(([icon,name,k])=>{const [type,form='']=kinds[k].split(' '),id=slug(name);catalog[id]={id,name,icon,type,form};return id});
+makes.forEach((m,i)=>{ways[ids[i]]=[];for(let j=0;j<m.length;j+=2){const a=ids[m[j]],b=ids[m[j+1]];recipes.set(key(a,b),ids[i]);ways[ids[i]].push([a,b])}});
+export const starter=['water','fire','air','earth'];
 export const living=x=>['plant','microbe','fungus','animal','aquatic'].includes(x.type);
+export const total=ids.length;
 
-const bodyMap={life:'microbe',microbe:'microbe',colony:'microbe',algae:'algae',plant:'plant',forest:'tree',seed:'plant',flower:'flower',fungus:'mushroom','fungal-empire':'mushroom',bioluminescence:'mushroom',animal:'worm',fish:'fish',coral:'coral',crab:'crab','disco-crab':'crab',boogie:'crab',crabopolis:'crab',octopus:'octopus',librarian:'octopus',frog:'frog',astrotoad:'frog',reptile:'lizard',dinosaur:'dinosaur',dragon:'dragon',bird:'bird',penguin:'penguin','lava-penguin':'penguin',mammal:'mammal',cow:'cow','solar-cow':'cow',insect:'insect',bee:'bee',snail:'snail','eternal-snail':'snail','trex-bucks':'dinosaur','aquatic-civ':'octopus'};
-const colors={microbe:'#86c9a9',algae:'#4ca568',plant:'#77b650',tree:'#568b49',flower:'#e4a8ba',mushroom:'#d88d61',worm:'#bd8c73',fish:'#5da9c6',coral:'#df957e',crab:'#cf7659',octopus:'#b589bf',frog:'#8bbd5d',lizard:'#70a76b',dinosaur:'#a9a15c',dragon:'#cc794a',bird:'#e3b876',penguin:'#324b63',mammal:'#b68b68',cow:'#e9d8bc',insect:'#a3a963',bee:'#e7b94c',snail:'#b49c72'};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export function genomeFor(item,parents=[]){
- const h=hash(item.id),ancestors=parents.filter(living).map(p=>p.genome||genomeFor(p)), inherited=item.id.startsWith('hybrid-')&&ancestors.length;
- const form=bodyMap[item.id]||(inherited?ancestors[0].form:({aquatic:'fish',animal:'mammal',plant:'plant',fungus:'mushroom',microbe:'microbe'}[item.type]||'microbe'));
- const avg=(k,f)=>inherited?ancestors.reduce((s,p)=>s+p[k],0)/ancestors.length:f;
- const ideal=item.id==='lava-penguin'||item.id==='dragon'?42:item.id==='penguin'?5:clamp(Math.round(avg('ideal',15+h%14)+(inherited?(h%9-4):0)),0,48);
- const wet=clamp(Math.round(avg('wet',item.type==='aquatic'?90:item.type==='fungus'?78:item.type==='plant'?55:45)+(inherited?(h%15-7):0)),0,100);
- const palette=['#cc7f65','#8bb56a','#6ebfc2','#a394d5','#d8b958'];
- const accent=item.id==='disco-crab'||item.id==='boogie'?'#ef73d1':item.id==='lava-penguin'?'#ff8e42':item.id==='solar-cow'?'#63b994':item.id==='astrotoad'?'#dbe9f0':palette[h%palette.length];
- return {form,color:inherited?ancestors[h%ancestors.length].color:colors[form]||'#a7bf82',accent,size:clamp(avg('size',.8+(h%40)/100)+(inherited?(h%11-5)/25:0),.55,1.7),ideal,wet,speed:clamp(avg('speed',.65+(h%70)/100)+(inherited?(h%9-4)/20:0),.35,1.8),solar:item.id==='solar-cow'||Boolean(inherited&&ancestors.some(a=>a.solar)),ornament:item.category==='Ridiculous'?(item.id==='disco-crab'?'disco':item.id==='boogie'?'electric':item.id==='solar-cow'?'solar':item.id==='astrotoad'?'helmet':item.id==='lava-penguin'?'lava':item.id==='librarian'?'book':item.id==='trex-bucks'?'crown':item.id==='crabopolis'?'crown':['crown','disco','electric'][h%3]):item.category==='Fantastical'?'glow':'none'};
+const colors={microbe:'#e58fb0',plant:'#8fb23c',tree:'#6f9a35',flower:'#e4708f',mushroom:'#e0683f',worm:'#d99a7c',fish:'#f0913a',coral:'#ef7f6d',crab:'#d9482f',octopus:'#a95aa0',frog:'#94b83a',lizard:'#8a9e3c',dinosaur:'#b08a4a',dragon:'#c93f2b',bird:'#e9a94f',penguin:'#3a2c3c',mammal:'#b07a4e',cow:'#f1e4d0',insect:'#8a5a3a',bee:'#edb52e',snail:'#c09a68'};
+// Animals whose colour everyone knows
+const known={sheep:'#f5efe4','black-sheep':'#3b3036','polar-bear':'#f7f4ec','arctic-fox':'#f7f4ec',fox:'#e2702b',tiger:'#ef8b2c',lion:'#dba445',pig:'#f2a0a8','flying-pig':'#f2a0a8','pigs-in-space':'#f2a0a8',elephant:'#9c9196',mammoth:'#7a4c33',rhino:'#938a8c',hippo:'#a07f8a',gorilla:'#3f353a','king-kong':'#3f353a',panda:'#f3efe8',raven:'#2f262e',crow:'#2f262e',flamingo:'#f58aa5',swan:'#fbf7ef',dove:'#fbf7ef',goose:'#f3ede2',yeti:'#f3f0ea','black-cat':'#2f262e','black-widow':'#2b2026',lobster:'#c2321f',shark:'#8d8890',dolphin:'#9a97a6',whale:'#6f6a80',orca:'#2f2a36','moby-dick':'#f4f0ea',unicorn:'#fdf6fb',llamacorn:'#fdf6fb',pegasus:'#fdf6fb',zebra:'#efeae4',reindeer:'#8b5a3a',skunk:'#2f262e',badger:'#5b4a4c',orangutan:'#c9612a',crocodile:'#6f7f3a',chick:'#f6cf3d','rubber-duck':'#f6cf3d',peacock:'#7d4aa0',cthulhu:'#6f8a4a',seal:'#a7989a',walrus:'#9b6a55',beaver:'#7d4f33',koala:'#a89ea0'};
+const hot=/lava|fire|dragon|desert|camel|cactus|scorpion|phoenix|cerberus|scarab|solar/,cold=/polar|arctic|snow|penguin|husky|yeti|reindeer|walrus|mammoth|moose|rudolph|christmas|pine/;
+export function genomeFor(item){
+  const h=hash(item.id),form=item.id==='solar-cow'?'cow':/(^|-)cow$|^bull$/.test(item.id)?'cow':item.form||'microbe',palette=['#cc5f45','#d8a03a','#f2c9d4','#8f4a86','#fff1d6'];
+  const ideal=hot.test(item.id)?42:cold.test(item.id)?5:15+h%14,wet=item.type==='aquatic'?90:item.type==='fungus'?78:item.type==='plant'?55:45;
+  const ornament=/disco/.test(item.id)?'disco':/electro|electric|firefly|glowing|angler|jellyfish/.test(item.id)?'electric':/solar/.test(item.id)?'solar':/astro|space|moon|abducted/.test(item.id)?'helmet':/lava|fire-|cerberus/.test(item.id)?'lava':/librarian|shakespeare/.test(item.id)?'book':/king|queen|emperor|crab?opolis|bucks|empire|prince|godzilla/.test(item.id)?'crown':/unicorn|llamacorn|holy|nyan/.test(item.id)?'glow':'none';
+  return {form,color:known[item.id]||colors[form]||'#b07a4e',accent:/disco/.test(item.id)?'#ff5fb0':palette[h%palette.length],size:clamp(.8+(h%40)/100+(/giant|megalodon|whale|elephant|king-kong|godzilla|brontosaurus|mammoth/.test(item.id)?.45:0)-(/mouse|^ant$|chick$|kitten|puppy|ladybug|^fly$/.test(item.id)?.25:0),.5,1.7),ideal,wet,speed:.65+(h%70)/100,solar:item.id==='solar-cow',ornament};
 }
+export function traits(item){const g=genomeFor(item);return {...g,producer:['plant','microbe'].includes(item.type)||g.solar,decomposer:item.type==='fungus',consumer:['animal','aquatic'].includes(item.type)&&!g.solar}}
 
-export function fresh(){return {version:1,items:Object.fromEntries(starter.map(id=>[id,{...catalog[id]}])),pairs:{},history:[],pop:{},climate:22,moisture:60,chaos:35,generation:0}}
-export function hydrate(raw){if(!raw||raw.version!==1||!raw.items||!raw.pairs||!Array.isArray(raw.history)||!raw.pop)return fresh();const s={...fresh(),...raw};for(const x of Object.values(s.items))if(living(x)&&!x.genome)x.genome=genomeFor(x,(x.parents||[]).map(id=>s.items[id]).filter(Boolean));return s}
-export function combine(state,a,b){
- if(!state.items[a]||!state.items[b])return null;
- const k=key(a,b), previous=state.pairs[k];
- if(previous&&state.items[previous])return {item:state.items[previous],fresh:false};
- const parents=[state.items[a],state.items[b]].sort((x,y)=>x.id.localeCompare(y.id));
- let item; const id=recipes[k];
- if(id){item={...catalog[id]}}
- else {
- const h=hash(k), roll=h%100, chaos=state.chaos;
- const category=roll<chaos*.4?'Ridiculous':roll<chaos?'Fantastical':'Speculative';
- const host=parents.find(living)||parents[1], other=parents.find(x=>x!==host)||parents[0];
- const stem=x=>x.name.split(/[\s–-]/)[0].slice(0,16);
- const name=category==='Ridiculous'?['Disco','Turbo','Professor','Cosmic','Wobbly','Supreme'][h%6]+' '+stem(host)+' '+['Club','Machine','Deluxe','Society','Surprise'][Math.floor(h/7)%5]:category==='Fantastical'?['Crystal','Ember','Moon','Dream','Mythic'][h%5]+' '+stem(host):stem(other)+' '+stem(host)+' Hybrid';
- item={id:'hybrid-'+h.toString(36),name,icon:host.icon,type:living(host)?host.type:'concept',category,description:category==='Ridiculous'?'An improbable fusion of '+parents.map(x=>x.name).join(' and ')+'. Nature has declined to comment.':'An imagined fusion of '+parents.map(x=>x.name).join(' and ')+'. Not a real biological process.'};
- }
- const isNew=!state.items[item.id];
- if(isNew){if(living(item))item.genome=genomeFor(item,parents);state.items[item.id]={...item,parents:[a,b]};if(living(item))state.pop[item.id]=8}
- state.pairs[k]=item.id;state.history.unshift({a,b,id:item.id,new:isNew});if(state.history.length>400)state.history.length=400;
- return {item:state.items[item.id],fresh:isNew}
+// ---- a player's collection
+export function fresh(){return {version:2,items:Object.fromEntries(starter.map(id=>[id,{...catalog[id]}])),pop:{},climate:22,moisture:60,generation:0,board:[]}}
+function add(s,id,parents){if(s.items[id]||!catalog[id])return false;s.items[id]={...catalog[id],...(parents?{parents}:{})};if(living(catalog[id]))s.pop[id]=8;return true}
+export const pack=s=>({version:2,found:Object.values(s.items).filter(x=>!starter.includes(x.id)).map(x=>x.parents?[x.id,...x.parents]:[x.id]),pop:s.pop,climate:s.climate,moisture:s.moisture,generation:s.generation,board:s.board});
+const num=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d;
+export function unpack(raw){
+  const s=fresh();if(!raw||raw.version!==2||!Array.isArray(raw.found))return s;
+  for(const f of raw.found)if(Array.isArray(f))add(s,f[0],catalog[f[1]]&&catalog[f[2]]?[f[1],f[2]]:undefined);
+  for(const id in s.pop)s.pop[id]=num(raw.pop?.[id],0,120,8);
+  s.climate=num(raw.climate,0,48,22);s.moisture=num(raw.moisture,0,100,60);s.generation=num(raw.generation,0,1e9,0);
+  if(Array.isArray(raw.board))s.board=raw.board.filter(b=>b&&s.items[b.id]&&Number.isFinite(b.x)&&Number.isFinite(b.y)).slice(0,60).map(b=>({id:b.id,x:clamp(b.x,0,1),y:clamp(b.y,0,1)}));
+  return s;
 }
-export function traits(item){const g=item.genome||genomeFor(item);return {...g,producer:['plant','microbe'].includes(item.type)||g.solar,decomposer:item.type==='fungus',consumer:['animal','aquatic'].includes(item.type)&&!g.solar}}
+// Real discoveries from the first version come along; its made-up hybrids stay behind.
+const renamed={sun:'sun',minerals:'mineral',organic:'molecule',colony:'cell',reptile:'lizard',boogie:'electro-boogie-crab',librarian:'eight-handed-librarian','aquatic-civ':'aquatic-civilization',bioluminescence:'glowing-mushroom','trex-bucks':'tyrannosaurus-bucks'};
+export function migrate(old){
+  const s=fresh();if(!old||old.version!==1||!old.items)return s;const to=id=>renamed[id]||id;
+  for(const x of Object.values(old.items)){const id=to(x?.id||'');if(!catalog[id])continue;const p=(x.parents||[]).map(to);add(s,id,p.length===2&&recipes.get(key(...p))===id?p:undefined);if(living(catalog[id]))s.pop[id]=num(old.pop?.[x.id],0,120,8)}
+  s.climate=num(old.climate,0,48,22);s.moisture=num(old.moisture,0,100,60);return s;
+}
+export const result=(a,b)=>recipes.get(key(a,b))||null;
+export function combine(s,a,b){
+  if(!s.items[a]||!s.items[b])return null;
+  const id=result(a,b);if(!id)return {item:null,fresh:false};
+  return {fresh:add(s,id,[a,b]),item:s.items[id]};
+}
+// Everything one step away: [[id, a, b], ...]
+export function reachable(s){const out=[];for(const id in ways){if(s.items[id])continue;const w=ways[id].find(([a,b])=>s.items[a]&&s.items[b]);if(w)out.push([id,...w])}return out}
+let uses;export function usefulness(id){if(!uses){uses={};for(const k of recipes.keys())for(const p of new Set(k.split('|')))uses[p]=(uses[p]||0)+1}return uses[id]||0}
+// Suggest something that opens up the most of the book.
+export function hint(s,skip){const all=reachable(s).filter(r=>r[0]!==skip);return all.sort((a,b)=>usefulness(b[0])-usefulness(a[0])||(a[0]<b[0]?-1:1))[0]||null}
+// Words that still lead somewhere new with what the player has
+export function promising(s){const out=new Set();for(const [k,id] of recipes){if(s.items[id])continue;const [a,b]=k.split('|');if(s.items[a]&&s.items[b]){out.add(a);out.add(b)}}return out}
+
 export function tick(s){
- const items=Object.values(s.items).filter(living), prev={...s.pop};
- const food=items.reduce((sum,x)=>sum+(traits(x).producer?(prev[x.id]||0):0),0);
- const consumers=items.reduce((sum,x)=>sum+(traits(x).consumer?(prev[x.id]||0):0),0);
- for(const x of items){const t=traits(x),n=prev[x.id]||0;if(n<=0){s.pop[x.id]=0;continue}
- const climate=Math.max(0,1-Math.abs(s.climate-t.ideal)/30-Math.abs(s.moisture-t.wet)/120);
- const supply=t.consumer?Math.min(1,(food+8)/(consumers*.55+12)):(t.decomposer?Math.min(1,(food+consumers+10)/30):1);
- const capacity=10+85*climate*supply;const growth=n*(.12*climate*supply*(1-n/capacity)-.06*(1-climate)-.08*(1-supply));
- const next=Math.max(0,Math.min(120,n+growth));s.pop[x.id]=next<.4?0:next;
- }s.generation++;return s
+  const items=Object.values(s.items).filter(living),info=items.map(x=>[x.id,traits(x),s.pop[x.id]||0]);let food=0,consumers=0;
+  for(const [,t,n] of info){if(t.producer)food+=n;if(t.consumer)consumers+=n}
+  for(const [id,t,n] of info){if(n<=0){s.pop[id]=0;continue}
+    const climate=Math.max(0,1-Math.abs(s.climate-t.ideal)/30-Math.abs(s.moisture-t.wet)/120);
+    const supply=t.consumer?Math.min(1,(food+8)/(consumers*.55+12)):t.decomposer?Math.min(1,(food+consumers+10)/30):1;
+    const capacity=10+85*climate*supply,next=Math.max(0,Math.min(120,n+n*(.12*climate*supply*(1-n/capacity)-.06*(1-climate)-.08*(1-supply))));
+    s.pop[id]=next<.4?0:next;
+  }s.generation++;return s
 }
-export function hint(s){for(const [a,b,c] of triples)if(s.items[a]&&s.items[b]&&!s.items[c]&&!s.pairs[key(a,b)])return [a,b];return null}

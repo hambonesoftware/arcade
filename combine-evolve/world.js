@@ -8,7 +8,7 @@ function shade(hex,f){const n=parseInt(hex.slice(1),16);return 'rgb('+[n>>16,(n>
 const sphere=[];
 for(let j=0;j<5;j++)for(let i=0;i<10;i++){const p=(a,b)=>[sin(a)*cos(b),cos(a),sin(a)*sin(b)];const a=j*Math.PI/5,b=i*TAU/10; sphere.push([p(a,b),p(a+Math.PI/5,b),p(a+Math.PI/5,b+TAU/10),p(a,b+TAU/10)])}
 const cube=[[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]],[[-1,-1,1],[-1,1,1],[-1,1,-1],[-1,-1,-1]],[[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]],[[-1,-1,1],[-1,-1,-1],[1,-1,-1],[1,-1,1]],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]]];
-function model(g,t,phase){const p=[],c=g.color,a=g.accent,d='#263c3e',white='#f7f1d8',w=sin(t*g.speed*5+phase)*.13;
+function model(g,t,phase){const p=[],c=g.color,a=g.accent,d='#2a0f1f',white='#f7f1d8',w=sin(t*g.speed*5+phase)*.13;
  const ell=(x,y,z,sx,sy,sz,color=c,rot=0)=>p.push({x,y,z,sx,sy,sz,color,rot,mesh:sphere});
  const box=(x,y,z,sx,sy,sz,color,rot=0)=>p.push({x,y,z,sx,sy,sz,color,rot,mesh:cube});
  const eyes=(x,y,z=.22)=>{for(const k of [-1,1]){ell(x,y,k*z,.12,.13,.09,white);ell(x+.06,y,k*(z+.055),.05,.07,.04,d)}};
@@ -43,20 +43,20 @@ export function makeWorld(canvas){
  const setAngle=v=>{angle=v;last=0},setZoom=v=>{zoom=v;last=0},setFocus=v=>{focus=v;last=0};
  function render(s,time,frameTime=time){if(!ctx||frameTime-last<65&&last)return;last=frameTime;const W=canvas.width,H=canvas.height,ca=cos(angle),sa=sin(angle),scale=35*zoom,t=time/1000;
  const project=(x,y,z)=>{const a=x*ca-z*sa,b=x*sa+z*ca;return [W/2+a*scale,H*.56+(b*.46-y*.89)*scale,b*.89+y*.46]};
- const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#163b48');sky.addColorStop(.65,'#568b91');sky.addColorStop(1,'#b6c7a4');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
- ctx.fillStyle='#d9e4c433';ctx.beginPath();ctx.arc(W*.82,H*.14,52,0,TAU);ctx.fill();ctx.fillStyle='#f9e7b5';ctx.beginPath();ctx.arc(W*.82,H*.14,28,0,TAU);ctx.fill();
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#ff8f8a');sky.addColorStop(.65,'#ffc08f');sky.addColorStop(1,'#ffe6b8');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#fff3d655';ctx.beginPath();ctx.arc(W*.82,H*.14,52,0,TAU);ctx.fill();ctx.fillStyle='#fff6dc';ctx.beginPath();ctx.arc(W*.82,H*.14,28,0,TAU);ctx.fill();
  const faces=[];const paint=f=>{ctx.beginPath();f.a.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.color;ctx.lineWidth=.5;ctx.stroke()};const flush=()=>{faces.sort((a,b)=>a.depth-b.depth);faces.forEach(paint);faces.length=0};const add=(pts,color)=>{const a=pts.map(p=>project(...p));faces.push({a,color,depth:a.reduce((n,p)=>n+p[2],0)/a.length})};
  const ring=(r,y)=>Array.from({length:48},(_,i)=>[r*cos(i*TAU/48),y,r*sin(i*TAU/48)]);
  const ground=ring(6.2,0),bottom=ring(6.5,-.7),water=ring(9,-.13);
- add(water,'#407e8b');flush();
- for(let i=0;i<48;i++){let j=(i+1)%48;add([bottom[i],bottom[j],ground[j],ground[i]],i%3?'#8b7757':'#a08a64')}flush();
- for(let i=0;i<48;i++){let j=(i+1)%48;add([[0,0,0],ground[i],ground[j]],s.moisture<30?'#b4a16b':i%2?'#82a565':'#88ac6a')}flush();
+ add(water,'#c93d68');flush();
+ for(let i=0;i<48;i++){let j=(i+1)%48;add([bottom[i],bottom[j],ground[j],ground[i]],i%3?'#6d2a3a':'#7f3445')}flush();
+ for(let i=0;i<48;i++){let j=(i+1)%48;add([[0,0,0],ground[i],ground[j]],s.moisture<30?'#f3cf86':i%2?'#b9bd4c':'#c2c553')}flush();
  // Rings and decorative rocks are real world coordinates, not screen overlays.
  const part=(m,x,y,z,rot,sz)=>{const cr=cos(rot),sr=sin(rot),cp=cos(m.rot),sp=sin(m.rot);for(const face of m.mesh){const pts=face.map(([a,b,c])=>{const lx=a*m.sx,ly=b*m.sy,lz=c*m.sz;const X=(m.x+lx*cp-lz*sp)*sz,Z=(m.z+lx*sp+lz*cp)*sz;return [x+X*cr-Z*sr,y+(m.y+ly)*sz,z+X*sr+Z*cr]});const u=pts[1].map((a,i)=>a-pts[0][i]),v=pts[2].map((a,i)=>a-pts[0][i]);const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n);if(len<1e-8)continue;const light=.70+.35*Math.abs((n[0]*-.45+n[1]*.85+n[2]*.25)/len);add(pts,shade(m.color,light))}};
  const rock=(x,z,sy,col)=>part({x:0,y:sy*.65,z:0,sx:sy*.8,sy,sz:sy*.8,color:col,rot:0,mesh:sphere},x,0,z,0,1);
  for(let i=0;i<12;i++){const a=i*TAU/12,r=5.5+rand('rock',i)*.4;rock(cos(a)*r,sin(a)*r,.18+rand('s',i)*.23,'#b6b2a0')}
  if(s.items.lava){rock(3,-2,1.5,'#615959');rock(3,-2,.9,'#b36b45');part({x:0,y:2,z:0,sx:.46,sy:.12,sz:.46,color:'#e78343',rot:0,mesh:sphere},3,0,-2,0,1)}
- if(s.items.ice)for(let i=0;i<4;i++)rock(-3+i*.4,-3,.35+i*.09,'#d0e9e8');
+ if(s.items.ice)for(let i=0;i<4;i++)rock(-3+i*.4,-3,.35+i*.09,'#fffafa');
  let list=Object.values(s.items).filter(x=>living(x)&&(s.pop[x.id]||0)>.4);
  if(focus)list=list.sort((a,b)=>Number(b.id===focus)-Number(a.id===focus));
  // Fair first pass: every active species receives one model until the cap.
@@ -64,13 +64,13 @@ export function makeWorld(canvas){
  hit=[];
  for(const [item,j] of entities){const g=item.genome||genomeFor(item),a=rand(item.id,j)*TAU, aquatic=item.type==='aquatic',mobile=['animal','aquatic'].includes(item.type),r=aquatic?7.2+rand(item.id,j+17)*.9:1.0+rand(item.id,j+17)*4.3;
  const move=mobile?t*.11*g.speed:0,rot=a+move+Math.PI/2,x=cos(a+move)*r,z=sin(a+move)*r,y=aquatic?-.02:0,sz=g.size*(item.type==='microbe'?.50:.83);
- const shadow=ring(.36*sz,y+.015).map(p=>[p[0]+x,p[1],p[2]+z]);add(shadow,aquatic?'#326875':'#637d51');
+ const shadow=ring(.36*sz,y+.015).map(p=>[p[0]+x,p[1],p[2]+z]);add(shadow,aquatic?'#a42c54':'#969a37');
  for(const m of model(g,t,a))part(m,x,y,z,rot,sz);
  const p=project(x,y+1.1*sz,z);hit.push({id:item.id,x:p[0],y:p[1]});
  }
  flush();
- if(focus){const p=hit.find(x=>x.id===focus);if(p){ctx.strokeStyle='#f9e7a0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y+12,25*zoom,0,TAU);ctx.stroke();ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillStyle='#183239';ctx.fillRect(p.x-80,p.y-40,160,22);ctx.fillStyle='#fff2ce';ctx.fillText(s.items[focus].name.slice(0,24),p.x,p.y-24)}}
- if(!entities.length){ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillStyle='#f1eedb';ctx.fillText('A quiet world awaiting its first life…',W/2,H-24)}
+ if(focus){const p=hit.find(x=>x.id===focus);if(p){ctx.strokeStyle='#2a0f1f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y+12,25*zoom,0,TAU);ctx.stroke();ctx.font='700 27px Gabarito,system-ui';ctx.textAlign='center';ctx.fillStyle='#2a0f1f';ctx.fillRect(p.x-165,p.y-62,330,38);ctx.fillStyle='#fff2ce';ctx.fillText(s.items[focus].name.slice(0,22),p.x,p.y-34)}}
+ if(!entities.length){ctx.font='600 24px Gabarito,system-ui';ctx.textAlign='center';ctx.fillStyle='#2a0f1f';ctx.fillText('A quiet world awaiting its first life…',W/2,H-24)}
  canvas.dataset.models=String(entities.length);canvas.dataset.frames=String(++drawCount);
  }
  function pick(px,py){let best=null,dist=45;for(const h of hit){const d=Math.hypot(h.x-px,h.y-py);if(d<dist){best=h.id;dist=d}}return best}
