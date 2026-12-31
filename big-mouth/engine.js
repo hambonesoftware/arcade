@@ -5,7 +5,7 @@ const ease=(from,to,dt,tau)=>to+(from-to)*Math.exp(-dt/tau);
 
 export function loudness(samples){let sum=0;for(const s of samples)sum+=s*s;return 10*Math.log10(sum/samples.length+1e-10);}
 // Normalised autocorrelation. Returns the sung pitch in Hz, or null for noise, speech hiss and silence.
-export function pitch(input,rate){
+export function pitch(input,rate,clear=.82){
   const step=rate>=32000?2:1,n=Math.floor(input.length/step),x=new Float32Array(n);
   for(let i=0;i<n;i++)x[i]=step===2?(input[2*i]+input[2*i+1])/2:input[i];
   const r=rate/step,min=Math.floor(r/1050),max=Math.min(Math.ceil(r/70),Math.floor(n/2)),scores=new Float32Array(max+2);
@@ -14,13 +14,23 @@ export function pitch(input,rate){
   // Skip the slope that starts at lag zero, then take the first peak nearly as good as the best one.
   let start=min;while(start<max&&scores[start]>scores[start+1])start++;
   for(let lag=start+1;lag<=max;lag++)if(scores[lag]>=scores[lag-1]&&scores[lag]>=scores[lag+1])best=Math.max(best,scores[lag]);
-  if(best<.82)return null;
+  if(best<clear)return null;
   for(let lag=start+1;lag<=max;lag++){
     const [a,b,c]=[scores[lag-1],scores[lag],scores[lag+1]];
     if(b>=a&&b>=c&&b>=best*.9){const bend=a-2*b+c;return r/(lag+(bend?(a-c)/(2*bend):0));}
   }
   return null;
 }
+// The shape of a vowel. "Ort" is dark and round: nearly all of it sits below 1200 Hz.
+// bright is how strong the 1500-3600 Hz part is (dB), centre is where the low part is balanced (Hz).
+export function vowel(input,rate){
+  const step=Math.max(1,Math.round(rate/12000)),n=Math.min(512,Math.floor(input.length/step)),r=rate/step,x=new Float32Array(n);
+  for(let i=0;i<n;i++){let v=0;for(let j=0;j<step;j++)v+=input[i*step+j];x[i]=v*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));}
+  let low=1e-9,high=1e-9,moment=0;
+  for(let k=Math.ceil(200*n/r);k*r/n<3600;k++){const hz=k*r/n,c=2*Math.cos(2*Math.PI*k/n);let a=0,b=0;for(let i=0;i<n;i++){const s=x[i]+c*a-b;b=a;a=s;}const power=a*a+b*b-c*a*b;if(hz<1400){low+=power;moment+=power*Math.log2(hz);}else if(hz>1500)high+=power;}
+  return {bright:10*Math.log10(high/low),centre:2**(moment/low)};
+}
+export const roundEnough=v=>v.bright<-9&&v.centre>250&&v.centre<1050;
 export const midi=hz=>69+12*Math.log2(hz/440);
 export const hertz=m=>440*2**((m-69)/12);
 // Everyone sings in their own octave, so any octave of a note counts.
@@ -28,9 +38,22 @@ export function fold(semi){while(semi<-2.5)semi+=12;while(semi>14.5)semi-=12;ret
 export const median=list=>{const s=[...list].sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:null;};
 
 export class Voice{
-  constructor(){this.floor=-60;this.top=-20;this.home=null;this.level=0;this.note=null;this.gap=0;}
+  constructor(){this.floor=-60;this.top=-20;this.home=null;this.level=0;this.note=null;this.gap=0;this.ort=null;this.barking=false;this.other=0;this.quiet=0;}
   // Room noise, then an ordinary spoken word: a word lands near the middle and a shout near the top.
   tune(quiet,spoken){this.floor=clamp(median(quiet)??-60,-90,-25);this.top=clamp(Math.max(spoken+12,this.floor+22),this.floor+15,-3);}
+  // Learn this player's own "ort" from the voiced moments of a few barks. False if it was some other sound.
+  learn(shapes){if(shapes.length<4)return false;const v={bright:median(shapes.map(s=>s.bright)),centre:median(shapes.map(s=>s.centre))};if(!roundEnough(v))return false;this.ort=v;return true;}
+  isOrt(v){
+    // Shouting opens the mouth and brightens the sound, so allow more room above than below.
+    const drift=Math.log2(v.centre/this.ort.centre);return v.bright<Math.max(-7,Math.min(-3,this.ort.bright+9))&&drift>-.75&&drift<.8;
+  }
+  // Loudness that counts only while the player barks. Once a bark is recognised it may trail off into the "t".
+  bark(db,shape,dt){
+    const loud=db>this.floor+7;let wrong=false;
+    if(!loud){this.quiet+=dt;if(this.quiet>.09){this.barking=false;this.other=0;}}
+    else{this.quiet=0;if(shape&&this.isOrt(shape)){this.barking=true;this.other=0;}else{const before=this.other;this.other+=dt;if(this.barking&&shape&&this.other>.12)this.barking=false;wrong=!this.barking&&before<.3&&this.other>=.3;}}
+    this.update(this.barking?db:-120,null,dt);return wrong;
+  }
   update(db,hz,dt){
     const start=this.floor+7,raw=clamp((db-start)/(this.top-start));this.level=ease(this.level,raw,dt,raw>this.level?.03:.12);
     if(hz&&raw>.03&&this.home!==null){const semi=fold(midi(hz)-this.home);
@@ -47,7 +70,7 @@ class Game{constructor(random=Math.random){this.random=random;this.score=0;this.
   hurt(events){this.lives--;this.safe=1.4;events.push({type:'hit'});if(this.lives<=0){this.over=true;events.push({type:'over'});}}}
 
 export class Splash extends Game{
-  constructor(random){super(random);this.kind='splash';this.x=.27;this.wave=0;this.duck=0;this.speed=.27;this.things=[];this.next=1.2;this.made=0;}
+  constructor(random){super(random);this.kind='splash';this.x=.27;this.wave=0;this.seal=0;this.speed=.27;this.things=[];this.next=1.2;this.made=0;}
   spawn(){
     const n=this.made++,roll=this.random();
     if(n>4&&roll>.76){this.things.push({type:'cloud',x:1.2,w:.2,low:.3});this.next=2.6;return;}
@@ -58,12 +81,12 @@ export class Splash extends Game{
   step(dt,{level}){
     const events=[];if(this.over)return events;this.time+=dt;this.safe=Math.max(0,this.safe-dt);this.speed=Math.min(.44,.27+this.time*.0016);
     if(level>.25&&this.wave<level*.6)events.push({type:'splash',power:level});
-    this.wave=ease(this.wave,level,dt,level>this.wave?.07:.55);this.duck=ease(this.duck,this.wave*.86,dt,.06);
+    this.wave=ease(this.wave,level,dt,level>this.wave?.07:.55);this.seal=ease(this.seal,this.wave*.86,dt,.06);
     if((this.next-=dt)<=0)this.spawn();
     for(const t of this.things){
       t.x-=this.speed*dt;const near=Math.abs(t.x-this.x)<(t.w||.04)/2+.035;
-      if(t.type==='star'){if(!t.done&&Math.abs(t.x-this.x)<.06&&Math.abs(t.y-this.duck)<.13){t.done=true;this.score+=5;events.push({type:'star'});}continue;}
-      const bump=near&&(t.type==='rock'?this.duck<t.height-.03:this.duck>t.low);
+      if(t.type==='star'){if(!t.done&&Math.abs(t.x-this.x)<.06&&Math.abs(t.y-this.seal)<.13){t.done=true;this.score+=5;events.push({type:'star'});}continue;}
+      const bump=near&&(t.type==='rock'?this.seal<t.height-.03:this.seal>t.low);
       if(bump&&!this.safe&&!t.hit){t.hit=true;this.hurt(events);if(this.over)return events;}
       if(!t.passed&&t.x<this.x-.1){t.passed=true;if(!t.hit){this.score+=10;events.push({type:'clear'});}}
     }

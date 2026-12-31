@@ -1,11 +1,11 @@
-import {NOTES,Voice,Splash,Holes,Copycat,loudness,pitch,midi,hertz,median} from './engine.js';
+import {NOTES,Voice,Splash,Holes,Copycat,loudness,pitch,vowel,midi,hertz,median} from './engine.js';
 const $=id=>document.getElementById(id),video=$('face'),stage=$('stage'),g=stage.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const INK='#24112b',CREAM='#fff3da',BUTTER='#ffd447',ORANGE='#ff6533',LIP='#d81e4f';
 const games={splash:Splash,holes:Holes,copycat:Copycat},names={splash:'Splash',holes:'Do Re Mi',copycat:'Copycat'};
 const voice=new Voice();
 let audio=null,ear=null,source=null,buffer=null,stream=null,muteUntil=0;
-let game=null,kind='',state='menu',run=0,last=0,touch=null,hand=false,W=0,H=0,bits=[],shake=0,peak=0,peakAt=0,sung=null,sungFor=0,spoken=false;
+let game=null,kind='',state='menu',run=0,last=0,touch=null,hand=false,W=0,H=0,bits=[],shake=0,peak=0,peakAt=0,sung=null,sungFor=0,spoken=false,scolded=0;
 
 const store={get(k){try{return Number(localStorage.getItem('bigmouth-'+k))||0;}catch{return 0;}},set(k,v){try{localStorage.setItem('bigmouth-'+k,v);}catch{}}};
 function show(id){for(const s of ['menu','tune','paused','ending'])$(s).hidden=s!==id;$('hud').hidden=state!=='play'&&state!=='paused';document.body.classList.toggle('playing',state==='play');document.body.classList.toggle('setup',state==='tune');}
@@ -27,6 +27,8 @@ async function listen(){
 }
 function hush(){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;document.body.classList.remove('live');}
 function hear(wantPitch){if(!ear)return {db:-100,hz:null};ear.getFloatTimeDomainData(buffer);const db=loudness(buffer);return {db,hz:wantPitch&&db>voice.floor+6?pitch(buffer,audio.sampleRate):null};}
+// Barks are rough and slide in pitch, so they need less of a clear note than singing does.
+function hearBark(){const {db}=hear(false);return {db,shape:ear&&db>voice.floor+6&&pitch(buffer,audio.sampleRate,.55)?vowel(buffer,audio.sampleRate):null};}
 function tone(freq,length=.5,type='triangle',volume=.22,listenAgain=true){if(!audio)return;const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.type=type;o.frequency.value=freq;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(volume,t+.02);v.gain.exponentialRampToValueAtTime(.001,t+length);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+length);
   // Do not mistake the game's own notes for singing.
   if(listenAgain)muteUntil=Math.max(muteUntil,performance.now()+length*1000+120);}
@@ -45,10 +47,19 @@ async function begin(next,again=false){
     // The microphone settles for a moment after it opens.
     ask('Shhh','Stay quiet for a second.');await wait(500);if(id!==run)return;
     const quiet=[];if(!await sample(1300,({db})=>{quiet.push(db);meter((db+90)/90);}))return;
-    const floor=median(quiet);let loud=-100,heard=0;ask('Now say “splash!”','In your normal voice.');
+    const floor=median(quiet);let loud=-100,heard=0;ask('Now say “hello”','In your normal voice.');
     const ok=await sample(9000,({db},now)=>{meter((db-floor)/45);if(db>floor+12){loud=Math.max(loud,db);heard=heard||now;}return heard&&now-heard>900;});if(!ok)return;
     if(!heard){ask('I can’t hear you','Check that your microphone is on and nothing covers it.',{bar:false,quiet:true});return;}
     voice.tune(quiet,loud);spoken=true;
+  }
+  if(next==='splash'&&(!voice.ort||again)){
+    for(let tries=0;;tries++){
+      ask(tries?'More like “ort!”':'Bark “ort!”',tries?'Round your lips, like a seal: ort, ort, ort!':'Like a seal, three times: ort, ort, ort!');const shapes=[];
+      const ok=await sample(8000,()=>{const {shape}=hearBark();if(shape)shapes.push(shape);meter(shapes.length/22);return shapes.length>=22;});if(!ok)return;
+      if(voice.learn(shapes))break;
+      if(tries>=3){ask('That’s a tough bark','Say “ort” with a round mouth, a little closer to the microphone.',{bar:false,quiet:true});return;}
+    }
+    say('Good seal!');await wait(900);if(id!==run)return;
   }
   if(next!=='splash'&&(voice.home===null||again)){
     ask('Sing a low “dooo”','Pick a comfortable low note and hold it. That is your Do.');const got=[];
@@ -84,7 +95,7 @@ function handVoice(dt){const want=touch??0;voice.level+=(want-voice.level)*Math.
 function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   if(state==='play'){
-    if(hand)handVoice(dt);else{const muted=now<muteUntil,h=hear(kind!=='splash');voice.update(muted?-120:h.db,muted?null:h.hz,dt);}
+    if(hand)handVoice(dt);else{const muted=now<muteUntil;if(kind==='splash'){const h=muted?{db:-120,shape:null}:hearBark();if(voice.bark(h.db,h.shape,dt)&&now-scolded>2500){scolded=now;say('Say ort!');}}else{const h=hear(true);voice.update(muted?-120:h.db,muted?null:h.hz,dt);}}
     for(const e of game.step(dt,voice))react(e);
     if(kind==='splash')snap(voice.level,now);else if(voice.note!==null){sungFor=sung!==null&&Math.abs(sung-voice.note)<.8?sungFor+dt:0;sung=voice.note;snap(Math.min(1,sungFor/4+.01),now);}
     $('score').textContent=game.score;
@@ -95,8 +106,8 @@ function react(e){
   const {floor,rise}=box(),x=game.x*W;
   if(e.type==='tone')sing(e.note);
   if(e.type==='splash')burst(x,floor-game.wave*rise,4+e.power*14,'#dff8f6',e.power*420);
-  if(e.type==='star'){tone(1320,.14,'sine',.12,false);burst(x,floor-game.duck*rise,8,BUTTER,200);}
-  if(e.type==='clear'&&voice.level>.8)say(['Whoa!','Huge!','Loud!'][Math.floor(Math.random()*3)]);
+  if(e.type==='star'){tone(1320,.14,'sine',.12,false);burst(x,floor-game.seal*rise,8,BUTTER,200);}
+  if(e.type==='clear'&&voice.level>.8)say(['Ort ort!','Big seal!','Whoa!'][Math.floor(Math.random()*3)]);
   if(e.type==='through'){tone(hertz(84),.12,'sine',.1);burst(x,lineY(e.note.semi),e.perfect?16:7,BUTTER,240);if(e.perfect)say('Perfect '+e.note.name.toLowerCase()+'!');}
   if(e.type==='got'){burst(W/2,H*.45,10,BUTTER,260);}
   if(e.type==='round')say('Got it!');
@@ -125,16 +136,22 @@ function drawSplash(t){
     if(o.type==='rock'){const w=o.w*W/2+8,top=floor-o.height*rise;path(['#8d6a9f','#75508c','#5b3a76'][o.size],()=>{g.moveTo(x-w*1.25,H+20);g.lineTo(x-w*.95,top+(H-top)*.32);g.lineTo(x-w*.6,top+10);g.quadraticCurveTo(x,top-16,x+w*.55,top+6);g.lineTo(x+w,top+(H-top)*.4);g.lineTo(x+w*1.3,H+20);g.closePath();});}
     if(o.type==='star'){path(BUTTER,()=>star(x,floor-o.y*rise,17+Math.sin(t*5+o.x*9)*1.5));}
     if(o.type==='cloud'){const w=o.w*W/2,y=floor-(o.low+.1)*rise,r=Math.min(44,H*.055);path('#6b6fa8',()=>{g.moveTo(x-w,-20);g.lineTo(x-w,y-r);g.arc(x-w*.62,y-r*.4,r,Math.PI*.9,Math.PI*.2,true);g.arc(x,y-r*.1,r,Math.PI*.85,Math.PI*.15,true);g.arc(x+w*.62,y-r*.4,r,Math.PI*.8,Math.PI*.1,true);g.lineTo(x+w,y-r);g.lineTo(x+w,-20);});label('Shh!',x,y-r*1.6,Math.min(26,W*.06));}}
-  const x=game.x*W,y=floor-game.duck*rise;if(!(game.safe>0&&Math.floor(t*12)%2))duck(x,Math.min(y,surface(x,t))-14,Math.min(1.15,Math.max(.8,W/520)),Math.sin(t*3)*.07-game.wave*.12);
+  const x=game.x*W,y=floor-game.seal*rise;if(!(game.safe>0&&Math.floor(t*12)%2))seal(x,Math.min(y,surface(x,t))-14,Math.min(1.15,Math.max(.8,W/520)),Math.sin(t*3)*.07-game.wave*.12);
   g.beginPath();g.moveTo(0,H+20);for(let i=0;i<=W+12;i+=12)g.lineTo(i,surface(i,t));g.lineTo(W+12,H+20);g.closePath();g.fillStyle='#17a6b8cc';g.fill();g.lineWidth=6;g.strokeStyle='#e6fbf8';g.stroke();
-  if(game.time<4)label(hand?'Drag up for a wave':'Say something!',W/2,H*.93,Math.min(26,W*.062));
+  if(game.time<4)label(hand?'Drag up for a wave':'Bark “ort!”',W/2,H*.93,Math.min(26,W*.062));
 }
 function star(x,y,r){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.48:r;g[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q);}g.closePath();}
-function duck(x,y,s,tilt){g.save();g.translate(x,y);g.rotate(tilt);g.scale(s,s);
-  path(BUTTER,()=>{g.moveTo(-42,-6);g.quadraticCurveTo(-46,-26,-30,-20);g.quadraticCurveTo(-8,-18,2,-16);g.lineTo(30,-14);g.quadraticCurveTo(44,24,4,26);g.quadraticCurveTo(-36,26,-42,-6);});
-  path(BUTTER,()=>g.arc(18,-32,21,0,7));path(BUTTER,()=>{g.moveTo(-22,-2);g.quadraticCurveTo(-4,16,10,-2);},4);
-  const open=4+voice.level*13;path(ORANGE,()=>{g.moveTo(35,-34);g.lineTo(58,-34-open*.5);g.lineTo(37,-28);g.closePath();},3.5);path(ORANGE,()=>{g.moveTo(35,-29);g.lineTo(54,-27+open);g.lineTo(33,-20);g.closePath();},3.5);
-  path(INK,()=>g.arc(23,-38,4,0,7),0);g.restore();}
+function seal(x,y,s,tilt){g.save();g.translate(x,y);g.rotate(tilt);g.scale(s,s);const skin='#7f97ad',pale='#cfdde6',open=voice.level*15;
+  // Tail, body, belly, head, then the face.
+  path('#647c93',()=>{g.moveTo(-50,8);g.quadraticCurveTo(-76,-22,-86,-10);g.quadraticCurveTo(-82,2,-72,6);g.quadraticCurveTo(-88,14,-80,24);g.quadraticCurveTo(-62,26,-44,18);g.closePath();});
+  path(skin,()=>{g.moveTo(-58,12);g.quadraticCurveTo(-34,-16,-4,-26);g.quadraticCurveTo(4,-66,32,-66);g.quadraticCurveTo(58,-64,57,-40);g.quadraticCurveTo(52,-14,42,6);g.quadraticCurveTo(30,30,-8,30);g.quadraticCurveTo(-44,30,-58,12);});
+  path(pale,()=>{g.moveTo(36,-14);g.quadraticCurveTo(40,20,2,25);g.quadraticCurveTo(22,8,24,-12);g.closePath();},0);
+  path('#647c93',()=>{g.moveTo(2,4);g.quadraticCurveTo(-4,30,-22,40);g.quadraticCurveTo(2,44,18,14);g.closePath();},4);
+  path(LIP,()=>{g.moveTo(44,-36);g.quadraticCurveTo(66,-34,70,-32);g.quadraticCurveTo(66,-22+open,48,-24+open*.8);g.closePath();},3.5);
+  path(pale,()=>g.ellipse(58,-42,15,9.5,.06,0,7),4);path(INK,()=>g.ellipse(68,-47,5.5,4,0,0,7),0);
+  path(INK,()=>g.arc(37,-50,5.5,0,7),0);path(CREAM,()=>g.arc(39,-52,1.9,0,7),0);
+  g.lineWidth=2;g.strokeStyle=INK;for(const d of [-3,1,5]){g.beginPath();g.moveTo(54,-40+d*.6);g.lineTo(34,-37+d*2.2);g.stroke();}
+  g.restore();}
 function drawHoles(t){
   const names=NOTES.slice(0,8),gap=semi=>Math.abs(lineY(semi)-lineY(0));g.lineWidth=2;
   for(const n of names){const y=lineY(n.semi);g.strokeStyle='#fff3da66';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}

@@ -11,10 +11,11 @@ const root=existsSync('_site/games/big-mouth')?resolve('_site/games/big-mouth'):
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2'};
 const server=createServer(async(q,s)=>{try{const p=new URL(q.url,'http://x').pathname,f=resolve(root,'.'+(p==='/'?'/index.html':p));if(!f.startsWith(root+'/'))throw 0;const d=await readFile(f);s.writeHead(200,{'content-type':mime[extname(f)]||'application/octet-stream'});s.end(d);}catch{s.writeHead(404);s.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
-// script: [seconds, loudness 0-1, Hz]
+// script: [seconds, loudness 0-1, Hz, strength of each harmonic]
+const plain=[.5,.35,.15],ort=[.22,.62,.3,.12,.05],eee=[.5,.06,.03,.02,.02,.03,.08,.16,.3,.24,.14];
 async function wav(name,script){
   const total=Math.round(script.reduce((n,[s])=>n+s,0)*rate),data=Buffer.alloc(44+total*2);data.write('RIFF',0);data.writeUInt32LE(36+total*2,4);data.write('WAVEfmt ',8);data.writeUInt32LE(16,16);data.writeUInt16LE(1,20);data.writeUInt16LE(1,22);data.writeUInt32LE(rate,24);data.writeUInt32LE(rate*2,28);data.writeUInt16LE(2,32);data.writeUInt16LE(16,34);data.write('data',36);data.writeUInt32LE(total*2,40);
-  let at=0;for(const [s,gain,hz] of script)for(let i=0;i<Math.round(s*rate);i++,at++){const t=at/rate*hz*2*Math.PI,v=gain*(Math.sin(t)*.5+Math.sin(2*t)*.35+Math.sin(3*t)*.15)+(Math.random()-.5)*.002;data.writeInt16LE(Math.round(Math.max(-1,Math.min(1,v))*32767),44+at*2);}
+  let at=0;for(const [s,gain,hz,sound=plain] of script)for(let i=0;i<Math.round(s*rate);i++,at++){const t=at/rate*hz*2*Math.PI,v=gain*sound.reduce((n,a,k)=>n+a*Math.sin((k+1)*t),0)+(Math.random()-.5)*.002;data.writeInt16LE(Math.round(Math.max(-1,Math.min(1,v))*32767),44+at*2);}
   const path=join(dir,name+'.wav');await writeFile(path,data);return path;
 }
 async function open(voice,{deny=false,wide=false}={}){
@@ -25,10 +26,10 @@ async function open(voice,{deny=false,wide=false}={}){
 const fits=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
 const setup=[[2.6,0,200],[.6,.08,200]];
 async function splash(){
-  const {browser,page,errors,shot,score}=await open(await wav('splash',[...setup,[3.2,0,200],...Array(30).fill([[.45,.6,240],[.4,0,240]]).flat()]));
+  const {browser,page,errors,shot,score}=await open(await wav('splash',[...setup,[.8,0,200],...Array(50).fill([[.45,.6,240,ort],[.4,0,240]]).flat()]));
   try{
     assert.ok(await fits(page));await page.waitForTimeout(300);await shot('menu');
-    await page.locator('[data-game=splash]').click();await page.getByText('Now say “splash!”').waitFor();await shot('tune');
+    await page.locator('[data-game=splash]').click();await page.locator('#tune-title',{hasText:'Bark “ort!”'}).waitFor({timeout:12000});await shot('tune');
     await page.locator('#hud').waitFor({timeout:15000});await page.waitForFunction(()=>Number(document.querySelector('#score').textContent)>=10,null,{timeout:20000});await shot('splash');
     assert.ok(await page.evaluate(()=>document.querySelector('#face').videoWidth>0),'the face must be on screen');
     await page.locator('#pause').click();const held=await score();await page.waitForTimeout(400);assert.equal(await score(),held);await page.locator('#resume').click();
@@ -36,6 +37,10 @@ async function splash(){
     await page.locator('#home').click();assert.match(await page.locator('[data-best=splash]').textContent(),/Best \d+/);
     assert.equal(await page.evaluate(()=>document.querySelector('#face').srcObject),null,'camera and microphone are released');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
+}
+async function wrongSound(){
+  const {browser,page,errors}=await open(await wav('eee',[...setup,[.8,0,200],...Array(30).fill([[.45,.6,240,eee],[.3,0,240]]).flat()]));
+  try{await page.locator('[data-game=splash]').click();await page.getByText('More like “ort!”').waitFor({timeout:20000});assert.ok(await page.locator('#hud').isHidden());assert.deepEqual(errors,[]);}finally{await browser.close();}
 }
 async function holes(){
   const {browser,page,errors,shot}=await open(await wav('holes',[...setup,[.9,0,200],[60,.12,196]]),{wide:true});
@@ -56,5 +61,5 @@ async function byHand(){
     assert.ok(Number(await page.locator('#score').textContent())>=10,'playable without a microphone');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
-try{await Promise.all([splash(),holes(),byHand()]);console.log('PASS: voice set-up, shouting, singing, pause, photo, released camera, and play without a microphone');}
+try{await Promise.all([splash(),wrongSound(),holes(),byHand()]);console.log('PASS: voice set-up, barking, wrong sounds, singing, pause, photo, released camera, and play without a microphone');}
 finally{server.close();await rm(dir,{recursive:true,force:true});}

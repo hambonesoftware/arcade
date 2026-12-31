@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loudness,pitch,midi,fold,Voice,Splash,Holes,Copycat,NOTES} from '../big-mouth/engine.js';
+import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,Splash,Holes,Copycat,NOTES} from '../big-mouth/engine.js';
 
 const rate=48000;
 const sing=(hz,gain=.2,noise=0)=>Float32Array.from({length:2048},(_,i)=>{const t=i/rate*hz*2*Math.PI;return gain*(Math.sin(t)*.5+Math.sin(2*t+.4)*.8+Math.sin(3*t+1)*.45+Math.sin(4*t)*.2)+noise*(Math.random()*2-1);});
@@ -18,8 +18,22 @@ test('silence stays still, a word is a medium wave and a shout a big one',()=>{
   const settle=db=>{for(let i=0;i<60;i++)voice.update(db,null,1/60);return voice.level;};
   assert.ok(settle(-60)<.02);const word=settle(-32),shout=settle(-20);assert.ok(word>.4&&word<.8,word);assert.ok(shout>.95,shout);
   assert.ok(loudness(sing(200,.4))>loudness(sing(200,.05))+15);
-  // A noisy room must not leave the duck permanently in the air.
+  // A noisy room must not leave the seal permanently in the air.
   voice.tune([-34,-33,-35],-20);assert.ok(settle(-34)<.02);
+});
+// Harmonics shaped by the resonances of a vowel; size scales them up for a smaller, younger head.
+const speak=(hz,peaks,size=1,tilt=1.1)=>{const out=new Float32Array(2048);for(let k=1;k*hz<6000;k++){const f=k*hz,a=peaks.reduce((n,[p,w,g])=>n+g/(1+((f-p*size)/w)**2),0)/k**(tilt-1);for(let i=0;i<2048;i++)out[i]+=a*Math.sin(2*Math.PI*f*i/rate+k);}const top=Math.max(...out.map(Math.abs));return out.map(v=>v/top*.4);};
+const OR=[[500,90,1],[860,100,.6],[2450,160,.04]],SHOUT=[[640,110,1],[1000,120,.8],[2500,180,.12]],EE=[[290,60,1],[2250,130,.45],[3000,160,.4]],SS=Float32Array.from({length:2048},()=>Math.random()*.6-.3);
+test('only a version of ort moves the seal, for deep, high and childlike voices',()=>{
+  for(const [hz,size] of [[110,1],[210,1.12],[300,1.25]]){
+    const voice=new Voice();voice.tune([-70,-70],-25);
+    assert.equal(voice.learn(Array(10).fill(vowel(speak(hz,EE,size),rate))),false,'“eee” is not an ort');
+    assert.equal(voice.learn(Array(10).fill(vowel(speak(hz,OR,size),rate))),true,`ort at ${hz}`);
+    const hear=(sound,frames=30)=>{let wrong=0;for(let i=0;i<frames;i++){const db=loudness(sound);wrong+=voice.bark(db,pitch(sound,rate,.55)?vowel(sound,rate):null,1/60);}const level=voice.level;for(let i=0;i<60;i++)voice.bark(-90,null,1/60);return {level,wrong};};
+    assert.ok(hear(speak(hz,OR,size)).level>.5,`ort at ${hz}`);assert.ok(hear(speak(hz*1.3,SHOUT,size,.95)).level>.5,`shouted ort at ${hz}`);
+    for(const other of [speak(hz,EE,size),SS]){const got=hear(other);assert.ok(got.level<.02);assert.equal(got.wrong,1,'told once');}
+  }
+  assert.ok(roundEnough(vowel(speak(150,OR),rate)));
 });
 test('any octave of a note counts and the ball does not jump between octaves',()=>{
   assert.equal(fold(-12),0);assert.equal(fold(16),4);
