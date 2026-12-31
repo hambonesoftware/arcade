@@ -51,5 +51,5 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 #photo figcaption{margin-top:8px;font-weight:650}
 body.playing #hamboneReturn,body.setup #hamboneReturn{display:none!important}
 @media(min-width:760px){.games{grid-template-columns:repeat(2,1fr);width:min(100%,720px)}.games button{align-content:start}.sheet{inset:auto auto 32px 50%;width:min(560px,92vw);transform:translateX(-50%);padding-bottom:28px;border-radius:26px}}
-@media(max-height:520px){.mouth{display:none}#menu h1{font-size:2.6rem}.games{grid-template-columns:repeat(4,1fr);width:100%}.games strong{font-size:1.1rem}}
+@media(max-height:520px){.mouth{display:none}#menu h1{font-size:2.6rem}.games{grid-template-columns:repeat(5,1fr);width:100%}.games strong{font-size:1.1rem}}
 @media(prefers-reduced-motion:reduce){.mouth path{animation:none}#shout.on{animation:show .9s}@keyframes show{0%,80%{opacity:1}100%{opacity:0}}}

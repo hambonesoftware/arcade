@@ -24,12 +24,19 @@ export function pitch(input,rate,clear=.82){
 }
 // The shape of a vowel. "Ort" is dark and round: nearly all of it sits below 1200 Hz.
 // bright is how strong the 1500-3600 Hz part is (dB), centre is where the low part is balanced (Hz).
-export function vowel(input,rate){
+// With the pitch known, print is the outline of the sound: how strong it is at each of these heights, whatever note it is on.
+const OUTLINE=[300,400,520,660,820,1000,1220,1500,1900,2400,3000];
+export function vowel(input,rate,hz=0){
   const step=Math.max(1,Math.round(rate/12000)),n=Math.min(512,Math.floor(input.length/step)),r=rate/step,x=new Float32Array(n);
   for(let i=0;i<n;i++){let v=0;for(let j=0;j<step;j++)v+=input[i*step+j];x[i]=v*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));}
   let low=1e-9,high=1e-9,moment=0;
   for(let k=Math.ceil(200*n/r);k*r/n<3600;k++){const hz=k*r/n,c=2*Math.cos(2*Math.PI*k/n);let a=0,b=0;for(let i=0;i<n;i++){const s=x[i]+c*a-b;b=a;a=s;}const power=a*a+b*b-c*a*b;if(hz<1400){low+=power;moment+=power*Math.log2(hz);}else if(hz>1500)high+=power;}
-  return {bright:10*Math.log10(high/low),centre:2**(moment/low)};
+  const shape={bright:10*Math.log10(high/low),centre:2**(moment/low)};if(!hz)return shape;
+  const at=f=>{const c=2*Math.cos(2*Math.PI*f/r);let a=0,b=0;for(let i=0;i<n;i++){const s=x[i]+c*a-b;b=a;a=s;}return a*a+b*b-c*a*b;},peaks=[];
+  for(let k=1;k*hz<3600;k++)peaks.push([Math.log2(k*hz),10*Math.log10(Math.max(at(k*hz-18),at(k*hz),at(k*hz+18))+1e-9)]);
+  const top=Math.max(...peaks.map(p=>p[1]));let k=0;
+  const print=OUTLINE.map(f=>{const l=Math.log2(f);while(k<peaks.length-2&&peaks[k+1][0]<l)k++;const [a,b]=[peaks[k],peaks[k+1]??peaks[k]],u=b===a?0:clamp((l-a[0])/(b[0]-a[0]));return Math.max(-42,a[1]+(b[1]-a[1])*u-top);});
+  const mean=print.reduce((a,b)=>a+b)/print.length;shape.print=print.map(v=>v-mean);shape.hz=hz;return shape;
 }
 export const roundEnough=v=>v.bright<-9&&v.centre>250&&v.centre<1050;
 export const midi=hz=>69+12*Math.log2(hz/440);
@@ -38,23 +45,63 @@ export const hertz=m=>440*2**((m-69)/12);
 export function fold(semi){while(semi<-2.5)semi+=12;while(semi>14.5)semi-=12;return semi;}
 export const median=list=>{const s=[...list].sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:null;};
 
+// Listens for command words in the players' own voices. Each word is kept as it was said at the start: the outlines of
+// its sounds, in order. A new sound is followed along every one of them, and only counts if it keeps close from its
+// beginning until enough of the word has gone by.
+const apartBy=(a,b)=>{let n=0;for(let i=0;i<a.length;i++)n+=(a[i]-b[i])**2;return Math.sqrt(n/a.length);};
+// Shouting opens the mouth, which lifts and brightens the whole outline.
+const shouted=print=>{const v=OUTLINE.map((f,i)=>{const l=Math.log2(f/1.2);let k=0;while(k<OUTLINE.length-2&&Math.log2(OUTLINE[k+1])<l)k++;const a=Math.log2(OUTLINE[k]),b=Math.log2(OUTLINE[k+1]);return print[k]+(print[k+1]-print[k])*clamp((l-a)/(b-a))+i*.7;}),m=v.reduce((a,b)=>a+b)/v.length;return v.map(x=>x-m);};
+export class Ears{
+  // strict is how close it must keep (dB), enough how much of the word must have gone by, and soon the most frames that can take.
+  constructor(count,{strict=4.6,enough=.5,soon=9}={}){this.count=count;this.strict=strict;this.enough=enough;this.soon=soon;this.limits=Array(count).fill(strict);this.words=Array.from({length:count},()=>[]);this.usual=[];this.others=[];this.rest();}
+  rest(){this.paths=null;this.peak=-120;this.frames=0;this.said=null;this.active=null;this.held=0;this.off=0;this.quiet=0;this.voiced=0;this.told=false;this.lead=0;}
+  // Trim a spoken word, given as {db, shape} frames, to its clear and loud part.
+  static clip(frames){const top=Math.max(...frames.map(f=>f.db));return frames.filter(f=>f.shape?.print&&f.db>top-14);}
+  // takes is a list of the same word said a few times.
+  teach(i,takes){const good=takes.map(Ears.clip).filter(t=>t.length>=5);if(good.length<Math.min(2,takes.length))return false;
+    const size=t=>median(t.map(f=>f.db)),least=Math.min(...good.map(size)),loud=good.map(t=>size(t)>least+7),known=loud.some(Boolean);
+    // A shout that was really heard is far better than a guess at one, and only counts when it is loud again.
+    this.words[i]=good.map((t,n)=>Object.assign(t.slice(0,70).map(f=>({a:f.shape.print,b:known?null:shouted(f.shape.print)})),{loud:loud[n]}));
+    this.usual[i]=median(good.filter((t,n)=>!loud[n]).flat().map(f=>f.db));this.limits[i]=this.strict;this.measure(i);return true;}
+  // Nobody says a word the same way twice. Allow a little more room if these takes differ, but never much.
+  measure(i){const all=this.words[i].filter(t=>!t.loud),words=this.words,rest=this.others;let worst=0;this.others=[];if(all.length>1)for(const take of all){this.words=words.map((w,k)=>k===i?all.filter(t=>t!==take):[]);this.rest();let least=99;for(const t of take)least=Math.min(least,this.follow(t.a,-99).fits[i]);if(least<99)worst=Math.max(worst,least);}this.words=words;this.others=rest;this.limits[i]=clamp(worst+1.2,this.strict,this.strict+1.4);this.rest();}
+  // Something else said in the same voice, such as the "hello" at the start.
+  ignore(frames){const t=Ears.clip(frames);if(t.length>=5)this.others=[t.map(f=>({a:f.shape.print,b:f.shape.print}))];}
+  // High voices, such as a child's shout, leave wide gaps in the outline, so they get a little more room.
+  follow(print,db,hz=0){
+    const room=clamp((hz-300)/60,0,1.5);
+    const all=[...this.words.flatMap((takes,i)=>takes.map(take=>({take,i}))),...this.others.map(take=>({take,i:-1}))];
+    this.peak=Math.max(this.peak,db);this.paths??=all.map(({take})=>take.map(()=>null));const fits=Array(this.count).fill(99);let rival=99;
+    all.forEach(({take,i},n)=>{const loud=i>=0&&db>this.usual[i]+5;const old=this.paths[n],now=take.map((t,j)=>{
+      let from=this.frames<6&&j<3?{sum:0,n:0}:null;for(const p of [old[j],old[j-1],old[j-2]])if(p&&(!from||!from.n||p.sum/p.n<from.sum/from.n))from=p;if(!from)return null;
+      const d=Math.max(0,apartBy(t.a,print)-room);return {sum:from.sum+Math.min(12,loud&&t.b?Math.min(d,apartBy(t.b,print)):d),n:from.n+1};});
+      this.paths[n]=now;if(take.loud&&this.peak<=this.usual[i]+5)return;now.forEach((p,j)=>{if(p&&p.n>=4&&j>=Math.min(this.soon,(take.length-1)*this.enough)){if(i<0)rival=Math.min(rival,p.sum/p.n);else fits[i]=Math.min(fits[i],p.sum/p.n*(take.loud?1.2:1));}});});
+    this.frames++;return {fits,rival};
+  }
+  // The word, if the sound so far fits one and only one of them.
+  pick({fits,rival}){const best=fits.indexOf(Math.min(...fits));return fits[best]<this.limits[best]&&fits[best]<rival&&!fits.some((v,i)=>i!==best&&v<fits[best]+.5)?best:null;}
+  // Call for every frame. Returns the word once, as soon as it is sure; active is the word still being said.
+  hear(loud,db,shape,dt){
+    if(!loud){this.quiet+=dt;if(this.quiet>.055)this.rest();return null;}
+    this.quiet=0;if(this.active!==null&&(this.held+=dt)>.75)this.active=null;
+    // A long hiss before the voice starts belongs to some other word.
+    if(!shape?.print){if(!this.voiced)this.lead+=dt;return null;}
+    this.voiced+=dt;if(this.said!==null){
+      const near=Math.min(...this.words[this.said].flat().map(t=>Math.min(apartBy(t.a,shape.print),t.b?apartBy(t.b,shape.print):99)));this.off=near>this.limits[this.said]+3?this.off+dt:0;if(this.off>.1)this.active=null;return null;}
+    if(this.lead>.16||this.voiced>.6)return null;
+    const w=this.pick(this.follow(shape.print,db,shape.hz));if(w===null)return null;this.said=this.active=w;this.held=0;return w;
+  }
+  // True once for each sound that was not a command.
+  get wrong(){if(this.told||this.said!==null||this.voiced+this.lead<.35)return false;return this.told=true;}
+}
 export class Voice{
-  constructor(){this.floor=-60;this.top=-20;this.home=null;this.level=0;this.note=null;this.gap=0;this.ort=null;this.barking=false;this.other=0;this.quiet=0;}
+  constructor(){this.floor=-60;this.top=-20;this.home=null;this.level=0;this.note=null;this.gap=0;this.ort=false;this.ears=new Ears(1);}
   // Room noise, then an ordinary spoken word: a word lands near the middle and a shout near the top.
   tune(quiet,spoken){this.floor=clamp(median(quiet)??-60,-90,-25);this.top=clamp(Math.max(spoken+12,this.floor+22),this.floor+15,-3);}
-  // Learn this player's own "ort" from the voiced moments of a few barks. False if it was some other sound.
-  learn(shapes){if(shapes.length<4)return false;const v={bright:median(shapes.map(s=>s.bright)),centre:median(shapes.map(s=>s.centre))};if(!roundEnough(v))return false;this.ort=v;return true;}
-  isOrt(v){
-    // Shouting opens the mouth and brightens the sound, so allow more room above than below.
-    const drift=Math.log2(v.centre/this.ort.centre);return v.bright<Math.max(-7,Math.min(-3,this.ort.bright+9))&&drift>-.75&&drift<.8;
-  }
-  // Loudness that counts only while the player barks. Once a bark is recognised it may trail off into the "t".
-  bark(db,shape,dt){
-    const loud=db>this.floor+7;let wrong=false;
-    if(!loud){this.quiet+=dt;if(this.quiet>.09){this.barking=false;this.other=0;}}
-    else{this.quiet=0;if(shape&&this.isOrt(shape)){this.barking=true;this.other=0;}else{const before=this.other;this.other+=dt;if(this.barking&&shape&&this.other>.12)this.barking=false;wrong=!this.barking&&before<.3&&this.other>=.3;}}
-    this.update(this.barking?db:-120,null,dt);return wrong;
-  }
+  // Learn this player's own "ort" from a few barks. False if it was some other sound.
+  learn(takes){const v=takes.flatMap(Ears.clip).map(f=>f.shape);if(v.length<4||!roundEnough({bright:median(v.map(s=>s.bright)),centre:median(v.map(s=>s.centre))}))return false;return this.ort=this.ears.teach(0,takes);}
+  // Loudness that counts only while the player says "ort". Returns true once for each sound that was something else.
+  bark(db,shape,dt){this.ears.hear(db>this.floor+7,db,shape,dt);const wrong=this.ears.wrong;this.update(this.ears.active===0?db:-120,null,dt);return wrong;}
   update(db,hz,dt){
     const start=this.floor+7,raw=clamp((db-start)/(this.top-start));this.level=ease(this.level,raw,dt,raw>this.level?.03:.12);
     if(hz&&raw>.03&&this.home!==null){const semi=fold(midi(hz)-this.home);
@@ -163,25 +210,20 @@ export class Copycat extends Game{
 
 // Two players, one microphone: One shouts "one!" to hit and Two shouts "two!".
 // Each word is learned from its loud middle, because the edges of "one" (w, n) sound much like "oo".
-export class Words{
-  constructor(){this.known=[null,null];this.streak=[0,0];this.held=null;this.quiet=0;this.apart=true;}
-  learn(player,frames){const top=Math.max(...frames.map(f=>f.db)),v=frames.filter(f=>f.shape&&f.db>top-9).map(f=>f.shape);if(v.length<6)return false;this.known[player]={bright:median(v.map(s=>s.bright)),centre:median(v.map(s=>s.centre))};return true;}
-  static gap(a,b){return Math.hypot(Math.log2(a.centre/b.centre)*2,(a.bright-b.bright)/16);}
-  // If the two words came out alike, any shout counts for whoever is due to hit.
-  compare(){this.apart=Words.gap(...this.known)>.55;return this.apart;}
-  which(shape){if(shape.bright>Math.max(...this.known.map(k=>k.bright))+16)return null;const [a,b]=this.known.map(k=>Words.gap(k,shape));return a<b?0:1;}
-  // Returns the player whose word has just been heard, once per shout.
-  hear(loud,shape,dt,due=0){
-    if(!loud){this.quiet+=dt;if(this.quiet>.06){this.held=null;this.streak=[0,0];}return null;}
-    this.quiet=0;if(!shape)return null;const p=this.apart?this.which(shape):this.held??due;if(p===null)return null;
-    this.streak[1-p]=0;this.streak[p]+=dt;if(this.streak[p]<.05||this.held===p)return null;this.held=p;return p;
-  }
+// The two players' words in Ping Pong.
+export class Words extends Ears{
+  constructor(){super(2,{strict:4,enough:.7,soon:16});this.apart=true;}
+  get ready(){return this.words.every(w=>w.length);}
+  // Can the two be told apart? If not, either word counts for whoever is due, but still nothing else does.
+  compare(){this.apart=[0,1].every(i=>this.words[i].every(take=>{this.rest();const own=this.words[i];this.words[i]=[];let least=99;for(const t of take)least=Math.min(least,this.follow(t.a,-99).fits[1-i]);this.words[i]=own;this.rest();return least>2.2;}));return this.apart;}
+  pick(f){if(this.apart)return super.pick(f);const d=Math.min(...f.fits);return d<Math.min(...this.limits)&&d<f.rival?0:null;}
+  listen(loud,db,shape,dt,due=0){const w=this.hear(loud,db,shape,dt);return w===null||this.apart?w:due;}
 }
 
 // d runs along the table from One (0) to Two (1), s across it (-1 to 1), z is height.
 export const WIN=7,NET=.16;
 export class PingPong{
-  constructor(random=Math.random){this.random=random;this.kind='pong';this.points=[0,0];this.phase='serve';this.server=0;this.clock=0;this.time=0;this.rally=0;this.longest=0;this.over=false;this.lag=.13;this.paddles=[0,0];this.swung=[9,9];this.place();}
+  constructor(random=Math.random){this.random=random;this.kind='pong';this.points=[0,0];this.phase='serve';this.server=0;this.clock=0;this.time=0;this.rally=0;this.longest=0;this.over=false;this.lag=.19;this.paddles=[0,0];this.swung=[9,9];this.place();}
   get score(){return this.longest;}
   // Whose word counts now.
   get due(){return this.phase==='serve'?this.server:this.to;}
@@ -213,6 +255,34 @@ export class PingPong{
       if(off<-.36){this.whiffed=true;this.swung[w.player]=0;events.push({type:'whiff',player:w.player});}
       else if(off<=.2){this.hit(w.player,w.power,off,events);return events;}}
     if(off>.24)this.point(this.out?this.to:1-this.to,this.out?'out':this.whiffed?'soon':'miss',events);
+    return events;
+  }
+}
+
+// Two sprinters over 100 metres. Tapping left, right, left makes them run. Steady steps fill a dash, let loose by a shout.
+export const TRACK=100,RACES=2;
+export class Sprint{
+  constructor(random=Math.random){this.random=random;this.kind='sprint';this.points=[0,0];this.best=0;this.time=0;this.over=false;this.race=0;this.line();}
+  get score(){return this.best?Math.max(1,6000-Math.round(this.best*100)):0;}
+  line(){this.race++;this.phase='set';this.clock=1.6+this.random()*1.6;this.run=0;this.runners=[0,1].map(()=>({x:0,v:0,foot:null,fuel:0,dash:0,push:0,trip:0,stride:0,early:false,done:0}));}
+  // Whose dash a shout would set off when the two words cannot be told apart: whoever is ready, and behind.
+  get due(){const [a,b]=this.runners;return (b.fuel>=1)-(a.fuel>=1)>0||(b.fuel>=1)===(a.fuel>=1)&&b.x<a.x?1:0;}
+  step(dt,{steps=[],swings=[]}={}){
+    const events=[];if(this.over)return events;this.time+=dt;
+    if(this.phase==='set'){
+      for(const s of steps){const r=this.runners[s.player];if(!r.early&&this.clock<1.2){r.early=true;r.trip=.7;events.push({type:'early',player:s.player});}}
+      if((this.clock-=dt)<=0){this.phase='run';events.push({type:'gun'});}return events;}
+    if(this.phase==='won'){for(const r of this.runners){r.v*=Math.exp(-dt*1.6);r.x+=r.v*dt;r.stride+=r.v*dt;}
+      if((this.clock-=dt)<=0){if(Math.max(...this.points)>=RACES){this.over=true;this.winner=this.points[0]>this.points[1]?0:1;events.push({type:'over'});}else{this.line();events.push({type:'line'});}}return events;}
+    this.run+=dt;
+    for(const s of steps){const r=this.runners[s.player];if(r.trip>0)continue;
+      if(s.foot===r.foot){r.v*=.82;r.fuel=Math.max(0,r.fuel-.1);events.push({type:'scuff',player:s.player});}
+      else{r.foot=s.foot;r.v+=1.42/(1+r.v*.045);const was=r.fuel;r.fuel=Math.min(1,r.fuel+1/16);if(was<1&&r.fuel>=1)events.push({type:'ready',player:s.player});events.push({type:'step',player:s.player});}}
+    for(const w of swings){const r=this.runners[w.player];if(!r||r.fuel<1||r.dash>0||r.trip>0)continue;r.fuel=0;r.dash=1.3;r.push=2.4+3.6*clamp(w.power);events.push({type:'dash',player:w.player,power:w.power});}
+    const before=this.runners.map(r=>r.x);
+    for(const r of this.runners){r.trip=Math.max(0,r.trip-dt);r.v*=Math.exp(-dt*1.05);r.dash=Math.max(0,r.dash-dt);const v=r.v+(r.dash>0?r.push*Math.min(1,r.dash*3):0);r.x+=v*dt;r.stride+=v*dt;r.pace=v;}
+    const at=this.runners.map((r,i)=>r.x>=TRACK?this.run-dt*(r.x-TRACK)/Math.max(1e-6,r.x-before[i]):99);
+    if(Math.min(...at)<99){const p=at[0]===at[1]?(this.random()<.5?0:1):at[0]<at[1]?0:1,time=at[p];this.points[p]++;if(!this.best||time<this.best)this.best=time;this.phase='won';this.clock=2.6;this.last=p;this.finish=time;events.push({type:'finish',player:p,time,close:Math.abs(this.runners[0].x-this.runners[1].x)<1.2});}
     return events;
   }
 }

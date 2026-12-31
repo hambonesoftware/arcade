@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,PingPong,Words,WIN,NET,NOTES} from '../big-mouth/engine.js';
+import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,PingPong,Sprint,Words,WIN,NET,NOTES} from '../big-mouth/engine.js';
+import {readFileSync} from 'node:fs';
 import {LEVELS} from '../big-mouth/levels.js';
 
 const rate=48000;
@@ -24,15 +25,20 @@ test('silence stays still, a word is a medium wave and a shout a big one',()=>{
 });
 // Harmonics shaped by the resonances of a vowel; size scales them up for a smaller, younger head.
 const speak=(hz,peaks,size=1,tilt=1.1)=>{const out=new Float32Array(2048);for(let k=1;k*hz<6000;k++){const f=k*hz,a=peaks.reduce((n,[p,w,g])=>n+g/(1+((f-p*size)/w)**2),0)/k**(tilt-1);for(let i=0;i<2048;i++)out[i]+=a*Math.sin(2*Math.PI*f*i/rate+k);}const top=Math.max(...out.map(Math.abs));return out.map(v=>v/top*.4);};
+const UH=[[660,110,1],[1200,130,.4],[2600,180,.06]],OO=[[320,70,1],[1150,140,.12],[2400,180,.03]],W=[[330,70,1],[700,100,.12]],N=[[270,60,1],[1100,200,.05]];
+const AH=[[730,110,1],[1090,120,.7],[2440,160,.08]];
 const OR=[[500,90,1],[860,100,.6],[2450,160,.04]],SHOUT=[[640,110,1],[1000,120,.8],[2500,180,.12]],EE=[[290,60,1],[2250,130,.45],[3000,160,.4]],SS=Float32Array.from({length:2048},()=>Math.random()*.6-.3);
+const shapeOf=sound=>{const hz=pitch(sound,rate,.55);return hz?vowel(sound,rate,hz):null;},three=sound=>Array(3).fill(Array(12).fill({db:loudness(sound),shape:shapeOf(sound)}));
 test('only a version of ort moves the seal, for deep, high and childlike voices',()=>{
   for(const [hz,size] of [[110,1],[210,1.12],[300,1.25]]){
     const voice=new Voice();voice.tune([-70,-70],-25);
-    assert.equal(voice.learn(Array(10).fill(vowel(speak(hz,EE,size),rate))),false,'“eee” is not an ort');
-    assert.equal(voice.learn(Array(10).fill(vowel(speak(hz,OR,size),rate))),true,`ort at ${hz}`);
-    const hear=(sound,frames=30)=>{let wrong=0;for(let i=0;i<frames;i++){const db=loudness(sound);wrong+=voice.bark(db,pitch(sound,rate,.55)?vowel(sound,rate):null,1/60);}const level=voice.level;for(let i=0;i<60;i++)voice.bark(-90,null,1/60);return {level,wrong};};
-    assert.ok(hear(speak(hz,OR,size)).level>.5,`ort at ${hz}`);assert.ok(hear(speak(hz*1.3,SHOUT,size,.95)).level>.5,`shouted ort at ${hz}`);
+    assert.equal(voice.learn(three(speak(hz,EE,size))),false,'“eee” is not an ort');
+    assert.equal(voice.learn([...three(speak(hz,OR,size)).slice(1),Array(12).fill({db:loudness(speak(hz,SHOUT,size,.95))+12,shape:shapeOf(speak(hz*1.2,SHOUT,size,.95))})]),true,`ort at ${hz}`);
+    const hear=(sound,frames=30,louder=0)=>{let wrong=0;const shape=shapeOf(sound);for(let i=0;i<frames;i++){const db=loudness(sound)+louder;wrong+=voice.bark(db,shape,1/60);}const level=voice.level;for(let i=0;i<60;i++)voice.bark(-90,null,1/60);return {level,wrong};};
+    assert.ok(hear(speak(hz,OR,size)).level>.5,`ort at ${hz}`);assert.ok(hear(speak(hz*1.3,SHOUT,size,.95),30,12).level>.5,`shouted ort at ${hz}`);
     for(const other of [speak(hz,EE,size),SS]){const got=hear(other);assert.ok(got.level<.02);assert.equal(got.wrong,1,'told once');}
+    // A shouted ort opens nearly all the way to “ah” and “uh”, so shouting those can still pass for one.
+    for(const [name,peaks] of Object.entries({ah:AH,uh:UH,oo:OO}))for(const louder of name==='oo'?[0,12]:[0])assert.ok(hear(speak(hz,peaks,size),30,louder).level<.02,`${louder?'shouted ':''}${name} at ${hz}`);
   }
   assert.ok(roundEnough(vowel(speak(150,OR),rate)));
 });
@@ -75,13 +81,12 @@ test('Copycat grows as it is sung back, in any octave, and ends when nobody sing
   assert.ok(game.tune.length>=6,game.tune.length);assert.equal(game.lives,3);
   const quiet=new Copycat(seeded());play(quiet,()=>({note:null}),60);assert.ok(quiet.over);assert.equal(NOTES.length,8);
 });
-const UH=[[660,110,1],[1200,130,.4],[2600,180,.06]],OO=[[320,70,1],[1150,140,.12],[2400,180,.03]],W=[[330,70,1],[700,100,.12]],N=[[270,60,1],[1100,200,.05]];
 test('“one” and “two” are told apart for any two players, spoken or shouted',()=>{
-  const frame=(hz,peaks,size,db)=>{const sound=speak(hz,peaks,size);return {db,shape:pitch(sound,rate,.55)?vowel(sound,rate):null};};
+  const frame=(hz,peaks,size,db)=>{const sound=speak(hz,peaks,size);return {db,shape:shapeOf(sound)};};
   for(const a of [[110,1],[210,1.12],[300,1.25]])for(const b of [[110,1],[210,1.12],[300,1.25]]){
-    const words=new Words(),one=(loud=1)=>[...Array(4).fill(frame(a[0]*loud,W,a[1],-34)),...Array(9).fill(frame(a[0]*loud,UH,a[1],-22)),...Array(6).fill(frame(a[0]*loud,N,a[1],-33))],two=(loud=1)=>Array(14).fill(frame(b[0]*loud,OO,b[1],-24));
-    assert.ok(words.learn(0,[...one(),...one()]));assert.ok(words.learn(1,[...two(),...two()]));assert.ok(words.compare(),`${a} and ${b}`);
-    const heard=list=>{const got=[];for(const f of list){const p=words.hear(true,f.shape,1/60);if(p!==null)got.push(p);}for(let i=0;i<8;i++)words.hear(false,null,1/60);return got;};
+    const words=new Words(),one=(loud=1)=>[...Array(4).fill(frame(a[0]*loud,W,a[1],-34)),...Array(9).fill(frame(a[0]*loud,UH,a[1],-22)),...Array(6).fill(frame(a[0]*loud,N,a[1],-33))].map(f=>({...f,db:f.db+(loud>1?12:0)})),two=(loud=1)=>Array(14).fill(frame(b[0]*loud,OO,b[1],loud>1?-12:-24));
+    assert.ok(words.teach(0,[one(),one(),one(1.2)]));assert.ok(words.teach(1,[two(),two(),two(1.2)]));assert.ok(words.compare(),`${a} and ${b}`);
+    const heard=list=>{const got=[];for(const f of list){const p=words.hear(true,f.db??-24,f.shape,1/60);if(p!==null)got.push(p);}for(let i=0;i<8;i++)words.hear(false,-90,null,1/60);return got;};
     for(const loud of [1,1.3]){assert.equal(heard(one(loud)).filter(p=>p===0).length,1,'one shout, one swing');assert.deepEqual(heard(two(loud)),[1]);}
     assert.deepEqual(heard(Array(20).fill({shape:null})),[],'noise is not a word');
   }
@@ -102,4 +107,33 @@ test('Ping Pong rewards timing: steady players rally, silence and early shouts l
   const early=match({error:()=>-.55});assert.ok(early.g.over&&early.log.some(e=>e.type==='whiff'));assert.equal(Math.max(...early.g.points),WIN);
   const wild=match({power:()=>1,error:()=>-.24});assert.ok(wild.log.some(e=>e.why==='out'),'a badly timed smash flies long');
   const g=new PingPong();for(let i=0;i<30;i++)g.step(1/60,{swings:[{player:1,power:1}]});assert.equal(g.phase,'serve','Two cannot serve for One');
+});
+
+test('spoken words: the command works every time and other words hardly ever do',()=>{
+  const {voices}=JSON.parse(readFileSync(new URL('./big-mouth-words.json',import.meta.url),'utf8')),frames=w=>w.map(([db,bright,centre,...print])=>({db,shape:print.length?{bright,centre,print}:null}));
+  const slips={ort:0,one:0,two:0};let tried=0;
+  voices.forEach((v,n)=>{
+    const say=(voice,word,take=0)=>frames(voices[voice][word][take]),u=(n+1)%voices.length,takes=(who,word)=>[0,1,2].map(k=>say(who,word,k));
+    const voice=new Voice(),words=new Words();voice.tune([-60,-60],-24);voice.ears.ignore(say(n,'hello'));words.ignore(say(n,'hello'));
+    assert.ok(voice.learn(takes(n,'ort')));assert.ok(words.teach(0,takes(n,'one')));assert.ok(words.teach(1,takes(u,'two')));assert.ok(words.compare());
+    const seal=list=>{let up=false;for(const f of list){voice.bark(f.db,f.shape,1/60);up||=voice.level>.12;}for(let i=0;i<40;i++)voice.bark(-90,null,1/60);return up;};
+    const heard=list=>{const got=[];for(const f of list){const p=words.listen(true,f.db,f.shape,1/60);if(p!==null)got.push(p);}for(let i=0;i<8;i++)words.listen(false,-90,null,1/60);return got;};
+    for(const k of [1,3,4]){assert.ok(seal(say(n,'ort',k)),'ort '+n+k);assert.deepEqual(heard(say(n,'one',k)),[0]);assert.deepEqual(heard(say(u,'two',k)),[1]);}
+    for(const w of Object.keys(v)){if(['ort','one','two'].includes(w)){if(w!=='ort')slips.ort+=seal(say(n,w));continue;}tried++;slips.ort+=seal(say(n,w));const got=heard(say(n,w));slips.one+=got.includes(0);slips.two+=got.includes(1);}
+  });
+  assert.ok(slips.ort<=tried*.04&&slips.one<=tried*.06&&slips.two<=tried*.04,JSON.stringify({...slips,tried}));
+});
+function race({pace=[7,7],scuff=0,dash=[true,true],early=false}={}){
+  const g=new Sprint(seeded()),log=[],next=[0,0],foot=[0,0];
+  while(!g.over&&g.time<200){const steps=[],swings=[];for(const p of [0,1])if(g.phase==='run'||early&&p){if((next[p]-=1/60)<=0){next[p]+=1/pace[p];if(!(scuff&&p&&Math.floor(g.time*7)%scuff===0))foot[p]^=1;steps.push({player:p,foot:foot[p]});}if(dash[p]&&g.runners[p].fuel>=1)swings.push({player:p,power:.6});}
+    log.push(...g.step(1/60,{steps,swings}));}
+  return {g,log};
+}
+test('Sprint: faster feet, clean steps and a well-timed dash win; early feet stumble',()=>{
+  const quick=race({pace:[8,6]});assert.equal(quick.g.winner,0);assert.deepEqual(quick.g.points,[2,0]);assert.ok(quick.g.best>8&&quick.g.best<17,quick.g.best);assert.ok(quick.g.score>0);
+  assert.equal(race({dash:[false,true]}).g.winner,1);assert.equal(race({scuff:4}).g.winner,0);
+  const jumped=race({early:true});assert.ok(jumped.log.some(e=>e.type==='early'&&e.player===1));
+  // Shouting without running, or with one foot only, gets nobody anywhere.
+  const g=new Sprint(seeded());for(let i=0;i<600;i++)g.step(1/60,{swings:[{player:0,power:1}],steps:i%6?[]:[{player:1,foot:0}]});assert.equal(g.runners[0].x,0);assert.ok(g.runners[1].x<5);
+  assert.ok(!race().log.some(e=>e.type==='dash'&&!(e.power>0)));
 });
