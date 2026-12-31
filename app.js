@@ -8,6 +8,23 @@
  */
 const PROJECTS = [
   {
+    "id": "pigsinspace",
+    "repo": "pigs-in-space",
+    "title": "Pigs in Space: Cosmic Arcade",
+    "category": "Arcade",
+    "type": "Three-mission space arcade",
+    "description": "Blast flapping space chickens, karate-chop your way through a pasta storm, and fly a rocket past pizza-throwing robot chefs in three quick arcade missions.",
+    "emoji": "🐷",
+    "sideEmoji": "🚀",
+    "colors": [
+      "#e2659d",
+      "#2a1f5c",
+      "#ffe1a1"
+    ],
+    "playable": true,
+    "featured": true
+  },
+  {
     "id": "combineevolve",
     "repo": "arcade",
     "url": "https://hambonesoftware.github.io/arcade/games/combine-evolve/",
