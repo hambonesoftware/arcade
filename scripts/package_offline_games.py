@@ -214,6 +214,7 @@ def prepare() -> None:
     copy_dir(ROOT / "critter-rescue" / "market", SITE / "critter-rescue" / "market")
     copy_dir(ROOT / "burp-man", GAMES / "burp-man")
     copy_dir(ROOT / "combine-evolve", GAMES / "combine-evolve")
+    copy_dir(ROOT / "big-mouth", GAMES / "big-mouth")
     # Keep the art laboratory independent from the installed, playable game package.
     copy_dir(ROOT / "pickle-panic", GAMES / "pickle-panic", exclude_top={"studio"})
     import importlib.util
@@ -229,6 +230,7 @@ def prepare() -> None:
 
 SPECS = {
     "pigsinspace": ("pigs-in-space", "games/pigs-in-space/", "games/pigs-in-space/index.html"),
+    "bigmouth": (None, "games/big-mouth/", "games/big-mouth/index.html"),
     "combineevolve": (None, "games/combine-evolve/", "games/combine-evolve/index.html"),
     "picklepanic": (None, "games/pickle-panic/", "games/pickle-panic/index.html"),
     "reporally": (None, "games/repo-rally/", "games/repo-rally/index.html"),
@@ -254,6 +256,7 @@ SPECS = {
 
 GAME_ENTRIES = {
     "pigsinspace": ("pigsinspace", "games/pigs-in-space/index.html"),
+    "bigmouth": ("bigmouth", "games/big-mouth/index.html"),
     "combineevolve": ("combineevolve", "games/combine-evolve/index.html"),
     "picklepanic": ("picklepanic", "games/pickle-panic/index.html"),
     "reporally": ("reporally", "games/repo-rally/index.html"),

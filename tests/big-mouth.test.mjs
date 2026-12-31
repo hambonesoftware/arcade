@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,NOTES} from '../big-mouth/engine.js';
+import {LEVELS} from '../big-mouth/levels.js';
+
+const rate=48000;
+const sing=(hz,gain=.2,noise=0)=>Float32Array.from({length:2048},(_,i)=>{const t=i/rate*hz*2*Math.PI;return gain*(Math.sin(t)*.5+Math.sin(2*t+.4)*.8+Math.sin(3*t+1)*.45+Math.sin(4*t)*.2)+noise*(Math.random()*2-1);});
+const play=(game,voice,seconds)=>{const all=[];for(let t=0;t<seconds&&!game.over;t+=1/60)all.push(...game.step(1/60,voice(game)));return all;};
+const seeded=(s=7)=>()=>(s=(s*16807)%2147483647)/2147483647;
+
+test('pitch is right for deep, high and childlike voices, with overtones and room noise',()=>{
+  for(const hz of [98,131,196,262,330,440,587,880])for(const noise of [0,.03]){const got=pitch(sing(hz,.2,noise),rate);assert.ok(got&&Math.abs(midi(got)-midi(hz))<.35,`${hz} read as ${got}`);}
+  assert.equal(pitch(new Float32Array(2048),rate),null);
+  assert.equal(pitch(Float32Array.from({length:2048},()=>Math.random()-.5),rate),null);
+  assert.ok(Math.abs(midi(pitch(sing(220).slice(0,2048),44100))-midi(220*44100/48000))<.35);
+});
+test('silence stays still, a word is a medium wave and a shout a big one',()=>{
+  const voice=new Voice();voice.tune([-62,-60,-61],-32);
+  const settle=db=>{for(let i=0;i<60;i++)voice.update(db,null,1/60);return voice.level;};
+  assert.ok(settle(-60)<.02);const word=settle(-32),shout=settle(-20);assert.ok(word>.4&&word<.8,word);assert.ok(shout>.95,shout);
+  assert.ok(loudness(sing(200,.4))>loudness(sing(200,.05))+15);
+  // A noisy room must not leave the seal permanently in the air.
+  voice.tune([-34,-33,-35],-20);assert.ok(settle(-34)<.02);
+});
+// Harmonics shaped by the resonances of a vowel; size scales them up for a smaller, younger head.
+const speak=(hz,peaks,size=1,tilt=1.1)=>{const out=new Float32Array(2048);for(let k=1;k*hz<6000;k++){const f=k*hz,a=peaks.reduce((n,[p,w,g])=>n+g/(1+((f-p*size)/w)**2),0)/k**(tilt-1);for(let i=0;i<2048;i++)out[i]+=a*Math.sin(2*Math.PI*f*i/rate+k);}const top=Math.max(...out.map(Math.abs));return out.map(v=>v/top*.4);};
+const OR=[[500,90,1],[860,100,.6],[2450,160,.04]],SHOUT=[[640,110,1],[1000,120,.8],[2500,180,.12]],EE=[[290,60,1],[2250,130,.45],[3000,160,.4]],SS=Float32Array.from({length:2048},()=>Math.random()*.6-.3);
+test('only a version of ort moves the seal, for deep, high and childlike voices',()=>{
+  for(const [hz,size] of [[110,1],[210,1.12],[300,1.25]]){
+    const voice=new Voice();voice.tune([-70,-70],-25);
+    assert.equal(voice.learn(Array(10).fill(vowel(speak(hz,EE,size),rate))),false,'“eee” is not an ort');
+    assert.equal(voice.learn(Array(10).fill(vowel(speak(hz,OR,size),rate))),true,`ort at ${hz}`);
+    const hear=(sound,frames=30)=>{let wrong=0;for(let i=0;i<frames;i++){const db=loudness(sound);wrong+=voice.bark(db,pitch(sound,rate,.55)?vowel(sound,rate):null,1/60);}const level=voice.level;for(let i=0;i<60;i++)voice.bark(-90,null,1/60);return {level,wrong};};
+    assert.ok(hear(speak(hz,OR,size)).level>.5,`ort at ${hz}`);assert.ok(hear(speak(hz*1.3,SHOUT,size,.95)).level>.5,`shouted ort at ${hz}`);
+    for(const other of [speak(hz,EE,size),SS]){const got=hear(other);assert.ok(got.level<.02);assert.equal(got.wrong,1,'told once');}
+  }
+  assert.ok(roundEnough(vowel(speak(150,OR),rate)));
+});
+test('any octave of a note counts and the ball does not jump between octaves',()=>{
+  assert.equal(fold(-12),0);assert.equal(fold(16),4);
+  const voice=new Voice();voice.home=48;for(let i=0;i<30;i++)voice.update(-20,440*2**((60-69)/12)*2**(4/12),1/60);assert.ok(Math.abs(voice.note-4)<.1);
+  for(let i=0;i<20;i++)voice.update(-80,null,1/60);assert.equal(voice.note,null);
+});
+// A patient robot: tries a few barks at a time and keeps the most promising positions.
+const copy=g=>{const c=Object.assign(Object.create(SealRun.prototype),g);c.items=g.items.map(i=>({...i}));return c;};
+const onRoof=g=>g.ground&&g.at(g.x,g.y+.1)==='#'&&g.at(g.x,10.5)==='~';
+function solve(level,barks=[0,.3,.6,1],reject=()=>false){
+  let beam=[new SealRun(Math.random,level)];
+  for(let turn=0;turn<400;turn++){
+    const next=new Map();
+    for(const g of beam)for(const bark of barks){const c=copy(g);for(let i=0;i<14;i++){c.step(1/60,{level:i<9?bark:0});if(c.finished)return {game:c,seconds:c.time};}
+      if(c.over||c.lives<3||reject(c))continue;const key=[Math.round(c.x*2),Math.round(c.y*3),Math.round(c.vy/4),c.wet].join();if(!next.has(key)||next.get(key).score<c.score)next.set(key,c);}
+    beam=[...next.values()].sort((a,b)=>b.x+b.score*.01-a.x-a.score*.01).slice(0,120);if(!beam.length)return null;
+  }
+  return null;
+}
+test('every level can be finished without losing a life, even without the loudest shout',()=>{
+  for(let i=0;i<LEVELS.length;i++){const {rows,width,name}=LEVELS[i];assert.ok(rows.length===14&&rows.every(r=>r.length===width),name);
+    for(const barks of [[0,.3,.6,1],[0,.25,.55]]){let roof=false;const won=solve(i,barks,g=>{roof||=onRoof(g);return onRoof(g);});assert.ok(won,`${name} with ${barks}`);assert.equal(roof,false,`${name}: a cave must be swum, not run over`);}}
+});
+test('a seal jumps higher for a louder bark, lands on platforms and swims in water',()=>{
+  const height=level=>{const g=new SealRun(Math.random,0);let top=g.y;for(let i=0;i<50;i++){g.step(1/60,{level:i<8?level:0});top=Math.min(top,g.y);}return 8-top;};
+  assert.ok(height(.2)>1.2&&height(.2)<2.6,height(.2));assert.ok(height(1)>4.2&&height(1)<5,height(1));
+  const g=new SealRun(Math.random,0);let dry=true,sunk=0,rose=false;
+  for(let i=0;i<60*40&&!g.finished&&!g.over;i++){const low=g.wet&&g.y>12;sunk=Math.max(sunk,g.wet?g.y:0);if(g.wet)dry=false;const y=g.y;g.step(1/60,{level:g.blocked||low||g.wet&&g.vy<-1&&g.y>9.8?.6:0});if(g.wet&&g.y<y-.02)rose=true;}
+  assert.ok(!dry&&sunk>11&&rose);assert.ok(g.finished,'barking only at walls and the sea bed finishes the first level');
+});
+test('Do Re Mi rewards the right note and punishes the wrong one',()=>{
+  const game=new Holes(seeded());const events=play(game,g=>({note:g.walls.find(w=>!w.done)?.note.semi??null}),60);
+  assert.equal(game.lives,3);assert.ok(events.filter(e=>e.type==='through'&&e.perfect).length>12);
+  const wrong=new Holes(seeded());play(wrong,g=>{const w=g.walls.find(x=>!x.done);return {note:w?(w.note.semi>5?0:12):null};},60);assert.ok(wrong.over);
+});
+test('Copycat grows as it is sung back, in any octave, and ends when nobody sings',()=>{
+  const game=new Copycat(seeded());play(game,g=>({note:g.phase==='sing'?g.tune[g.index].semi+(g.tune[g.index].semi<3?12:0):null}),40);
+  assert.ok(game.tune.length>=6,game.tune.length);assert.equal(game.lives,3);
+  const quiet=new Copycat(seeded());play(quiet,()=>({note:null}),60);assert.ok(quiet.over);assert.equal(NOTES.length,8);
+});

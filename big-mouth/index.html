@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff6533">
+<meta name="description" content="Three games you play with your voice, with your own face as the scenery.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Big Mouth</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<video id="face" autoplay playsinline muted aria-hidden="true" tabindex="-1"></video>
+<canvas id="stage" aria-label="Game screen"></canvas>
+
+<main id="menu" class="screen">
+  <svg class="mouth" viewBox="0 0 400 230" aria-hidden="true"><path class="lips" d="M12 98C62 58 112 6 152 14c22 4 34 20 48 20s26-16 48-20c40-8 90 44 140 84-32 70-104 122-188 122S44 168 12 98Z"/><path class="inside" d="M52 98c50-12 98-26 148-26s98 14 148 26c-34 48-86 82-148 82S86 146 52 98Z"/><path class="teeth" d="M84 91c38-10 78-19 116-19s78 9 116 19c-10 14-66 24-116 24S94 105 84 91Z"/><path class="tongue" d="M118 154c18-24 50-32 82-32s64 8 82 32c-22 16-50 26-82 26s-60-10-82-26Z"/></svg>
+  <h1>Big Mouth</h1>
+  <p class="lead">Your face is the scenery. Your voice is the controller.</p>
+  <div class="games">
+    <button data-game="seal"><strong>Ort! Ort!</strong><span>Bark “ort!” to make the seal jump and swim. Louder barks jump higher.</span><small data-best="seal"></small></button>
+    <button data-game="holes"><strong>Do Re Mi</strong><span>Sing the note to float the ball through the hole.</span><small data-best="holes"></small></button>
+    <button data-game="copycat"><strong>Copycat</strong><span>Listen to the tune, then sing it back.</span><small data-best="copycat"></small></button>
+  </div>
+  <p class="private">Uses your camera and microphone. Nothing is recorded or sent; it all stays on this device.</p>
+</main>
+
+<section id="tune" class="screen sheet" hidden aria-live="polite"><h2 id="tune-title"></h2><p id="tune-text"></p><div id="tune-meter" class="meter" aria-hidden="true"><i></i></div><div class="row"><button id="tune-quiet" class="plain" hidden>Play without sound</button><button id="tune-back" class="plain">Back</button></div></section>
+
+<section id="hud" hidden><div><small>Score</small><strong id="score">0</strong></div><div id="lives" role="img"></div><button id="pause" aria-label="Pause">Pause</button></section>
+<p id="shout" aria-live="polite"></p>
+
+<section id="paused" class="screen sheet" hidden><h2>Paused</h2><div class="row"><button id="resume" class="main">Keep playing</button><button id="retune" class="plain">Set up my voice and restart</button><button id="quit" class="plain">All games</button></div></section>
+
+<section id="ending" class="screen sheet" hidden><h2 id="ending-title"></h2><p id="ending-score"></p><figure id="photo" hidden><canvas id="best-face" width="480" height="480"></canvas><figcaption id="photo-caption"></figcaption></figure><div class="row"><button id="again" class="main">Play again</button><button id="save-photo" class="plain" hidden>Save photo</button><button id="home" class="plain">All games</button></div></section>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
