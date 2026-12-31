@@ -1,0 +1,10 @@
+// From the first version of the game
+[concept]
+☀️ Photosynthesis = Algae+Sun | Leaf+Sun | Leaf+Energy | Leaf+Light | Algae+Light
+🤝 Symbiosis = Coral+Algae | Clownfish+Coral | Fungus+Algae | Tree+Fungus | Bird+Hippo | Bird+Rhino
+[fungus mushroom]
+🍄 Fungal Empire = Fungus+Civilization | Mushroom+Civilization | Fungus+City | Mushroom+City | Fungus+Empire | Mushroom+Empire | Mushroom+Kingdom | Mushroom+King
+[aquatic octopus]
+🏙️ Aquatic Civilization = Octopus+Civilization | Fish+Civilization | Octopus+City | Ocean+Civilization | Octopus+Village | Dolphin+Civilization
+[aquatic crab]
+🪩 Electro Boogie Crab = Disco Crab+Electricity | Disco Crab+Lightning | Disco Crab+Energy | Disco Crab+Music

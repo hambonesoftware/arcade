@@ -50,14 +50,14 @@ const PROJECTS = [
     "sourcePath": "/tree/main/combine-evolve",
     "title": "Combine & Evolve",
     "category": "Worlds",
-    "type": "Evolution discovery sandbox",
-    "description": "Combine elements, discover life and impossibly silly creatures, and watch your miniature ecosystem evolve.",
+    "type": "Word-mixing discovery game",
+    "description": "Drop one word on another and see what they make. Start with Water, Fire, Air and Earth, and find 1,320 things. Anything alive moves into your little world.",
     "emoji": "🧬",
     "sideEmoji": "🦀",
     "colors": [
-      "#a8ca79",
-      "#234e49",
-      "#e9f3b1"
+      "#ff9ec0",
+      "#3b0a24",
+      "#ffd44d"
     ],
     "playable": true,
     "featured": true
