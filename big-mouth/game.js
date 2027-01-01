@@ -20,9 +20,9 @@ async function listen(){
   audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume?.();
   if(stream?.getAudioTracks().some(t=>t.readyState==='live'))return;
   if(!navigator.mediaDevices?.getUserMedia)throw Error('unsupported');
-  const sound={echoCancellation:false,noiseSuppression:false,autoGainControl:false},picture={facingMode:'user',width:{ideal:1280},height:{ideal:720}};
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:sound,video:picture});}
-  catch{stream=await navigator.mediaDevices.getUserMedia({audio:sound});}
+  const plainly={echoCancellation:false,noiseSuppression:false,autoGainControl:false},picture={facingMode:'user',width:{ideal:1280},height:{ideal:720}};
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:plainly,video:picture});}
+  catch{stream=await navigator.mediaDevices.getUserMedia({audio:plainly});}
   const live=stream.getVideoTracks().length>0;document.body.classList.toggle('live',live);
   if(live){video.srcObject=stream;video.play().catch(()=>{});}
   source?.disconnect();source=audio.createMediaStreamSource(stream);ear=audio.createAnalyser();ear.fftSize=2048;ear.smoothingTimeConstant=0;source.connect(ear);buffer=new Float32Array(ear.fftSize);
