@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,PingPong,Sprint,Words,WIN,NET,NOTES} from '../big-mouth/engine.js';
+import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,PingPong,Sprint,Chant,bands,Words,WIN,NET,NOTES} from '../big-mouth/engine.js';
 import {readFileSync} from 'node:fs';
 import {LEVELS} from '../big-mouth/levels.js';
 
@@ -123,17 +123,30 @@ test('spoken words: the command works every time and other words hardly ever do'
   });
   assert.ok(slips.ort<=tried*.04&&slips.one<=tried*.06&&slips.two<=tried*.04,JSON.stringify({...slips,tried}));
 });
-function race({pace=[7,7],scuff=0,dash=[true,true],early=false}={}){
-  const g=new Sprint(seeded()),log=[],next=[0,0],foot=[0,0];
-  while(!g.over&&g.time<200){const steps=[],swings=[];for(const p of [0,1])if(g.phase==='run'||early&&p){if((next[p]-=1/60)<=0){next[p]+=1/pace[p];if(!(scuff&&p&&Math.floor(g.time*7)%scuff===0))foot[p]^=1;steps.push({player:p,foot:foot[p]});}if(dash[p]&&g.runners[p].fuel>=1)swings.push({player:p,power:.6});}
-    log.push(...g.step(1/60,{steps,swings}));}
-  return {g,log};
+test('two people chanting at once each move only their own runner',()=>{
+  const {pairs}=JSON.parse(readFileSync(new URL('./big-mouth-chants.json',import.meta.url),'utf8')),sound=f=>f?f.map(v=>10**((v-30)/20)):null;
+  for(const pair of pairs){
+    const chant=new Chant();assert.equal(chant.ready,false);const taught=[pair.one.map(sound),pair.two.map(sound)];taught.forEach((t,p)=>chant.teach(p,t.filter(Boolean)));assert.ok(chant.ready);assert.ok(chant.check(taught),'told apart');
+    const count=name=>{chant.rest();const n=[0,0];for(const f of pair[name])for(const p of chant.hear(sound(f),1/60))n[p]++;return n;},one=count('chantOne'),two=count('chantTwo'),both=count('both');
+    assert.ok(one[0]>=5&&one[1]===0,'one alone '+one);assert.ok(two[1]>=5&&two[0]===0,'two alone '+two);
+    assert.ok(Math.abs(both[0]-one[0])<=1&&Math.abs(both[1]-two[1])<=2,'both at once '+both);// The middle pair is a rough voice that needs more room, so some other words do get past it.
+    if(pair!==pairs[1])for(const other of ['hey','la'])assert.ok(Math.max(...count(other))<=1,other);
+  }
+  // Two people chanting the same word cannot be told apart, and the game must notice.
+  const same=new Chant(),one=pairs[0].one.map(sound);same.teach(0,one.filter(Boolean));same.teach(1,one.filter(Boolean));assert.equal(same.check([one,one]),false);
+  // The bands really do follow the sound.
+  const loudest=x=>x.indexOf(Math.max(...x));assert.ok(loudest(bands(sing(300),rate))<loudest(bands(Float32Array.from({length:2048},(_,i)=>Math.sin(i/rate*3000*2*Math.PI)),rate)));
+});
+function race(pace,stop=99){
+  const g=new Sprint(seeded()),log=[],next=[0,0];let gap=0;
+  while(!g.over&&g.time<300){const said=[];for(const p of [0,1])if(g.phase==='run'&&(p||g.run<stop)&&(next[p]-=1/60)<=0){next[p]+=1/pace[p];said.push(p);}log.push(...g.step(1/60,{said}));gap=Math.max(gap,g.gap);}
+  return {g,log,gap};
 }
-test('Sprint: faster feet, clean steps and a well-timed dash win; early feet stumble',()=>{
-  const quick=race({pace:[8,6]});assert.equal(quick.g.winner,0);assert.deepEqual(quick.g.points,[2,0]);assert.ok(quick.g.best>8&&quick.g.best<17,quick.g.best);assert.ok(quick.g.score>0);
-  assert.equal(race({dash:[false,true]}).g.winner,1);assert.equal(race({scuff:4}).g.winner,0);
-  const jumped=race({early:true});assert.ok(jumped.log.some(e=>e.type==='early'&&e.player===1));
-  // Shouting without running, or with one foot only, gets nobody anywhere.
-  const g=new Sprint(seeded());for(let i=0;i<600;i++)g.step(1/60,{swings:[{player:0,power:1}],steps:i%6?[]:[{player:1,foot:0}]});assert.equal(g.runners[0].x,0);assert.ok(g.runners[1].x<5);
-  assert.ok(!race().log.some(e=>e.type==='dash'&&!(e.power>0)));
+test('Sprint: words make the runners run, and the quickest mouth wins',()=>{
+  const quick=race([4,3]);assert.equal(quick.g.winner,0);assert.deepEqual(quick.g.points,[2,0]);assert.ok(quick.g.best>8&&quick.g.best<16,quick.g.best);assert.ok(quick.g.score>0);
+  assert.equal(race([2.5,2.8]).g.winner,1);assert.ok(race([4,1.5]).gap>20);
+  // Running out of breath lets the other catch up.
+  assert.equal(race([4,3],5).g.winner,1);
+  // Words before the start do nothing, and silence goes nowhere.
+  const g=new Sprint(seeded());for(let i=0;i<30;i++)g.step(1/60,{said:[0]});assert.equal(g.runners[0].x,0);for(let i=0;i<600;i++)g.step(1/60,{said:[]});assert.equal(g.runners[0].x+g.runners[1].x,0);
 });

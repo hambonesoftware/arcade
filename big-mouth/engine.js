@@ -259,30 +259,72 @@ export class PingPong{
   }
 }
 
-// Two sprinters over 100 metres. Tapping left, right, left makes them run. Steady steps fill a dash, let loose by a shout.
+// How strong a moment of sound is in each of 30 bands from low to high.
+const SIZE=2048,BANDS=30,HANN=Float32Array.from({length:SIZE},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/SIZE)),RE=new Float32Array(SIZE),IM=new Float32Array(SIZE);
+export function bands(input,rate){
+  IM.fill(0);for(let i=0,j=0;i<SIZE;i++){RE[j]=input[i]*HANN[i];let b=SIZE>>1;while(j&b){j^=b;b>>=1;}j|=b;}
+  for(let len=2;len<=SIZE;len*=2){const h=len/2;for(let k=0;k<h;k++){const c=Math.cos(2*Math.PI*k/len),s=-Math.sin(2*Math.PI*k/len);for(let i=k;i<SIZE;i+=len){const q=i+h,x=RE[q]*c-IM[q]*s,y=RE[q]*s+IM[q]*c;RE[q]=RE[i]-x;IM[q]=IM[i]-y;RE[i]+=x;IM[i]+=y;}}}
+  const mel=f=>2595*Math.log10(1+f/700),lo=mel(90),hi=mel(7000),edge=i=>700*(10**((lo+(hi-lo)*i/(BANDS+1))/2595)-1)*SIZE/rate;
+  return Array.from({length:BANDS},(_,b)=>{const from=edge(b),top=edge(b+1),to=edge(b+2);let sum=0,w=0;for(let k=Math.floor(from);k<=Math.ceil(to)&&k<SIZE/2;k++){const t=k<top?(k-from)/(top-from):(to-k)/(to-top);if(t>0){sum+=(RE[k]**2+IM[k]**2)*t;w+=t;}}return Math.sqrt(sum/Math.max(w,1e-6));});
+}
+// Two people chanting over each other into one microphone. Each voice is kept as a handful of its own sounds, and every
+// moment is rebuilt as a blend of both sets. A player gets a word only for sound that the other player's voice can't explain.
+const total=x=>x.reduce((a,b)=>a+b,0);
+export class Chant{
+  constructor(){this.sets=[null,null];this.limits=[.05,.05];this.rest();}
+  rest(){this.ears=[0,1].map(()=>({low:-99,high:-99,up:false,proof:0,since:9}));}
+  get ready(){return this.sets.every(Boolean);}
+  // frames are the bands of this player chanting their word alone.
+  teach(p,frames){
+    const top=Math.max(...frames.map(total)),clear=frames.filter(f=>total(f)>top*.12).map(f=>{const s=total(f);return f.map(v=>v/s);}),apart=(a,b)=>a.reduce((t,v,i)=>t+Math.abs(Math.sqrt(v)-Math.sqrt(b[i])),0),kinds=[clear[clear.length>>1]];
+    while(kinds.length<Math.min(10,clear.length)){let best=clear[0],far=-1;for(const f of clear){const d=Math.min(...kinds.map(k=>apart(k,f)));if(d>far){far=d;best=f;}}kinds.push(best);}
+    const sums=kinds.map(()=>Array(BANDS).fill(1e-5));for(const f of clear){let k=0;kinds.forEach((o,i)=>{if(apart(o,f)<apart(kinds[k],f))k=i;});f.forEach((v,b)=>sums[k][b]+=v);}
+    this.sets[p]=sums.map(f=>{const s=total(f);return f.map(v=>v/s);});
+    // Rougher voices are harder to rebuild, so let each one be as far off as it was while it was being learned.
+    const off=clear.map(f=>this.blend(this.sets[p],f,1).off).sort((a,b)=>a-b);this.limits[p]=clamp(off[Math.floor(off.length*.8)]*2.5,.05,.1);this.rest();
+  }
+  // Play back what each player chanted. It must move that player and not the other one.
+  check(chanted){return chanted.every((frames,p)=>{this.rest();const n=[0,0];for(const f of frames)for(const q of this.hear(f,1/60))n[q]++;this.rest();return n[p]>=3&&n[1-p]<=n[p]*.25;});}
+  // The blend of these sounds that comes closest to x, and how far off it still is.
+  blend(set,x,all){
+    const y=Array(BANDS),K=set.length,h=Array(K).fill(all/K),mix=()=>{y.fill(1e-9);for(let k=0;k<K;k++)for(let b=0;b<BANDS;b++)y[b]+=set[k][b]*h[k];};
+    for(let t=0;t<25;t++){mix();for(let b=0;b<BANDS;b++)y[b]=x[b]/y[b];for(let k=0;k<K;k++){let s=0;for(let b=0;b<BANDS;b++)s+=set[k][b]*y[b];h[k]*=s;}}
+    mix();let off=0;for(let b=0;b<BANDS;b++)off+=(Math.sqrt(x[b])-Math.sqrt(y[b]))**2;return {h,off:off/all};
+  }
+  // Call for every frame with its bands, or null when it is quiet. Returns the players who just said their word.
+  hear(x,dt){
+    const said=[];let share=[0,0],own=[0,0],off=1,all=1;
+    if(x){const [a,b]=this.sets;all=total(x)+1e-9;const both=this.blend([...a,...b],x,all);off=both.off;share=[total(both.h.slice(0,a.length)),total(both.h.slice(a.length))];own=[this.blend(b,x,all).off-off,this.blend(a,x,all).off-off];}
+    const room=(this.limits[0]*share[0]+this.limits[1]*share[1])/((share[0]+share[1])||1);
+    this.ears.forEach((e,p)=>{
+      const v=20*Math.log10(share[p]+1e-3);e.since+=dt;
+      if(e.up){e.high=Math.max(e.high,v);if(v<e.high-4){e.up=false;e.low=v;e.proof=0;}return;}
+      e.low=Math.min(e.low,v);if(v<=e.low+4)return;
+      e.proof=off<room&&own[p]>.05&&share[p]>all*.1?e.proof+1:Math.max(0,e.proof-.5);
+      if(e.proof>=2&&e.since>.1){e.up=true;e.high=v;e.since=0;e.proof=0;said.push(p);}
+    });
+    return said;
+  }
+}
+
+// Two sprinters over 100 metres. Every time a player says their own word their runner drives forward, so the quickest tongue wins.
 export const TRACK=100,RACES=2;
 export class Sprint{
   constructor(random=Math.random){this.random=random;this.kind='sprint';this.points=[0,0];this.best=0;this.time=0;this.over=false;this.race=0;this.line();}
-  get score(){return this.best?Math.max(1,6000-Math.round(this.best*100)):0;}
-  line(){this.race++;this.phase='set';this.clock=1.6+this.random()*1.6;this.run=0;this.runners=[0,1].map(()=>({x:0,v:0,foot:null,fuel:0,dash:0,push:0,trip:0,stride:0,early:false,done:0}));}
-  // Whose dash a shout would set off when the two words cannot be told apart: whoever is ready, and behind.
-  get due(){const [a,b]=this.runners;return (b.fuel>=1)-(a.fuel>=1)>0||(b.fuel>=1)===(a.fuel>=1)&&b.x<a.x?1:0;}
-  step(dt,{steps=[],swings=[]}={}){
+  get score(){return this.best?Math.max(1,20000-Math.round(this.best*100)):0;}
+  line(){this.race++;this.phase='set';this.clock=1.1+this.random()*.7;this.run=0;this.runners=[0,1].map(()=>({x:0,v:0,words:0,since:9,stride:0}));}
+  get gap(){return Math.abs(this.runners[0].x-this.runners[1].x);}
+  step(dt,{said=[]}={}){
     const events=[];if(this.over)return events;this.time+=dt;
-    if(this.phase==='set'){
-      for(const s of steps){const r=this.runners[s.player];if(!r.early&&this.clock<1.2){r.early=true;r.trip=.7;events.push({type:'early',player:s.player});}}
-      if((this.clock-=dt)<=0){this.phase='run';events.push({type:'gun'});}return events;}
+    if(this.phase==='set'){if((this.clock-=dt)<=0){this.phase='run';events.push({type:'gun'});}return events;}
     if(this.phase==='won'){for(const r of this.runners){r.v*=Math.exp(-dt*1.6);r.x+=r.v*dt;r.stride+=r.v*dt;}
       if((this.clock-=dt)<=0){if(Math.max(...this.points)>=RACES){this.over=true;this.winner=this.points[0]>this.points[1]?0:1;events.push({type:'over'});}else{this.line();events.push({type:'line'});}}return events;}
-    this.run+=dt;
-    for(const s of steps){const r=this.runners[s.player];if(r.trip>0)continue;
-      if(s.foot===r.foot){r.v*=.82;r.fuel=Math.max(0,r.fuel-.1);events.push({type:'scuff',player:s.player});}
-      else{r.foot=s.foot;r.v+=1.42/(1+r.v*.045);const was=r.fuel;r.fuel=Math.min(1,r.fuel+1/16);if(was<1&&r.fuel>=1)events.push({type:'ready',player:s.player});events.push({type:'step',player:s.player});}}
-    for(const w of swings){const r=this.runners[w.player];if(!r||r.fuel<1||r.dash>0||r.trip>0)continue;r.fuel=0;r.dash=1.3;r.push=2.4+3.6*clamp(w.power);events.push({type:'dash',player:w.player,power:w.power});}
-    const before=this.runners.map(r=>r.x);
-    for(const r of this.runners){r.trip=Math.max(0,r.trip-dt);r.v*=Math.exp(-dt*1.05);r.dash=Math.max(0,r.dash-dt);const v=r.v+(r.dash>0?r.push*Math.min(1,r.dash*3):0);r.x+=v*dt;r.stride+=v*dt;r.pace=v;}
+    this.run+=dt;const before=this.runners.map(r=>r.x);
+    // Each word is a push. Whoever is behind gets a slightly bigger one, so a race is never lost at the start.
+    for(const p of said){const r=this.runners[p],behind=Math.max(0,this.runners[1-p].x-r.x);r.v+=3.3*(1+Math.min(.2,behind*.01))/(1+r.v*.04);r.words++;r.since=0;events.push({type:'word',player:p});}
+    for(const r of this.runners){r.since+=dt;r.v*=Math.exp(-dt*1.05);r.x+=r.v*dt;r.stride+=r.v*dt;}
     const at=this.runners.map((r,i)=>r.x>=TRACK?this.run-dt*(r.x-TRACK)/Math.max(1e-6,r.x-before[i]):99);
-    if(Math.min(...at)<99){const p=at[0]===at[1]?(this.random()<.5?0:1):at[0]<at[1]?0:1,time=at[p];this.points[p]++;if(!this.best||time<this.best)this.best=time;this.phase='won';this.clock=2.6;this.last=p;this.finish=time;events.push({type:'finish',player:p,time,close:Math.abs(this.runners[0].x-this.runners[1].x)<1.2});}
+    if(Math.min(...at)<99){const p=at[0]===at[1]?(this.random()<.5?0:1):at[0]<at[1]?0:1,time=at[p];this.points[p]++;if(!this.best||time<this.best)this.best=time;this.phase='won';this.clock=2.6;this.last=p;this.finish=time;events.push({type:'finish',player:p,time,close:this.gap<1.2});}
     return events;
   }
 }
