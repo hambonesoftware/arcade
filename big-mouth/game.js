@@ -1,12 +1,13 @@
-import {NOTES,Voice,SealRun,Holes,Copycat,PingPong,Sprint,Chant,bands,Words,WIN,NET,TRACK,loudness,pitch,vowel,midi,hertz,median} from './engine.js';
+import {NOTES,Voice,SealRun,Holes,Copycat,PingPong,Sprint,WIN,NET,TRACK,loudness,pitch,vowel,midi,hertz,median} from './engine.js';
+import {Listener} from './listener.js';
 const $=id=>document.getElementById(id),video=$('face'),stage=$('stage'),g=stage.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const INK='#24112b',CREAM='#fff3da',BUTTER='#ffd447',ORANGE='#ff6533',LIP='#d81e4f';
 const games={seal:SealRun,holes:Holes,copycat:Copycat,pong:PingPong,sprint:Sprint},names={seal:'Ort! Ort!',holes:'Do Re Mi',copycat:'Copycat',pong:'Ping Pong',sprint:'Sprint'};
-const WHO=['One','Two'],TEAM=[ORANGE,'#a06be0'],words=new Words(),faces=[0,1].map(()=>Object.assign(document.createElement('canvas'),{width:480,height:480}));
-const voice=new Voice(),chant=new Chant(),duo=()=>kind==='pong'||kind==='sprint',clock=n=>((20000-n)/100).toFixed(2)+' s';
-let audio=null,ear=null,source=null,buffer=null,stream=null,muteUntil=0;
-let game=null,kind='',state='menu',run=0,last=0,touch=null,hand=false,W=0,H=0,bits=[],shake=0,peak=0,peakAt=0,sung=null,sungFor=0,spoken=false,scolded=0,taps=[],chants=[],zoom=1,loudest=[0,0],view=null,told={};
+const WHO=['One','Two'],TEAM=[ORANGE,'#a06be0'],faces=[0,1].map(()=>Object.assign(document.createElement('canvas'),{width:480,height:480}));
+const voice=new Voice(),duo=()=>kind==='pong'||kind==='sprint',clock=n=>((20000-n)/100).toFixed(2)+' s';
+let audio=null,ear=null,listener=null,tap=null,sound=[],source=null,buffer=null,stream=null,muteUntil=0;
+let game=null,kind='',state='menu',run=0,last=0,touch=null,hand=false,W=0,H=0,bits=[],shake=0,peak=0,peakAt=0,sung=null,sungFor=0,spoken=false,seated=false,scolded=0,taps=[],chants=[],zoom=1,loudest=[0,0],view=null,told={};
 
 const store={get(k){try{return Number(localStorage.getItem('bigmouth-'+k))||0;}catch{return 0;}},set(k,v){try{localStorage.setItem('bigmouth-'+k,v);}catch{}}};
 function show(id){for(const s of ['menu','tune','paused','ending'])$(s).hidden=s!==id;$('hud').hidden=state!=='play'&&state!=='paused';document.body.classList.toggle('playing',state==='play');document.body.classList.toggle('setup',state==='tune');}
@@ -25,6 +26,9 @@ async function listen(){
   const live=stream.getVideoTracks().length>0;document.body.classList.toggle('live',live);
   if(live){video.srcObject=stream;video.play().catch(()=>{});}
   source?.disconnect();source=audio.createMediaStreamSource(stream);ear=audio.createAnalyser();ear.fftSize=2048;ear.smoothingTimeConstant=0;source.connect(ear);buffer=new Float32Array(ear.fftSize);
+  // The listener needs every sample in order, which a worklet gives.
+  tap?.disconnect();sound=[];if(!listener){await audio.audioWorklet.addModule('./tap.js');listener=new Listener(audio.sampleRate);}
+  tap=new AudioWorkletNode(audio,'tap',{numberOfOutputs:0});tap.port.onmessage=e=>{sound.push(e.data);if(sound.length>50)sound.shift();};source.connect(tap);
 }
 function hush(){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;document.body.classList.remove('live');}
 function hear(wantPitch){if(!ear)return {db:-100,hz:null};ear.getFloatTimeDomainData(buffer);const db=loudness(buffer);return {db,hz:wantPitch&&db>voice.floor+6?pitch(buffer,audio.sampleRate):null};}
@@ -54,7 +58,7 @@ async function begin(next,again=false){
     const floor=median(quiet);let loud=-100,heard=0;ask('Now say “hello”','In your normal voice.');
     const ok=await sample(9000,({db,hz},now)=>{meter((db-floor)/45);if(db>floor+12){hello.push({db,shape:hz?vowel(buffer,audio.sampleRate,hz):null});loud=Math.max(loud,db);heard=heard||now;}return heard&&now-heard>900;});if(!ok)return;
     if(!heard){ask('I can’t hear you','Check that your microphone is on and nothing covers it.',{bar:false,quiet:true});return;}
-    voice.tune(quiet,loud);voice.ears.ignore(hello);words.ignore(hello);spoken=true;
+    voice.tune(quiet,loud);voice.usual=loud-4;voice.ears.ignore(hello);spoken=true;
   }
   if(next==='seal'&&(!voice.ort||again)){
     for(let tries=0;;tries++){
@@ -64,9 +68,8 @@ async function begin(next,again=false){
     }
     say('Good seal!');await wait(900);if(id!==run)return;
   }
-  if(next==='pong'){if(!words.ready||again){if(!await learnWords(id))return;}}
-  else if(next==='sprint'){if(!chant.ready||again){if(!await learnChants(id))return;}}
-  else if(next!=='seal'&&(voice.home===null||again)){
+  if(duo()&&(!seated||again)){ask('Sit side by side','Player One on the left says “one”. Player Two on the right says “two”. Keep the same distance from the microphone.',{bar:false});await wait(3200);if(id!==run)return;seated=true;}
+  else if(!duo()&&next!=='seal'&&(voice.home===null||again)){
     ask('Sing a low “dooo”','Pick a comfortable low note and hold it. That is your Do.');const got=[];
     const ok=await sample(14000,({hz})=>{if(hz){const m=midi(hz);if(got.length&&Math.abs(m-median(got))>1.5)got.length=0;got.push(m);}else if(got.length)got.splice(0,2);meter(got.length/40);return got.length>=40;});if(!ok)return;
     if(got.length<40){ask('I didn’t catch a note','Hold one steady note, like “dooo”, a little longer.',{bar:false,quiet:true});return;}
@@ -75,45 +78,8 @@ async function begin(next,again=false){
   await countdown(id);
 }
 const byTouch=()=>duo()?'You can play by tapping: One on the left half, Two on the right.':'You can play by dragging up and down.';
-async function learnChants(id){
-  for(let round=0;;round++){
-    const chanted=[];
-    for(const p of [0,1]){
-      const word=WHO[p].toLowerCase();
-      for(let tries=0;;tries++){
-        ask(`Player ${WHO[p]}, on your own`,`Sit on the ${p?'right':'left'} and chant “${word} ${word} ${word}” as fast as you can until the bar is full.`);
-        // Keep the quiet moments too, so the gaps between words are there when it is checked.
-        const sounds=[];let heard=0,before=performance.now();if(!await sample(12000,()=>{const now=performance.now(),dt=Math.min(.05,(now-before)/1000);before=now;const {db}=hear(false),loud=db>voice.floor+8;if(loud||heard)sounds.push(loud?bands(buffer,audio.sampleRate):null);if(loud)heard+=dt;meter(heard/2.2);return heard>=2.2;}))return false;
-        if(heard>=1.3){chant.teach(p,sounds.filter(Boolean));chanted.push(sounds);break;}
-        if(tries>=2){ask('I didn’t catch that',`Chant “${word}” a little louder, close to the microphone.`,{bar:false,quiet:true});return false;}
-      }
-      // Nobody stops dead, so wait for quiet before it is the next player's turn.
-      say('Got it! Shh!');let calmSince=performance.now();if(!await sample(5000,()=>{const now=performance.now();if(hear(false).db>voice.floor+8)calmSince=now;return now-calmSince>600;}))return false;
-    }
-    if(chant.check(chanted))return true;
-    // Good enough to race with after a second go: the words still move the runners, just less cleanly.
-    if(round)return true;
-    ask('I mixed you two up','Once more, one at a time. Make “one” and “two” nice and clear.',{bar:false});await wait(2600);if(id!==run)return false;
-  }
-}
-async function learnWords(id){
-  for(let round=0;round<2;round++){
-    for(const p of [0,1]){
-      const word=WHO[p].toLowerCase();
-      for(let tries=0;;tries++){
-        ask(`Player ${WHO[p]}: “${word}!”`,`Sit on the ${p?'right':'left'}. Say “${word}!” three times, louder each time.`);const takes=await threeTimes(9000);if(!takes)return false;
-        if(takes.length>1&&words.teach(p,takes))break;
-        if(tries>=2){ask('I didn’t catch that',`Say “${word}!” a little louder, close to the microphone.`,{bar:false,quiet:true});return false;}
-      }
-      say('Got it!');await wait(700);if(id!==run)return false;
-    }
-    if(words.compare())return true;
-    if(!round){ask('Those sound alike','Try again, and make “one” and “two” as different as you can.',{bar:false});await wait(2600);if(id!==run)return false;}
-  }
-  return true;
-}
 async function countdown(id){show(null);for(const n of ['3','2','1']){say(n);tone(440,.12,'square',.05);await wait(620);if(id!==run)return;}start();say(kind==='copycat'?'Listen':kind==='seal'?game.name:kind==='sprint'?'Get set':'Go!');}
-function start(){game=new games[kind](Math.random,store.get('level'));taps=[];chants=[];zoom=1;chant.rest();words.rest();voice.ears.rest();loudest=[0,0];if(hand)game.lag=0;view=null;told={};voice.level=0;voice.note=null;bits=[];peak=0;sung=null;sungFor=0;touch=null;state='play';show(null);last=performance.now();lives();$('score').textContent='0';}
+function start(){game=new games[kind](Math.random,store.get('level'));taps=[];chants=[];zoom=1;listener?.rest();sound=[];voice.ears.rest();loudest=[0,0];if(hand)game.lag=0;view=null;told={};voice.level=0;voice.note=null;bits=[];peak=0;sung=null;sungFor=0;touch=null;state='play';show(null);last=performance.now();lives();$('score').textContent='0';}
 function say(text){const el=$('shout');el.textContent=text;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
 function lives(){if(duo()){$('score-label').textContent='One';$('lives').setAttribute('aria-label','Player Two has '+game.points[1]);$('lives').innerHTML='<div class="two"><small>Two</small><strong>'+game.points[1]+'</strong></div>';return;}$('score-label').textContent='Score';const n=game.lives;$('lives').setAttribute('aria-label',n+(n===1?' life left':' lives left'));$('lives').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 34 21" class="${i<n?'':'gone'}"><path d="M1 9C6 5 10 1 13 1c2 0 3 2 4 2s2-2 4-2c3 0 7 4 12 8-3 7-9 11-16 11S4 16 1 9Z" fill="${LIP}" stroke="${CREAM}" stroke-width="1.6"/></svg>`).join('');}
 function pause(){if(state!=='play')return;state='paused';show('paused');$('resume').focus();}
@@ -139,19 +105,19 @@ function part(p){const vw=video.videoWidth,vh=video.videoHeight,scale=Math.max(W
 const seen=()=>document.body.classList.contains('live')&&video.videoWidth>0;
 function snapFace(p,worth){if(!seen()||worth<=loudest[p])return;loudest[p]=worth;const f=part(p),c=faces[p].getContext('2d');c.save();c.translate(480,0);c.scale(-1,1);c.drawImage(video,f.x,f.y,f.s,f.s,0,0,480,480);c.restore();}
 function winningFace(p){if(!loudest[p])return 0;$('best-face').getContext('2d').drawImage(faces[p],0,0);return loudest[p];}
-function hearChant(dt,now){
-  if(hand){const s=taps.map(w=>w.player);taps=[];return s;}
-  const {db}=now<muteUntil?{db:-120}:hear(false);voice.update(db,null,dt);return chant.hear(db>voice.floor+8?bands(buffer,audio.sampleRate):null,dt);
-}
+// Words said since the last frame: 0 for "one", 1 for "two".
 function hearWords(dt,now){
   if(hand){const s=taps;taps=[];voice.level*=.9;for(const w of s)voice.level=w.power;return s;}
-  const h=now<muteUntil?{db:-120,shape:null}:hearBark();voice.update(h.db,null,dt);const player=words.listen(h.db>voice.floor+8,h.db,h.shape,dt,game.due);return player===null?[]:[{player,power:voice.level}];
+  const deaf=now<muteUntil,{db}=deaf?{db:-120}:hear(false);voice.update(db,null,dt);
+  const x=sound;sound=[];if(!x.length)return [];const all=new Float32Array(x.reduce((n,b)=>n+b.length,0));let at=0;for(const b of x){if(!deaf)all.set(b,at);at+=b.length;}
+  // Whatever the phone's microphone is like, an ordinary word should arrive about as loud as the ones it learned from.
+  return listener.hear(all,Math.min(60,10**((-22-voice.usual)/20))).map(player=>({player,power:voice.level}));
 }
 function handVoice(dt){const want=touch??0;voice.level+=(want-voice.level)*Math.min(1,dt*12);voice.note=touch===null?null:touch*14-1;}
 function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
   if(state==='play'){
-    let input=voice;if(duo()){input=kind==='sprint'?{said:hearChant(dt,now)}:{swings:hearWords(dt,now)};}else if(hand)handVoice(dt);else{const muted=now<muteUntil;if(kind==='seal'){const h=muted?{db:-120,shape:null}:hearBark();if(voice.bark(h.db,h.shape,dt)&&now-scolded>2500){scolded=now;say('Say ort!');}}else{const h=hear(true);voice.update(muted?-120:h.db,muted?null:h.hz,dt);}}
+    let input=voice;if(duo()){const said=hearWords(dt,now);input=kind==='sprint'?{said:said.map(w=>w.player)}:{swings:said};}else if(hand)handVoice(dt);else{const muted=now<muteUntil;if(kind==='seal'){const h=muted?{db:-120,shape:null}:hearBark();if(voice.bark(h.db,h.shape,dt)&&now-scolded>2500){scolded=now;say('Say ort!');}}else{const h=hear(true);voice.update(muted?-120:h.db,muted?null:h.hz,dt);}}
     for(const e of game.step(dt,input))react(e);
     if(duo()){}else if(kind==='seal')snap(voice.level,now);else if(voice.note!==null){sungFor=sung!==null&&Math.abs(sung-voice.note)<.8?sungFor+dt:0;sung=voice.note;snap(Math.min(1,sungFor/4+.01),now);}
     $('score').textContent=duo()?game.points[0]:game.score;

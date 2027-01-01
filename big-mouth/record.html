@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd447">
+<meta name="robots" content="noindex">
+<meta name="description" content="Lend your voice to the seal in Big Mouth. It takes two minutes.">
+<title>Teach the seal to hear you</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./record.css">
+</head>
+<body>
+<main>
+  <section id="hello">
+    <h1>Teach the seal to hear you</h1>
+    <p>A seal in our game jumps when you bark “ort!”, but it has hardly met any real people. Lend it your voice. It takes two minutes.</p>
+    <ol>
+      <li>Go somewhere fairly quiet and hold the phone at arm’s length.</li>
+      <li>Say each word as it comes up, the way it asks: normal, quiet, loud, silly.</li>
+      <li>Send the recording to whoever gave you this link.</li>
+    </ol>
+    <p class="small">Nothing leaves your device until you choose to send it. No name or details are saved with it. It will only be used to teach the game to hear these words, so send it only if you are happy with that. If you are under 18, ask a parent or guardian first.</p>
+    <button id="go" class="main">Start</button>
+    <p id="trouble" class="small" role="alert" hidden></p>
+  </section>
+  <section id="take" hidden>
+    <p id="how"></p>
+    <h1 id="word" aria-live="assertive"></h1>
+    <div class="meter" aria-hidden="true"><i id="level"></i></div>
+    <p id="count"></p>
+    <button id="stop" class="plain">Stop</button>
+  </section>
+  <section id="done" hidden>
+    <h1 id="thanks">Lovely barking</h1>
+    <p id="summary"></p>
+    <audio id="play" controls></audio>
+    <div class="row"><button id="send" class="main">Send it</button><button id="save" class="plain">Save the file</button><button id="again" class="plain">Delete and start again</button></div>
+    <p id="sent" class="small" role="status"></p>
+  </section>
+</main>
+<script type="module" src="./record.js"></script>
+</body>
+</html>

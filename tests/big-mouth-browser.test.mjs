@@ -13,11 +13,12 @@ const server=createServer(async(q,s)=>{try{const p=new URL(q.url,'http://x').pat
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
 // script: [seconds, loudness 0-1, Hz, strength of each harmonic]
 const plain=[.5,.35,.15],ort=[.22,.62,.3,.12,.05],eee=[.5,.06,.03,.02,.02,.03,.08,.16,.3,.24,.14];
-async function wav(name,script,over){
+async function wav(name,script,over=[]){
   const total=Math.round(script.reduce((n,[s])=>n+s,0)*rate),data=Buffer.alloc(44+total*2);data.write('RIFF',0);data.writeUInt32LE(36+total*2,4);data.write('WAVEfmt ',8);data.writeUInt32LE(16,16);data.writeUInt16LE(1,20);data.writeUInt16LE(1,22);data.writeUInt32LE(rate,24);data.writeUInt32LE(rate*2,28);data.writeUInt16LE(2,32);data.writeUInt16LE(16,34);data.write('data',36);data.writeUInt32LE(total*2,40);
   let at=0;for(const [s,gain,hz,sound=plain] of script)for(let i=0;i<Math.round(s*rate);i++,at++){const t=at/rate*hz*2*Math.PI,v=gain*sound.reduce((n,a,k)=>n+a*Math.sin((k+1)*t),0)+(Math.random()-.5)*.002;data.writeInt16LE(Math.round(Math.max(-1,Math.min(1,v))*32767),44+at*2);}
-  // A second person talking over the first.
-  if(over){at=0;for(const [s,gain,hz,sound=plain] of over)for(let i=0;i<Math.round(s*rate)&&at<total;i++,at++){const t=at/rate*hz*2*Math.PI;data.writeInt16LE(Math.max(-32768,Math.min(32767,data.readInt16LE(44+at*2)+Math.round(32767*gain*sound.reduce((n,a,k)=>n+a*Math.sin((k+1)*t),0)))),44+at*2);}}
+  // Recordings of real people laid on top, each [start in seconds, name in tests/voices, times to repeat].
+  for(const [start,name,times] of over){const b=await readFile(join('tests/voices',name+'.wav')),n=(b.length-44)/2-1;
+    for(let t=0;t<times;t++)for(let i=0;i<n*3;i++){const o=44+(Math.round(start*rate)+t*n*3+i)*2;if(o+1>=data.length)break;const k=Math.floor(i/3),u=i/3-k,v=b.readInt16LE(44+k*2)*(1-u)+b.readInt16LE(46+k*2)*u;data.writeInt16LE(Math.max(-32768,Math.min(32767,data.readInt16LE(o)+Math.round(v*.8))),o);}}
   const path=join(dir,name+'.wav');await writeFile(path,data);return path;
 }
 async function open(voice,{deny=false,wide=false}={}){
@@ -55,13 +56,11 @@ async function holes(){
     await page.locator('#ending').waitFor({timeout:45000});assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
-const uh=[.25,.45,1,.35,.3,.1],oo=[1,.25,.05,.06,.06,.03];
 async function pingPong(){
-  const three=(hz,sound)=>Array(3).fill([[.35,.3,hz,sound],[.35,0,hz]]).flat();
-  const {browser,page,errors,shot}=await open(await wav('pong',[...setup,[1.3,0,200],...three(220,uh),[1.4,0,200],...three(200,oo),[2.5,0,200],...Array(60).fill([[.35,.4,220,uh],[.6,0,200],[.35,.4,200,oo],[.6,0,200]]).flat()]));
+  const {browser,page,errors,shot}=await open(await wav('pong',[...setup,[90,0,200]],[[4,'one-a',22],[5,'two-a',22]]));
   try{
-    await page.locator('[data-game=pong]').click();await page.locator('#tune-title',{hasText:'Player One'}).waitFor({timeout:15000});await shot('pong-one');
-    await page.locator('#tune-title',{hasText:'Player Two'}).waitFor({timeout:12000});await page.locator('#hud').waitFor({timeout:20000});assert.ok(await fits(page));
+    await page.locator('[data-game=pong]').click();await page.locator('#tune-title',{hasText:'Sit side by side'}).waitFor({timeout:15000});await shot('pong-seats');
+    await page.locator('#hud').waitFor({timeout:20000});assert.ok(await fits(page));
     await page.waitForFunction(()=>Number(document.querySelector('#score').textContent)+Number(document.querySelector('#lives strong').textContent)>=2,null,{timeout:30000});await shot('pong');assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
@@ -75,11 +74,10 @@ async function pingPongByHand(){
   }finally{await browser.close();}
 }
 async function sprint(){
-  const alone=(hz,sound)=>Array(18).fill([[.16,.3,hz,sound],[.1,0,hz]]).flat(),start=[...setup,[1.2,0,200],...alone(220,uh),[1.6,0,200],...alone(200,oo),[2,0,200]],length=start.reduce((n,[s])=>n+s,0);
-  // Both chant at once. One is quicker, so One must win.
-  const {browser,page,errors,shot}=await open(await wav('sprint',[...start,...Array(500).fill([[.16,.3,220,uh],[.1,0,220]]).flat()],[[length,0,200],...Array(300).fill([[.26,.3,200,oo],[.16,0,200]]).flat()]));
+  // Two real voices chant at once. One is quicker, so One must win.
+  const {browser,page,errors,shot}=await open(await wav('sprint',[...setup,[130,0,200]],[[4,'one-a',34],[4.1,'two-a',34]]));
   try{
-    await page.locator('[data-game=sprint]').click();await page.locator('#tune-title',{hasText:'Player One'}).waitFor({timeout:15000});await page.locator('#hud').waitFor({timeout:30000});assert.ok(await fits(page));
+    await page.locator('[data-game=sprint]').click();await page.locator('#tune-title',{hasText:'Sit side by side'}).waitFor({timeout:15000});await page.locator('#hud').waitFor({timeout:30000});assert.ok(await fits(page));
     for(let i=0;i<9;i++){await page.waitForTimeout(1500);await shot('sprint'+i);}
     await page.locator('#ending').waitFor({timeout:80000});await page.waitForTimeout(250);await shot('sprint-ending');assert.match(await page.locator('#ending-title').textContent(),/Player One wins/);
     await page.locator('#home').click();assert.match(await page.locator('[data-best=sprint]').textContent(),/Fastest \d+\.\d\d s/);assert.deepEqual(errors,[]);
