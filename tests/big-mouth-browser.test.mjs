@@ -13,9 +13,11 @@ const server=createServer(async(q,s)=>{try{const p=new URL(q.url,'http://x').pat
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
 // script: [seconds, loudness 0-1, Hz, strength of each harmonic]
 const plain=[.5,.35,.15],ort=[.22,.62,.3,.12,.05],eee=[.5,.06,.03,.02,.02,.03,.08,.16,.3,.24,.14];
-async function wav(name,script){
+async function wav(name,script,over){
   const total=Math.round(script.reduce((n,[s])=>n+s,0)*rate),data=Buffer.alloc(44+total*2);data.write('RIFF',0);data.writeUInt32LE(36+total*2,4);data.write('WAVEfmt ',8);data.writeUInt32LE(16,16);data.writeUInt16LE(1,20);data.writeUInt16LE(1,22);data.writeUInt32LE(rate,24);data.writeUInt32LE(rate*2,28);data.writeUInt16LE(2,32);data.writeUInt16LE(16,34);data.write('data',36);data.writeUInt32LE(total*2,40);
   let at=0;for(const [s,gain,hz,sound=plain] of script)for(let i=0;i<Math.round(s*rate);i++,at++){const t=at/rate*hz*2*Math.PI,v=gain*sound.reduce((n,a,k)=>n+a*Math.sin((k+1)*t),0)+(Math.random()-.5)*.002;data.writeInt16LE(Math.round(Math.max(-1,Math.min(1,v))*32767),44+at*2);}
+  // A second person talking over the first.
+  if(over){at=0;for(const [s,gain,hz,sound=plain] of over)for(let i=0;i<Math.round(s*rate)&&at<total;i++,at++){const t=at/rate*hz*2*Math.PI;data.writeInt16LE(Math.max(-32768,Math.min(32767,data.readInt16LE(44+at*2)+Math.round(32767*gain*sound.reduce((n,a,k)=>n+a*Math.sin((k+1)*t),0)))),44+at*2);}}
   const path=join(dir,name+'.wav');await writeFile(path,data);return path;
 }
 async function open(voice,{deny=false,wide=false}={}){
@@ -73,25 +75,23 @@ async function pingPongByHand(){
   }finally{await browser.close();}
 }
 async function sprint(){
-  const three=(hz,sound)=>[.12,.2,.45].flatMap(v=>[[.35,v,hz,sound],[.35,0,hz]]);
-  const {browser,page,errors,shot}=await open(await wav('sprint',[...setup,[1.3,0,200],...three(220,uh),[1.4,0,200],...three(200,oo),[2.5,0,200],...Array(60).fill([[.35,.4,220,uh],[.6,0,200],[.35,.4,200,oo],[.6,0,200]]).flat()]));
+  const alone=(hz,sound)=>Array(18).fill([[.16,.3,hz,sound],[.1,0,hz]]).flat(),start=[...setup,[1.2,0,200],...alone(220,uh),[1.6,0,200],...alone(200,oo),[2,0,200]],length=start.reduce((n,[s])=>n+s,0);
+  // Both chant at once. One is quicker, so One must win.
+  const {browser,page,errors,shot}=await open(await wav('sprint',[...start,...Array(500).fill([[.16,.3,220,uh],[.1,0,220]]).flat()],[[length,0,200],...Array(300).fill([[.26,.3,200,oo],[.16,0,200]]).flat()]));
   try{
     await page.locator('[data-game=sprint]').click();await page.locator('#tune-title',{hasText:'Player One'}).waitFor({timeout:15000});await page.locator('#hud').waitFor({timeout:30000});assert.ok(await fits(page));
-    await page.evaluate(()=>{window.said=[];const el=document.querySelector('#shout');new MutationObserver(()=>said.push(el.textContent)).observe(el,{childList:true});});
-    // Both players run at once, by thumb, and shout when the dash is ready.
-    const run=page.evaluate(async()=>{const c=document.querySelector('#stage'),w=innerWidth,y=innerHeight*.9;for(let i=0;i<900&&document.querySelector('#ending').hidden;i++){for(const x of [w*(i%2?.36:.12),w*(i%2?.88:.62)])c.dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,pointerId:9,bubbles:true}));await new Promise(r=>setTimeout(r,125));}}).catch(()=>{});
-    for(let i=0;i<8;i++){await page.waitForTimeout(1700);await shot('sprint'+i);}
-    await page.locator('#ending').waitFor({timeout:80000});await page.waitForTimeout(250);await shot('sprint-ending');assert.match(await page.locator('#ending-title').textContent(),/Player (One|Two) wins/);
-    assert.ok(await page.evaluate(()=>said.some(t=>/^(Dash|Zoom)!$/.test(t))),'a shout sets off a dash');
-    await page.locator('#home').click();await run;assert.match(await page.locator('[data-best=sprint]').textContent(),/Fastest \d+\.\d\d s/);assert.deepEqual(errors,[]);
+    for(let i=0;i<9;i++){await page.waitForTimeout(1500);await shot('sprint'+i);}
+    await page.locator('#ending').waitFor({timeout:80000});await page.waitForTimeout(250);await shot('sprint-ending');assert.match(await page.locator('#ending-title').textContent(),/Player One wins/);
+    await page.locator('#home').click();assert.match(await page.locator('[data-best=sprint]').textContent(),/Fastest \d+\.\d\d s/);assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
 async function sprintByHand(){
   const {browser,page,errors,shot}=await open(null,{deny:true,wide:true});
   try{
+    await page.evaluate(()=>localStorage.setItem('bigmouth-sprint',4900));await page.reload();assert.equal(await page.locator('[data-best=sprint]').textContent(),'','times from the old tapping race are not shown');
     await page.locator('[data-game=sprint]').click();await page.locator('#tune-quiet').click({timeout:10000});await page.locator('#hud').waitFor({timeout:10000});
-    // Two runs on the arrow keys while One stands still, so Two must win.
-    for(let i=0;i<330&&await page.locator('#ending').isHidden();i++){await page.keyboard.press(i%2?'ArrowLeft':'ArrowRight');if(i%12===0)await page.keyboard.press('ArrowUp');if(i===60)await shot('sprint-hand');await page.waitForTimeout(95);}
+    // Two keeps going while One stands still, so the camera has to pull back a long way.
+    for(let i=0;i<300&&await page.locator('#ending').isHidden();i++){await page.keyboard.press('2');if(i===12||i===24||i===36)await shot('sprint-hand'+i);await page.waitForTimeout(200);}
     await page.locator('#ending').waitFor({timeout:15000});assert.match(await page.locator('#ending-title').textContent(),/Player Two wins/);assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }
