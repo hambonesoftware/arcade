@@ -210,15 +210,6 @@ export class Copycat extends Game{
 
 // Two players, one microphone: One shouts "one!" to hit and Two shouts "two!".
 // Each word is learned from its loud middle, because the edges of "one" (w, n) sound much like "oo".
-// The two players' words in Ping Pong.
-export class Words extends Ears{
-  constructor(){super(2,{strict:4,enough:.7,soon:16});this.apart=true;}
-  get ready(){return this.words.every(w=>w.length);}
-  // Can the two be told apart? If not, either word counts for whoever is due, but still nothing else does.
-  compare(){this.apart=[0,1].every(i=>this.words[i].every(take=>{this.rest();const own=this.words[i];this.words[i]=[];let least=99;for(const t of take)least=Math.min(least,this.follow(t.a,-99).fits[1-i]);this.words[i]=own;this.rest();return least>2.2;}));return this.apart;}
-  pick(f){if(this.apart)return super.pick(f);const d=Math.min(...f.fits);return d<Math.min(...this.limits)&&d<f.rival?0:null;}
-  listen(loud,db,shape,dt,due=0){const w=this.hear(loud,db,shape,dt);return w===null||this.apart?w:due;}
-}
 
 // d runs along the table from One (0) to Two (1), s across it (-1 to 1), z is height.
 export const WIN=7,NET=.16;
@@ -256,54 +247,6 @@ export class PingPong{
       else if(off<=.2){this.hit(w.player,w.power,off,events);return events;}}
     if(off>.24)this.point(this.out?this.to:1-this.to,this.out?'out':this.whiffed?'soon':'miss',events);
     return events;
-  }
-}
-
-// How strong a moment of sound is in each of 30 bands from low to high.
-const SIZE=2048,BANDS=30,HANN=Float32Array.from({length:SIZE},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/SIZE)),RE=new Float32Array(SIZE),IM=new Float32Array(SIZE);
-export function bands(input,rate){
-  IM.fill(0);for(let i=0,j=0;i<SIZE;i++){RE[j]=input[i]*HANN[i];let b=SIZE>>1;while(j&b){j^=b;b>>=1;}j|=b;}
-  for(let len=2;len<=SIZE;len*=2){const h=len/2;for(let k=0;k<h;k++){const c=Math.cos(2*Math.PI*k/len),s=-Math.sin(2*Math.PI*k/len);for(let i=k;i<SIZE;i+=len){const q=i+h,x=RE[q]*c-IM[q]*s,y=RE[q]*s+IM[q]*c;RE[q]=RE[i]-x;IM[q]=IM[i]-y;RE[i]+=x;IM[i]+=y;}}}
-  const mel=f=>2595*Math.log10(1+f/700),lo=mel(90),hi=mel(7000),edge=i=>700*(10**((lo+(hi-lo)*i/(BANDS+1))/2595)-1)*SIZE/rate;
-  return Array.from({length:BANDS},(_,b)=>{const from=edge(b),top=edge(b+1),to=edge(b+2);let sum=0,w=0;for(let k=Math.floor(from);k<=Math.ceil(to)&&k<SIZE/2;k++){const t=k<top?(k-from)/(top-from):(to-k)/(to-top);if(t>0){sum+=(RE[k]**2+IM[k]**2)*t;w+=t;}}return Math.sqrt(sum/Math.max(w,1e-6));});
-}
-// Two people chanting over each other into one microphone. Each voice is kept as a handful of its own sounds, and every
-// moment is rebuilt as a blend of both sets. A player gets a word only for sound that the other player's voice can't explain.
-const total=x=>x.reduce((a,b)=>a+b,0);
-export class Chant{
-  constructor(){this.sets=[null,null];this.limits=[.05,.05];this.rest();}
-  rest(){this.ears=[0,1].map(()=>({low:-99,high:-99,up:false,proof:0,since:9}));}
-  get ready(){return this.sets.every(Boolean);}
-  // frames are the bands of this player chanting their word alone.
-  teach(p,frames){
-    const top=Math.max(...frames.map(total)),clear=frames.filter(f=>total(f)>top*.12).map(f=>{const s=total(f);return f.map(v=>v/s);}),apart=(a,b)=>a.reduce((t,v,i)=>t+Math.abs(Math.sqrt(v)-Math.sqrt(b[i])),0),kinds=[clear[clear.length>>1]];
-    while(kinds.length<Math.min(10,clear.length)){let best=clear[0],far=-1;for(const f of clear){const d=Math.min(...kinds.map(k=>apart(k,f)));if(d>far){far=d;best=f;}}kinds.push(best);}
-    const sums=kinds.map(()=>Array(BANDS).fill(1e-5));for(const f of clear){let k=0;kinds.forEach((o,i)=>{if(apart(o,f)<apart(kinds[k],f))k=i;});f.forEach((v,b)=>sums[k][b]+=v);}
-    this.sets[p]=sums.map(f=>{const s=total(f);return f.map(v=>v/s);});
-    // Rougher voices are harder to rebuild, so let each one be as far off as it was while it was being learned.
-    const off=clear.map(f=>this.blend(this.sets[p],f,1).off).sort((a,b)=>a-b);this.limits[p]=clamp(off[Math.floor(off.length*.8)]*2.5,.05,.1);this.rest();
-  }
-  // Play back what each player chanted. It must move that player and not the other one.
-  check(chanted){return chanted.every((frames,p)=>{this.rest();const n=[0,0];for(const f of frames)for(const q of this.hear(f,1/60))n[q]++;this.rest();return n[p]>=3&&n[1-p]<=n[p]*.25;});}
-  // The blend of these sounds that comes closest to x, and how far off it still is.
-  blend(set,x,all){
-    const y=Array(BANDS),K=set.length,h=Array(K).fill(all/K),mix=()=>{y.fill(1e-9);for(let k=0;k<K;k++)for(let b=0;b<BANDS;b++)y[b]+=set[k][b]*h[k];};
-    for(let t=0;t<25;t++){mix();for(let b=0;b<BANDS;b++)y[b]=x[b]/y[b];for(let k=0;k<K;k++){let s=0;for(let b=0;b<BANDS;b++)s+=set[k][b]*y[b];h[k]*=s;}}
-    mix();let off=0;for(let b=0;b<BANDS;b++)off+=(Math.sqrt(x[b])-Math.sqrt(y[b]))**2;return {h,off:off/all};
-  }
-  // Call for every frame with its bands, or null when it is quiet. Returns the players who just said their word.
-  hear(x,dt){
-    const said=[];let share=[0,0],own=[0,0],off=1,all=1;
-    if(x){const [a,b]=this.sets;all=total(x)+1e-9;const both=this.blend([...a,...b],x,all);off=both.off;share=[total(both.h.slice(0,a.length)),total(both.h.slice(a.length))];own=[this.blend(b,x,all).off-off,this.blend(a,x,all).off-off];}
-    const room=(this.limits[0]*share[0]+this.limits[1]*share[1])/((share[0]+share[1])||1);
-    this.ears.forEach((e,p)=>{
-      const v=20*Math.log10(share[p]+1e-3);e.since+=dt;
-      if(e.up){e.high=Math.max(e.high,v);if(v<e.high-4){e.up=false;e.low=v;e.proof=0;}return;}
-      e.low=Math.min(e.low,v);if(v<=e.low+4)return;
-      e.proof=off<room&&own[p]>.05&&share[p]>all*.1?e.proof+1:Math.max(0,e.proof-.5);
-      if(e.proof>=2&&e.since>.1){e.up=true;e.high=v;e.since=0;e.proof=0;said.push(p);}
-    });
-    return said;
   }
 }
 

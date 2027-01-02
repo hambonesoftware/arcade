@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,PingPong,Sprint,Chant,bands,Words,WIN,NET,NOTES} from '../big-mouth/engine.js';
+import {loudness,pitch,vowel,roundEnough,midi,fold,Voice,SealRun,Holes,Copycat,PingPong,Sprint,WIN,NET,NOTES} from '../big-mouth/engine.js';
+import {Listener} from '../big-mouth/listener.js';
 import {readFileSync} from 'node:fs';
 import {LEVELS} from '../big-mouth/levels.js';
 
@@ -25,7 +26,7 @@ test('silence stays still, a word is a medium wave and a shout a big one',()=>{
 });
 // Harmonics shaped by the resonances of a vowel; size scales them up for a smaller, younger head.
 const speak=(hz,peaks,size=1,tilt=1.1)=>{const out=new Float32Array(2048);for(let k=1;k*hz<6000;k++){const f=k*hz,a=peaks.reduce((n,[p,w,g])=>n+g/(1+((f-p*size)/w)**2),0)/k**(tilt-1);for(let i=0;i<2048;i++)out[i]+=a*Math.sin(2*Math.PI*f*i/rate+k);}const top=Math.max(...out.map(Math.abs));return out.map(v=>v/top*.4);};
-const UH=[[660,110,1],[1200,130,.4],[2600,180,.06]],OO=[[320,70,1],[1150,140,.12],[2400,180,.03]],W=[[330,70,1],[700,100,.12]],N=[[270,60,1],[1100,200,.05]];
+const UH=[[660,110,1],[1200,130,.4],[2600,180,.06]],OO=[[320,70,1],[1150,140,.12],[2400,180,.03]];
 const AH=[[730,110,1],[1090,120,.7],[2440,160,.08]];
 const OR=[[500,90,1],[860,100,.6],[2450,160,.04]],SHOUT=[[640,110,1],[1000,120,.8],[2500,180,.12]],EE=[[290,60,1],[2250,130,.45],[3000,160,.4]],SS=Float32Array.from({length:2048},()=>Math.random()*.6-.3);
 const shapeOf=sound=>{const hz=pitch(sound,rate,.55);return hz?vowel(sound,rate,hz):null;},three=sound=>Array(3).fill(Array(12).fill({db:loudness(sound),shape:shapeOf(sound)}));
@@ -81,16 +82,6 @@ test('Copycat grows as it is sung back, in any octave, and ends when nobody sing
   assert.ok(game.tune.length>=6,game.tune.length);assert.equal(game.lives,3);
   const quiet=new Copycat(seeded());play(quiet,()=>({note:null}),60);assert.ok(quiet.over);assert.equal(NOTES.length,8);
 });
-test('“one” and “two” are told apart for any two players, spoken or shouted',()=>{
-  const frame=(hz,peaks,size,db)=>{const sound=speak(hz,peaks,size);return {db,shape:shapeOf(sound)};};
-  for(const a of [[110,1],[210,1.12],[300,1.25]])for(const b of [[110,1],[210,1.12],[300,1.25]]){
-    const words=new Words(),one=(loud=1)=>[...Array(4).fill(frame(a[0]*loud,W,a[1],-34)),...Array(9).fill(frame(a[0]*loud,UH,a[1],-22)),...Array(6).fill(frame(a[0]*loud,N,a[1],-33))].map(f=>({...f,db:f.db+(loud>1?12:0)})),two=(loud=1)=>Array(14).fill(frame(b[0]*loud,OO,b[1],loud>1?-12:-24));
-    assert.ok(words.teach(0,[one(),one(),one(1.2)]));assert.ok(words.teach(1,[two(),two(),two(1.2)]));assert.ok(words.compare(),`${a} and ${b}`);
-    const heard=list=>{const got=[];for(const f of list){const p=words.hear(true,f.db??-24,f.shape,1/60);if(p!==null)got.push(p);}for(let i=0;i<8;i++)words.hear(false,-90,null,1/60);return got;};
-    for(const loud of [1,1.3]){assert.equal(heard(one(loud)).filter(p=>p===0).length,1,'one shout, one swing');assert.deepEqual(heard(two(loud)),[1]);}
-    assert.deepEqual(heard(Array(20).fill({shape:null})),[],'noise is not a word');
-  }
-});
 // Two robots; each shouts so that it is heard "error" seconds from the ideal moment.
 function match({error=()=>0,power=()=>.55,mute=null,seconds=600}={}){
   const g=new PingPong(),log=[];let plan=null;
@@ -109,33 +100,30 @@ test('Ping Pong rewards timing: steady players rally, silence and early shouts l
   const g=new PingPong();for(let i=0;i<30;i++)g.step(1/60,{swings:[{player:1,power:1}]});assert.equal(g.phase,'serve','Two cannot serve for One');
 });
 
-test('spoken words: the command works every time and other words hardly ever do',()=>{
+test('spoken words: ort works every time and other words hardly ever do',()=>{
   const {voices}=JSON.parse(readFileSync(new URL('./big-mouth-words.json',import.meta.url),'utf8')),frames=w=>w.map(([db,bright,centre,...print])=>({db,shape:print.length?{bright,centre,print}:null}));
-  const slips={ort:0,one:0,two:0};let tried=0;
+  let slips=0,tried=0;
   voices.forEach((v,n)=>{
-    const say=(voice,word,take=0)=>frames(voices[voice][word][take]),u=(n+1)%voices.length,takes=(who,word)=>[0,1,2].map(k=>say(who,word,k));
-    const voice=new Voice(),words=new Words();voice.tune([-60,-60],-24);voice.ears.ignore(say(n,'hello'));words.ignore(say(n,'hello'));
-    assert.ok(voice.learn(takes(n,'ort')));assert.ok(words.teach(0,takes(n,'one')));assert.ok(words.teach(1,takes(u,'two')));assert.ok(words.compare());
+    const say=(word,take=0)=>frames(v[word][take]),voice=new Voice();voice.tune([-60,-60],-24);voice.ears.ignore(say('hello'));assert.ok(voice.learn([0,1,2].map(k=>say('ort',k))));
     const seal=list=>{let up=false;for(const f of list){voice.bark(f.db,f.shape,1/60);up||=voice.level>.12;}for(let i=0;i<40;i++)voice.bark(-90,null,1/60);return up;};
-    const heard=list=>{const got=[];for(const f of list){const p=words.listen(true,f.db,f.shape,1/60);if(p!==null)got.push(p);}for(let i=0;i<8;i++)words.listen(false,-90,null,1/60);return got;};
-    for(const k of [1,3,4]){assert.ok(seal(say(n,'ort',k)),'ort '+n+k);assert.deepEqual(heard(say(n,'one',k)),[0]);assert.deepEqual(heard(say(u,'two',k)),[1]);}
-    for(const w of Object.keys(v)){if(['ort','one','two'].includes(w)){if(w!=='ort')slips.ort+=seal(say(n,w));continue;}tried++;slips.ort+=seal(say(n,w));const got=heard(say(n,w));slips.one+=got.includes(0);slips.two+=got.includes(1);}
+    for(const k of [1,3,4])assert.ok(seal(say('ort',k)),'ort '+n+k);
+    for(const w of Object.keys(v))if(w!=='ort'){tried++;slips+=seal(say(w));}
   });
-  assert.ok(slips.ort<=tried*.04&&slips.one<=tried*.06&&slips.two<=tried*.04,JSON.stringify({...slips,tried}));
+  assert.ok(slips<=tried*.04,slips+' of '+tried);
 });
-test('two people chanting at once each move only their own runner',()=>{
-  const {pairs}=JSON.parse(readFileSync(new URL('./big-mouth-chants.json',import.meta.url),'utf8')),sound=f=>f?f.map(v=>10**((v-30)/20)):null;
-  for(const pair of pairs){
-    const chant=new Chant();assert.equal(chant.ready,false);const taught=[pair.one.map(sound),pair.two.map(sound)];taught.forEach((t,p)=>chant.teach(p,t.filter(Boolean)));assert.ok(chant.ready);assert.ok(chant.check(taught),'told apart');
-    const count=name=>{chant.rest();const n=[0,0];for(const f of pair[name])for(const p of chant.hear(sound(f),1/60))n[p]++;return n;},one=count('chantOne'),two=count('chantTwo'),both=count('both');
-    assert.ok(one[0]>=5&&one[1]===0,'one alone '+one);assert.ok(two[1]>=5&&two[0]===0,'two alone '+two);
-    assert.ok(Math.abs(both[0]-one[0])<=1&&Math.abs(both[1]-two[1])<=2,'both at once '+both);// The middle pair is a rough voice that needs more room, so some other words do get past it.
-    if(pair!==pairs[1])for(const other of ['hey','la'])assert.ok(Math.max(...count(other))<=1,other);
+// Real people the listener was not trained on, at the sample rate of a phone.
+const people=JSON.parse(readFileSync(new URL('./voices/voices.json',import.meta.url),'utf8')),recording=(name,to=48000)=>{const b=readFileSync(new URL('./voices/'+name+'.wav',import.meta.url)),n=(b.length-44)/2,k=16000/to;return Float32Array.from({length:Math.floor((n-1)/k)},(_,i)=>{const p=i*k,a=Math.floor(p);return (b.readInt16LE(44+a*2)*(1-p+a)+b.readInt16LE(46+a*2)*(p-a))/32768;});};
+test('the listener counts “one” and “two” from real people, even at the same time',()=>{
+  const count=(x,rate=48000,block=800,gain=1)=>{const l=new Listener(rate),n=[0,0];for(let i=0;i<x.length;i+=block)for(const w of l.hear(x.subarray(i,i+block),gain))n[w]++;return n;},near=(got,want,slack)=>Math.abs(got-want)<=slack;
+  for(const pair of ['a','b']){
+    const one=recording('one-'+pair),two=recording('two-'+pair),[a,b]=[people.words['one-'+pair],people.words['two-'+pair]],both=one.map((v,i)=>v+(two[i]||0));
+    let n=count(one);assert.ok(near(n[0],a,1)&&n[1]<=1,`one alone ${n} of ${a}`);n=count(two);assert.ok(near(n[1],b,1)&&n[0]<=1,`two alone ${n} of ${b}`);
+    n=count(both);assert.ok(near(n[0],a,2)&&near(n[1],b,2),`both at once ${n} of ${a},${b}`);
+    // The answer must not depend on the phone's sample rate or on how the sound is sliced up.
+    assert.deepEqual(count(one,48000,128),count(one,48000,4000));const slow=count(recording('one-'+pair,44100),44100);assert.ok(near(slow[0],a,1),`44.1 kHz ${slow}`);
   }
-  // Two people chanting the same word cannot be told apart, and the game must notice.
-  const same=new Chant(),one=pairs[0].one.map(sound);same.teach(0,one.filter(Boolean));same.teach(1,one.filter(Boolean));assert.equal(same.check([one,one]),false);
-  // The bands really do follow the sound.
-  const loudest=x=>x.indexOf(Math.max(...x));assert.ok(loudest(bands(sing(300),rate))<loudest(bands(Float32Array.from({length:2048},(_,i)=>Math.sin(i/rate*3000*2*Math.PI)),rate)));
+  const n=count(recording('others'));assert.ok(n[0]+n[1]<=2,`other words ${n} of ${people.others}`);
+  assert.deepEqual(count(new Float32Array(96000)),[0,0]);
 });
 function race(pace,stop=99){
   const g=new Sprint(seeded()),log=[],next=[0,0];let gap=0;
