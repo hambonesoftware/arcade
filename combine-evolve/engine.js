@@ -25,17 +25,30 @@ export function genomeFor(item){
 export function traits(item){const g=genomeFor(item);return {...g,producer:['plant','microbe'].includes(item.type)||g.solar,decomposer:item.type==='fungus',consumer:['animal','aquatic'].includes(item.type)&&!g.solar}}
 
 // ---- a player's collection
-export function fresh(){return {version:2,items:Object.fromEntries(starter.map(id=>[id,{...catalog[id]}])),pop:{},climate:22,moisture:60,generation:0,board:[]}}
+export function fresh(){return {version:2,items:Object.fromEntries(starter.map(id=>[id,{...catalog[id]}])),pop:{},climate:22,moisture:60,generation:0,era:0,board:[]}}
 function add(s,id,parents){if(s.items[id]||!catalog[id])return false;s.items[id]={...catalog[id],...(parents?{parents}:{})};if(living(catalog[id]))s.pop[id]=8;return true}
-export const pack=s=>({version:2,found:Object.values(s.items).filter(x=>!starter.includes(x.id)).map(x=>x.parents?[x.id,...x.parents]:[x.id]),pop:s.pop,climate:s.climate,moisture:s.moisture,generation:s.generation,board:s.board});
+export const pack=s=>({version:2,era:s.era,found:Object.values(s.items).filter(x=>!starter.includes(x.id)).map(x=>x.parents?[x.id,...x.parents]:[x.id]),pop:s.pop,climate:s.climate,moisture:s.moisture,generation:s.generation,board:s.board});
 const num=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d;
 export function unpack(raw){
   const s=fresh();if(!raw||raw.version!==2||!Array.isArray(raw.found))return s;
   for(const f of raw.found)if(Array.isArray(f))add(s,f[0],catalog[f[1]]&&catalog[f[2]]?[f[1],f[2]]:undefined);
   for(const id in s.pop)s.pop[id]=num(raw.pop?.[id],0,120,8);
-  s.climate=num(raw.climate,0,48,22);s.moisture=num(raw.moisture,0,100,60);s.generation=num(raw.generation,0,1e9,0);
+  s.climate=num(raw.climate,0,48,22);s.moisture=num(raw.moisture,0,100,60);s.generation=num(raw.generation,0,1e9,0);s.era=num(raw.era,0,1e9,0);
   if(Array.isArray(raw.board))s.board=raw.board.filter(b=>b&&s.items[b.id]&&Number.isFinite(b.x)&&Number.isFinite(b.y)).slice(0,60).map(b=>({id:b.id,x:clamp(b.x,0,1),y:clamp(b.y,0,1)}));
   return s;
+}
+// Bring in whatever another save has that this one lacks. Nothing is ever taken away. Returns how many words were new.
+export function merge(s,raw){if(raw?.version!==2||!Array.isArray(raw.found))return 0;let n=0;for(const f of raw.found)if(Array.isArray(f)&&add(s,f[0],catalog[f[1]]&&catalog[f[2]]?[f[1],f[2]]:undefined))n++;return n}
+// A collection as a short code for a link: three bytes for each word, taken from its name, so new recipes never break old links.
+const mark=id=>hash(id)&0xffffff;let marks;
+export function toCode(s){const bytes=Object.keys(s.items).filter(id=>!starter.includes(id)).flatMap(id=>{const m=mark(id);return [m>>16,m>>8&255,m&255]});return '1'+btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+// Returns a save to merge, or null if the code is not one of ours. Accepts a whole link too.
+export function fromCode(text){
+  const code=String(text).trim().replace(/^.*#words=/s,'');if(!/^1[\w-]{4,9000}$/.test(code))return null;
+  let raw;try{raw=atob(code.slice(1).replace(/-/g,'+').replace(/_/g,'/'))}catch{return null}
+  marks??=new Map(Object.keys(catalog).map(id=>[mark(id),id]));const have=new Set(starter),found=[];
+  for(let i=0;i+2<raw.length;i+=3){const id=marks.get(raw.charCodeAt(i)<<16|raw.charCodeAt(i+1)<<8|raw.charCodeAt(i+2));if(id&&!have.has(id)){have.add(id);found.push(id)}}
+  return found.length?{version:2,found:found.map(id=>[id,...(ways[id].find(([a,b])=>have.has(a)&&have.has(b))||[])])}:null;
 }
 // Real discoveries from the first version come along; its made-up hybrids stay behind.
 const renamed={sun:'sun',minerals:'mineral',organic:'molecule',colony:'cell',reptile:'lizard',boogie:'electro-boogie-crab',librarian:'eight-handed-librarian','aquatic-civ':'aquatic-civilization',bioluminescence:'glowing-mushroom','trex-bucks':'tyrannosaurus-bucks'};
