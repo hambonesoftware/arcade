@@ -1,11 +1,15 @@
-import {fresh,pack,unpack,migrate,combine,tick,hint,promising,living,traits,catalog,ways,chapters,total} from './engine.js';
+import {fresh,pack,unpack,merge,toCode,fromCode,migrate,combine,tick,hint,promising,living,traits,catalog,ways,chapters,total} from './engine.js';
 import {makeWorld} from './world.js';
 const $=id=>document.getElementById(id),KEY='combine-evolve-v2',OLD='combine-evolve-v1',still=matchMedia('(prefers-reduced-motion: reduce)');
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+// Never write over a save that cannot be read: put it aside first.
+try{const raw=localStorage.getItem(KEY);if(raw&&!read(KEY))localStorage.setItem(KEY+'-unreadable',raw)}catch{}
 const saved=read(KEY),old=saved?null:read(OLD);let s=saved?unpack(saved):migrate(old),muted=read('combine-evolve-muted')===true;
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const face=(el,id)=>{el.append(node('span',catalog[id].icon),catalog[id].name);el.dataset.item=id;return el};
-let stored=true;function save(){s.board=stickers.map(t=>({id:t.id,x:t.x/Math.max(1,board.clientWidth),y:t.y/Math.max(1,board.clientHeight)}));try{localStorage.setItem(KEY,JSON.stringify(pack(s)))}catch{if(stored)say('This browser is not saving your words.');stored=false}}
+// The game may be open in two places at once, so take in what the other one found before writing.
+function catchUp(there){if(!there)return;if((there.era||0)>s.era){for(const t of [...stickers])drop(t);s=unpack(there);s.board=[];renderTray();return}if((there.era||0)===s.era&&merge(s,there))renderTray()}
+let stored=true;function save(){catchUp(read(KEY));s.board=stickers.map(t=>({id:t.id,x:t.x/Math.max(1,board.clientWidth),y:t.y/Math.max(1,board.clientHeight)}));try{localStorage.setItem(KEY,JSON.stringify(pack(s)));stored=true}catch{if(stored)say('This browser is not saving your words.');stored=false}}
 
 // ---- sounds: little pops, higher for new things
 let audio;function pop(freqs,type='sine',len=.13){if(muted)return;try{audio??=new AudioContext();audio.resume();freqs.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.075;o.type=type;o.frequency.setValueAtTime(f*.7,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len+.02)})}catch{}}
@@ -41,7 +45,7 @@ function join(aId,bId,a,b){
   if(!r?.item){pop([150,110],'triangle');say(catalog[aId].name+' and '+catalog[bId].name+' just bounce off each other.');for(const t of [a,b])if(t)shake(t.el);return null}
   const at=b||a,x=at?at.x+at.w/2:board.clientWidth/2,y=at?at.y+at.h/2:board.clientHeight/2;drop(a);drop(b);pick(null);
   const t=put(r.item.id,x,y);if(!still.matches)t.el.animate(['.4','1.18','1'].map(k=>({transform:`translate(${t.x}px,${t.y}px) scale(${k})`})),{duration:260,easing:'ease-out'});
-  if(r.fresh){t.el.classList.add('fresh');newest.add(r.item.id);burst(t.x+t.w/2,t.y+t.h/2);pop([523,659,880]);clue=null;say('New! ',bold(r.item.icon+' '+r.item.name),living(r.item)?' It moved into your world.':'');renderTray(true)}
+  if(r.fresh){keep();t.el.classList.add('fresh');newest.add(r.item.id);burst(t.x+t.w/2,t.y+t.h/2);pop([523,659,880]);clue=null;say('New! ',bold(r.item.icon+' '+r.item.name),living(r.item)?' It moved into your world.':'');renderTray(true)}
   else{pop([420,520]);say(r.item.icon+' '+r.item.name+' again.')}
   save();return t;
 }
@@ -106,7 +110,7 @@ let clue=null;$('hint').onclick=()=>{
 function entry(id){
   const x=s.items[id],box=$('entry');box.hidden=false;const h=node('h3');h.append(node('span',x.icon),x.name);box.replaceChildren(h);
   const word=i=>{const b=face(node('button',undefined,'word'),i);b.type='button';b.onclick=()=>entry(i);return b};
-  if(x.parents){const eq=node('div',undefined,'eq shelf');eq.append(word(x.parents[0]),'+',word(x.parents[1]));box.append(node('p','You made it from'),eq)}else box.append(node('p',['water','fire','air','earth'].includes(id)?'One of the four you started with.':'You found it in the first version of the game.'));
+  if(x.parents){const eq=node('div',undefined,'eq shelf');eq.append(word(x.parents[0]),'+',word(x.parents[1]));box.append(node('p','You made it from'),eq)}else box.append(node('p',['water','fire','air','earth'].includes(id)?'One of the four you started with.':'This one came with you from an earlier game.'));
   const other=ways[id].length-(x.parents?1:0);if(other>0)box.append(node('p',other===1?'There is 1 other way to make it.':'There are '+other+' other ways to make it.'));
   const into=Object.values(s.items).filter(y=>y.parents?.includes(id));if(into.length){const row=node('div',undefined,'shelf');row.append(...into.map(y=>word(y.id)));box.append(node('p','You used it to make'),row)}
   $('book').scrollTo({top:0,behavior:still.matches?'auto':'smooth'});
@@ -115,8 +119,24 @@ function renderBook(){
   $('entry').hidden=true;$('pages').replaceChildren(...chapters.flatMap(([type,title])=>{const all=Object.values(catalog).filter(x=>x.type===type),have=Object.values(s.items).filter(x=>x.type===type);if(!all.length)return [];
     const h=node('h3',title);h.append(node('small',have.length+' of '+all.length));const shelf=node('div',undefined,'shelf');shelf.append(...have.map(x=>{const b=face(node('button',undefined,'word'),x.id);b.type='button';b.onclick=()=>entry(x.id);return b}));return [h,shelf]}));
 }
-$('openBook').onclick=()=>{renderBook();$('book').showModal();$('book').scrollTop=0};
-$('reset').onclick=()=>{if(confirm('Start over? Every word you have found will be erased.')){for(const t of [...stickers])drop(t);s=fresh();newest.clear();clue=null;inspect('');renderTray(true);save();$('book').close()}};
+// Ask the browser not to clear this away when it tidies up. Once is enough.
+let asked=false;function keep(){if(asked)return;asked=true;navigator.storage?.persist?.().catch(()=>{})}
+const link=()=>location.origin+location.pathname+'#words='+toCode(s);
+function renderKeep(note){
+  const n=Object.keys(s.items).length,home=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,apple=/iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent);
+  $('kept').textContent=stored?'Your '+n+' words are saved on this device.':'This browser is not saving your words. Keep a link so you don’t lose them.';
+  $('keepTip').textContent=apple&&!home?'Safari can clear them if you stay away for a week, so keep a link too.':'Keep a link as a spare, or to carry on somewhere else.';
+  $('keepNote').textContent=note||'';$('getLink').disabled=n<=starterCount;
+}
+const starterCount=Object.keys(fresh().items).length;
+$('getLink').onclick=async()=>{const url=link();
+  if(navigator.share&&matchMedia('(pointer: coarse)').matches){try{await navigator.share({title:'My Combine & Evolve words',url});renderKeep('Open that link anywhere to get your words back.');return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);renderKeep('Link copied. Save it in your notes, or send it to yourself.')}catch{$('pasted').value=url;$('pasted').select();renderKeep('Copy the link from the box below.')}};
+// Words from a link are added to the ones already here.
+function bringIn(text){const got=fromCode(text);if(!got)return 'That doesn’t look like a Combine & Evolve link.';const n=merge(s,got);save();renderTray(true);return n?n+(n===1?' word':' words')+' added.':'You already have all of those.'}
+$('paste').onsubmit=e=>{e.preventDefault();const note=bringIn($('pasted').value);$('pasted').value='';renderBook();renderKeep(note)};
+$('openBook').onclick=()=>{renderBook();renderKeep();$('book').showModal();$('book').scrollTop=0};
+$('reset').onclick=()=>{if(confirm('Start over? Every word you have found will be erased.')){for(const t of [...stickers])drop(t);const era=s.era+1;s=fresh();s.era=era;newest.clear();clue=null;inspect('');renderTray(true);save();$('book').close()}};
 
 // ---- the living world
 const canvas=$('planet'),world=makeWorld(canvas);let focus='',paused=false,clock=0,last=0,turn=null;
@@ -146,6 +166,13 @@ addEventListener('resize',()=>{stickers.forEach(place);$('play').style.setProper
 document.addEventListener('keydown',e=>{const t=stickers.find(t=>t.el===document.activeElement);if(t&&(e.key==='Delete'||e.key==='Backspace')){drop(t);save()}if(e.key==='Escape'&&picked){pick(null);say()}});
 for(const b of s.board)put(b.id,b.x*board.clientWidth,b.y*board.clientHeight,false);
 renderTray();addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else catchUp(read(KEY))}); // phones often close a page without another word
+addEventListener('storage',e=>{if(e.key===KEY)catchUp(read(KEY))});
+function fromLink(){if(!location.hash.startsWith('#words='))return;const text=location.hash,got=fromCode(text);history.replaceState(null,'',location.pathname+location.search);
+  if(!got){say('That link is damaged, so nothing was added.');return}
+  const extra=got.found.filter(([id])=>!s.items[id]).length;if(!extra){say('You already have every word from that link.');return}
+  if(confirm('Add '+extra+(extra===1?' word':' words')+' from this link? You keep everything you already have.'))say(bringIn(text))}
+addEventListener('hashchange',fromLink);setTimeout(fromLink,0);
 document.fonts?.ready.then(()=>{for(const t of stickers){t.w=t.el.offsetWidth;t.h=t.el.offsetHeight;place(t)}});
 if(old&&Object.keys(s.items).length>4)say('Welcome back! ',bold(Object.keys(s.items).length+' words'),' came with you from the old game.');
 requestAnimationFrame(draw);

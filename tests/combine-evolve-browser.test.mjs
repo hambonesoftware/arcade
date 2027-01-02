@@ -53,6 +53,21 @@ await page.locator('#openBook').click();await page.locator('#pages [data-item=di
 await page.reload();await tray(page,'disco-crab').waitFor();await found(page,6+path.length);assert.equal(await page.locator('#board .word').count(),2);
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight),true);
 for(const b of await page.locator('header>:is(a,button),#tools button,#words .word').all()){const r=await b.boundingBox();assert.ok(r.height>=43.5,'tap size '+r.height)}
+// two tabs: an old one left open must not wipe what the newer one finds, and it learns about it
+const twin=await phone.newPage();watch(twin);await twin.goto(url);await tray(twin,'disco-crab').waitFor();
+const extra=await twin.evaluate(async()=>{const e=await import('./engine.js'),s=e.unpack(JSON.parse(localStorage.getItem('combine-evolve-v2')));return e.reachable(s)[0]});
+await mix(twin,extra[1],extra[2],extra[0]);await tray(page,extra[0]).waitFor({state:'attached'});await page.locator('#clear').click();await page.reload();await tray(page,extra[0]).waitFor({state:'attached'});await found(page,7+path.length);await twin.close();
+// a link carries every word to another browser, adds to what is there, and bad ones do nothing
+await page.locator('#openBook').click();assert.match(await page.locator('#kept').textContent(),new RegExp('Your '+(7+path.length)+' words are saved'));await page.locator('#keep').scrollIntoViewIfNeeded();await shot(page,'phone-keep');
+const code=await page.evaluate(async()=>{const e=await import('./engine.js');return '#words='+e.toCode(e.unpack(JSON.parse(localStorage.getItem('combine-evolve-v2'))))});await page.locator('#book .close').click();
+const other=await browser.newContext({viewport:{width:390,height:844}}),o=await other.newPage();watch(o);let asks=0;o.on('dialog',d=>{asks++;d.accept()});await o.goto(url+code);await tray(o,'disco-crab').waitFor({state:'attached'});await found(o,7+path.length);assert.equal(asks,1);assert.ok(!o.url().includes('#'));
+await o.reload();await found(o,7+path.length);await o.locator('#openBook').click();await o.locator('#pages [data-item=disco-crab]').click();assert.match(await o.locator('#entry').textContent(),/You made it from/);
+await o.locator('#pasted').fill('https://example.com/nope');await o.locator('#paste button').click();assert.match(await o.locator('#keepNote').textContent(),/doesn’t look like/);await o.locator('#pasted').fill('see '+url+code);await o.locator('#paste button').click();assert.match(await o.locator('#keepNote').textContent(),/already have all/);
+assert.equal(await o.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+// starting over in one tab is not undone by another
+const o2=await other.newPage();watch(o2);o2.on('dialog',d=>d.accept());await o2.goto(url);await o2.locator('#openBook').click();await o2.locator('#reset').click();await found(o2,4);await o.waitForFunction(()=>document.querySelector('#found').textContent==='4');await o.reload();await found(o,4);
+// an unreadable save is put aside, not lost
+await o.close();await o2.goto(url+'style.css');await o2.evaluate(()=>localStorage.setItem('combine-evolve-v2','{broken'));await o2.goto(url);await found(o2,4);assert.equal(await o2.evaluate(()=>localStorage.getItem('combine-evolve-v2-unreadable')),'{broken');await other.close();
 // saves from the first version move over
 await page.evaluate(()=>{localStorage.clear()});const old=await phone.newPage();watch(old);await page.goto('about:blank');await old.goto(url+'style.css');await old.evaluate(()=>{localStorage.clear();localStorage.setItem('combine-evolve-v1',JSON.stringify({version:1,items:{water:{id:'water'},reptile:{id:'reptile'},'hybrid-1':{id:'hybrid-1',name:'Mythic Ice'}},pop:{},pairs:{},history:[]}))});await old.goto(url);await tray(old,'lizard').waitFor();await found(old,5);assert.match(await old.locator('#say').textContent(),/Welcome back/);assert.ok(await old.evaluate(()=>localStorage.getItem('combine-evolve-v1')));
 // computer: mouse drags, side tray, many words
@@ -63,5 +78,5 @@ await drag(onBoard(d,'steam'),1150,500);assert.equal(await d.locator('#board .wo
 if(shots){await d.evaluate(async()=>{const e=await import('./engine.js'),s=e.fresh();for(let i=0;i<150;i++){const h=e.hint(s);e.combine(s,h[1],h[2])}const have=Object.keys(s.items);s.board=['dragon','pizza','human','volcano','music','moon','cat','robot','castle'].filter(x=>have.includes(x)).concat(have.slice(-5)).map((id,i)=>({id,x:.08+(i%4)*.23,y:.24+Math.floor(i/4)*.17+(i%3)*.03}));localStorage.setItem('x',JSON.stringify(e.pack(s)))});const x=await d.evaluate(()=>localStorage.getItem('x'));await d.goto(url+'style.css');await d.evaluate(x=>localStorage.setItem('combine-evolve-v2',x),x);await d.goto(url);await shot(d,'desk-play');await d.locator('#openWorld').click();await shot(d,'desk-world');await d.locator('#world .close').click();
   const p2=await phone.newPage();await old.goto('about:blank');await p2.goto(url+'style.css');await p2.evaluate(x=>localStorage.setItem('combine-evolve-v2',x),x);await p2.goto(url);await shot(p2,'phone-many')}
 assert.deepEqual(errors,[]);
-console.log('PASS: drag, tap and keyboard mixing, duds, hints, world, book, saves, old saves and layout');
+console.log('PASS: drag, tap and keyboard mixing, duds, hints, world, book, saves, two tabs, links, old saves and layout');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}

@@ -23,3 +23,13 @@ test('every old discovery still exists',()=>{const old='sun ocean mud steam lava
 test('everything alive has a body, and the climate keeps it honest',()=>{const forms='microbe plant flower tree mushroom coral fish crab octopus frog lizard dinosaur bird penguin insect bee snail worm mammal cow'.split(' ');for(const x of Object.values(catalog))if(living(x))assert.ok(forms.includes(genomeFor(x).form),x.name);assert.equal(genomeFor(catalog['solar-cow']).form,'cow');assert.equal(traits(catalog['solar-cow']).producer,true);assert.equal(genomeFor(catalog['disco-crab']).ornament,'disco');
   const s=fresh();for(const id of ['fish','plant','lava-penguin']){s.items[id]={...catalog[id]};s.pop[id]=8}s.climate=48;s.moisture=0;for(let i=0;i<200;i++)tick(s);for(const n of Object.values(s.pop))assert.ok(n>=0&&n<=120);assert.ok(s.pop.fish<8)});
 test('every thing belongs to a chapter of the book',()=>{const t=new Set(chapters.map(c=>c[0]));for(const x of Object.values(catalog))assert.ok(t.has(x.type),x.name+' '+x.type)});
+
+test('a link code holds any collection, adds without removing, and every word has its own mark',async()=>{
+  const {fresh,catalog,combine,reachable,toCode,fromCode,merge,pack,unpack,total}=await import('../combine-evolve/engine.js');
+  const s=fresh();for(let i=0;i<40;i++){const [,a,b]=reachable(s)[0];combine(s,a,b)}
+  const t=fresh();combine(t,'fire','air');const before=Object.keys(t.items);merge(t,fromCode('https://x.test/#words='+toCode(s)));for(const id of [...before,...Object.keys(s.items)])assert.ok(t.items[id],id);
+  const all=fresh();merge(all,{version:2,found:Object.keys(catalog).map(id=>[id])});assert.equal(Object.keys(all.items).length,total);
+  const code=toCode(all),back=fresh();merge(back,fromCode(code));assert.deepEqual(Object.keys(back.items).sort(),Object.keys(catalog).sort());assert.ok(code.length<6000);
+  for(const bad of ['','hello','1!!!!!','#words=','1AAAA',null])assert.equal(fromCode(bad),null);
+  assert.equal(merge(s,null),0);assert.equal(unpack(pack({...s,era:3})).era,3);
+});

@@ -59,3 +59,6 @@ h2{font:400 clamp(25px,6vw,38px)/1 Bagel,system-ui;margin:0}h3{font:400 22px/1.1
 header{right:340px;padding:18px 20px 0}#tools{right:360px;top:78px}h1{font-size:30px}.controls{grid-template-columns:repeat(4,1fr)}dialog{padding-inline:32px;border-radius:28px;height:min(94dvh,1000px)}}
 @media(max-width:360px){h1{font-size:17px}header button{padding:0 10px}}
 @media(max-height:560px) and (max-width:819px){#words{grid-template-rows:48px;min-height:58px}}
+#keep{display:grid;gap:10px;justify-items:start;margin:34px 0 26px;padding-top:22px;border-top:2px solid currentColor}
+#keep h3,#keep p{margin:0}#keep p:empty{display:none}#keepNote{font-weight:700}
+#paste{display:grid;gap:6px;width:min(100%,460px);margin-top:8px}#paste div{display:flex;gap:8px}#paste input{flex:1;min-width:0;min-height:44px}#paste button{flex:none}

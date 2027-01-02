@@ -17,3 +17,7 @@ The recipes are plain text in `book/`:
 After an edit, run `node combine-evolve/build-book.mjs --check`. It writes `recipes.js` and lists unknown words, clashes and anything that can't be reached. `npm test` fails if `recipes.js` is out of date.
 
 Fonts: Bagel Fat One and Gabarito, both under the SIL Open Font License (see `fonts/`).
+
+## Saves
+
+Words are kept in `localStorage` after every find. Open copies of the game merge instead of overwriting each other; `era` goes up on "Start over" so that a reset is not undone. A save that cannot be read is put aside under `combine-evolve-v2-unreadable`. "Keep your words" in the Book makes a link that holds the whole collection after the `#`, so it is never sent to a server: three bytes a word, hashed from the word's id (`toCode`, `fromCode`). Renaming a word breaks its mark in old links.
