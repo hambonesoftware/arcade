@@ -1,6 +1,7 @@
+import {road} from './core.js';
 import {hash,mix,clamp,THEMES,themeIndex,rgba,shade,ellipse,poly,line,rr,grad,spriteFactory} from './art.js';
 const TAU=Math.PI*2;
-const mats={pot:['#b75b39','#ed9866','shard'],crate:['#a66f3f','#e2bb7e','wood'],fence:['#d6c5a2','#fff2d4','wood'],bin:['#557575','#c1d3cf','metal'],rock:['#697c70','#d0d0b8','stone'],tree:['#53883c','#a7cd6c','leaf'],car:['#d45c48','#f4cf9c','metal'],shed:['#a96b46','#e4bc82','wood'],tower:['#798b83','#c8cabc','stone']};
+const mats={gnome:['#b8302a','#e9e0d0','shard'],melon:['#d8404a','#4f8a3c','juice'],plant:['#5c9448','#b75b39','leaf'],barrel:['#8f5f38','#c79a66','wood'],hay:['#d8b25c','#f0d68e','wood'],outhouse:['#9a7350','#c9a378','wood'],tractor:['#c9503c','#3b3f3c','metal'],van:['#f4b8c4','#fff1da','metal'],silo:['#b9c0bb','#8c9691','metal'],house:['#e7bc81','#a45e4c','stone'],windmill:['#d1c39e','#9f7950','wood'],pot:['#b75b39','#ed9866','shard'],crate:['#a66f3f','#e2bb7e','wood'],fence:['#d6c5a2','#fff2d4','wood'],bin:['#557575','#c1d3cf','metal'],rock:['#697c70','#d0d0b8','stone'],tree:['#53883c','#a7cd6c','leaf'],car:['#d45c48','#f4cf9c','metal'],shed:['#a96b46','#e4bc82','wood'],tower:['#798b83','#c8cabc','stone']};
 export function makeRenderer(canvas,heroSprites={},propSprites={}){
  const c=canvas.getContext('2d'),sprite=spriteFactory(propSprites);
  const heroTiers=[100,75,50,25,0];
@@ -28,7 +29,7 @@ export function makeRenderer(canvas,heroSprites={},propSprites={}){
  }
  function scenery(i,side,z,theme){
   const seed=i*19+side*31,ix=themeIndex(Math.max(0,state.distance+z)),opts=[['tree','flowers','tree','sign'],['house','tree','mail','house'],['hay','shed','silo','windmill'],['rock','tower','tree','sign']][ix];
-  const kind=opts[Math.floor(hash(seed+11)*opts.length)],x=side*(14.7+hash(seed+2)*7);
+  const kind=opts[Math.floor(hash(seed+11)*opts.length)],x=side*(4.7+road(state,Math.max(0,state.distance+z))+hash(seed+2)*7);
   const size=kind==='house'?3.5:kind==='tower'?3.8:kind==='tree'?2.4:kind==='shed'?3:kind==='windmill'?3:kind==='silo'?2.5:kind==='sign'?1.6:1.1+hash(seed+18)*.6;
   const color=kind==='house'?['#e7bc81','#a8c5c2','#e2c0a6'][Math.floor(hash(seed+31)*3)]:kind==='shed'?'#b8664b':kind==='tree'?'#588c43':kind==='rock'?'#9ca698':'#b6a16f';
   return {x,z,r:size,kind,color,seed:hash(seed),name:kind==='sign'?(ix===0?'PICKLE FEST':ix===3?'DILL WITH IT':'DILL CO.') :kind==='shed'?'Barn':'',scenery:true}
@@ -36,13 +37,14 @@ export function makeRenderer(canvas,heroSprites={},propSprites={}){
  function hill(t){
   c.fillStyle=grad(c,0,H*horizon,0,H,[[0,t.grass[0]],[.35,t.grass[1]],[1,t.grass[2]]]);c.fillRect(0,H*horizon,W,H*(1-horizon));
   const step=4,offset=state.distance%step,first=Math.floor(state.distance/step);
-  for(let n=34;n>=-5;n--){const z=n*step-offset,z2=z+step;if(z2<-12)continue;const i=first+n;
-   const a=projection(-12,z),b=projection(12,z),d=projection(-12,z2),e=projection(12,z2);
+  for(let n=34+Math.ceil(state.size*4);n>=-5-Math.ceil(state.size);n--){const z=n*step-offset,z2=z+step;if(z2<-12)continue;const i=first+n;
+   const w1=road(state,Math.max(0,state.distance+z))+2,w2=road(state,Math.max(0,state.distance+z2))+2;
+   const a=projection(-w1,z),b=projection(w1,z),d=projection(-w2,z2),e=projection(w2,z2);
    if(a.y<0||d.y>H+4)continue;
    poly(c,[[a.x,a.y],[b.x,b.y],[e.x,e.y],[d.x,d.y]],i%2?rgba(t.grass[1],.29):rgba(t.grass[2],.17));
    // Uneven central grassy track, dirt verges and perspective mowing streaks.
    for(const side of [-1,1]){
-    const q=projection(side*11.45,z),r=projection(side*12.35,z),u=projection(side*12.35,z2),v=projection(side*11.45,z2);
+    const q=projection(side*(w1-.55),z),r=projection(side*(w1+.35),z),u=projection(side*(w2+.35),z2),v=projection(side*(w2-.55),z2);
     poly(c,[[q.x,q.y],[r.x,r.y],[u.x,u.y],[v.x,v.y]],i%2?t.path[0]:t.path[1]);
     for(let lane=1;lane<=3;lane++){const lx=side*lane*3.05;const p1=projection(lx,z),p2=projection(lx+.18,z2),p3=projection(lx+.28,z2),p4=projection(lx+.12,z);poly(c,[[p1.x,p1.y],[p2.x,p2.y],[p3.x,p3.y],[p4.x,p4.y]],rgba(t.grass[2],.13))}
    }
@@ -62,10 +64,10 @@ export function makeRenderer(canvas,heroSprites={},propSprites={}){
   if(o.hit&&!o.scenery){const decay=Math.max(0,1-(clock-(o.hitAt??clock))*3);c.rotate(Math.sin(decay*17)*decay*.12)}
   c.globalAlpha=1-fog*.55;c.drawImage(sprite(o.kind,o.color,o.seed,o.name),-2*s,-3.35*s,4*s,4*s);
   c.restore();
-  if(!o.scenery&&!o.hit&&o.z<35){
+  if(!o.scenery&&!o.hit&&o.z<35+state.size*8){
    const good=state.size>=o.need,near=clamp(1-o.z/42,.15,1),r=clamp(s*.15,2,6);
    c.save();c.globalAlpha=near;ellipse(c,q.x,q.y+s*.18,r*1.45,r*.62,good?'#dfff9d':'#ff9771');
-   if(o.z<22&&s>9){const font=clamp(s*.46,10,15),text=o.need.toFixed(1)+'m';c.font='800 '+font+'px system-ui';c.textAlign='center';c.textBaseline='middle';const w=c.measureText(text).width+12;rr(c,q.x-w/2,q.y+s*.25+4,w,font+5,5,good?'#244e34de':'#64392ddd');c.fillStyle=good?'#e4ffa7':'#ffe1bf';c.fillText(text,q.x,q.y+s*.25+4+(font+5)/2)}c.restore();
+   if(o.z<22+state.size*8&&s>9){const font=clamp(s*.46,10,15),text=o.need===Infinity?'TOO BIG':o.need.toFixed(1)+'m';c.font='800 '+font+'px system-ui';c.textAlign='center';c.textBaseline='middle';const w=c.measureText(text).width+12;rr(c,q.x-w/2,q.y+s*.25+4,w,font+5,5,good?'#244e34de':'#64392ddd');c.fillStyle=good?'#e4ffa7':'#ffe1bf';c.fillText(text,q.x,q.y+s*.25+4+(font+5)/2)}c.restore();
   }
  }
  function pickle(){
@@ -122,13 +124,13 @@ export function makeRenderer(canvas,heroSprites={},propSprites={}){
  }
  function render(s,dt,mode){
   state=s;const active=mode==='play';if(active||mode==='menu')clock+=dt;
-  if(active){cam=mix(cam,1/(1+Math.max(0,s.size-1)*.10)+punch,Math.min(1,dt*4));cx=mix(cx,s.x*.40,Math.min(1,dt*4));tilt=mix(tilt,reduced?0:s.vx*.0028,Math.min(1,dt*4));}
+  if(active){cam=mix(cam,1/(1+Math.max(0,s.size-.68)*.3)+punch,Math.min(1,dt*4));cx=mix(cx,s.x*.40,Math.min(1,dt*4));tilt=mix(tilt,reduced?0:s.vx*.0028,Math.min(1,dt*4));}
   const t=THEMES[themeIndex(s.distance)];horizon=.23+Math.min(.035,s.speed*.0008);
   sky(t);c.save();c.translate(W/2,H/2);c.rotate(tilt);c.translate(-W/2,-H/2);
   if(shake&&!reduced)c.translate(Math.sin(clock*103)*shake*.6,Math.cos(clock*89)*shake*.45);
   hill(t);
   const props=s.objects.slice(),start=Math.floor(s.distance/13);
-  for(let i=start-1;i<start+11;i++){const z=i*13-s.distance;if(z<-10)continue;for(const side of [-1,1])props.push(scenery(i,side,z,t))}
+  for(let i=start-1;i<start+11+s.size*1.2;i++){const z=i*13-s.distance;if(z<-10)continue;for(const side of [-1,1])props.push(scenery(i,side,z,t))}
   props.sort((a,b)=>b.z-a.z);
   for(const o of props)if(o.z>=0)prop(o);pickle();for(const o of props)if(o.z<0)prop(o);
   fx(dt,active);c.restore();

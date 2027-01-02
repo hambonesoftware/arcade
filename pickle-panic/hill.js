@@ -1,9 +1,12 @@
 import * as T from 'three';
 
+// Half the width of the hill at a distance, set by the run being played.
+let road=()=>10;
+export const useRoad=f=>{road=f;};
 export function height(x,d){
- const edge=Math.max(0,Math.abs(x)-11);
+ const wide=road(d)/10,edge=Math.max(0,Math.abs(x)-10*wide-1)/wide;
  return -.17*d+.48*Math.sin(.066*d)+.11*Math.sin(.44*x+.1*d)
-   +Math.min(edge*.35,10)*(1+.55*Math.sin(.13*x+.052*d)+.42*Math.cos(.15*d));
+   +Math.min(edge*.35*Math.sqrt(wide),10*wide)*(1+.55*Math.sin(.13*x/wide+.052*d)+.42*Math.cos(.15*d));
 }
 
 export async function surface(){
@@ -20,9 +23,12 @@ export async function surface(){
  const mat=new T.MeshStandardMaterial({map,normalMap,roughnessMap,normalScale:new T.Vector2(.72,.72)});
  mat.onBeforeCompile=s=>{
   for(const [i,k] of ['earth','bumpEarth','roughEarth'].entries())s.uniforms[k]={value:soil[i]};
-  s.fragmentShader='uniform sampler2D earth,bumpEarth,roughEarth;\n'+s.fragmentShader
+  s.vertexShader='attribute float lane;varying float vLane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvLane=lane;');
+  s.fragmentShader='varying float vLane;uniform sampler2D earth,bumpEarth,roughEarth;\n'+s.fragmentShader
    .replace('#include <map_fragment>',`#include <map_fragment>
-    float x=vMapUv.x*4., d=vMapUv.y*4.;
+    // A second, larger copy of the grass breaks up the tiles when the camera is far back.
+    diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,vMapUv*.19+.37).rgb,smoothstep(25.,70.,length(vViewPosition))*.65);
+    float x=vLane, d=vMapUv.y*4.;
     float edge=abs(x+.32*sin(d*.45)+.1*sin(d*2.));
     float path=1.-smoothstep(.52,1.86,abs(edge-3.9*floor(edge/3.9+.5)));
     float blend=(.04+.76*path)*(1.-smoothstep(9.,11.,edge));
@@ -36,19 +42,22 @@ export async function surface(){
 
 // Keep the same strips and instance buffers as the camera passes each boundary.
 export function makeHill(scene,models,material,low){
- const strips=[],length=32, count=low?6:8;
+ const strips=[],length=32, count=low?8:10;
  const random=n=>T.MathUtils.euclideanModulo(Math.sin(n*78.233)*43758.5453,1);
  function fill(strip,id){
   strip.segment=id;
-  const start=id*length, {position:p,uv}=strip.land.geometry.attributes;
+  const start=id*length, {position:p,uv,lane}=strip.land.geometry.attributes;
   for(let i=0;i<p.count;i++){
-   const x=(32-i%65)*1.8,d=start+Math.floor(i/65)*2;
-   p.setXYZ(i,x,height(x,d),start-d);uv.setXY(i,x/4,d/4);
+   const d=start+Math.floor(i/65)*2,wide=road(d)/10,x=(32-i%65)*1.8*wide;
+   p.setXYZ(i,x,height(x,d),start-d);uv.setXY(i,x/4,d/4);lane.setX(i,x/wide);
   }
-  p.needsUpdate=uv.needsUpdate=true;
+  p.needsUpdate=uv.needsUpdate=lane.needsUpdate=true;
   strip.land.geometry.computeVertexNormals();strip.land.geometry.computeBoundingSphere();
   for(const batch of strip.batches.values())for(const mesh of batch)mesh.count=0;
+  // Everything beside the hill moves out with its edge, and grows a little too.
+  const out=road(start+length/2)-10,big=1+out*.035;
   function plant(key,x,z,width,turn=0,sink=.025){
+   x+=Math.sign(x)*(road(start+z)-10);if(key!=='fence'&&key!=='mail'){width*=big;sink*=big;}
    const model=models[key],scale=width/model.width;
    if(!strip.batches.has(key)){
     const batch=[];
@@ -101,21 +110,25 @@ export function makeHill(scene,models,material,low){
  for(let i=0;i<count;i++){
   const strip=new T.Group();
   strip.batches=new Map();
-  strip.land=new T.Mesh(new T.PlaneGeometry(1,1,64,16),material);
+  const geometry=new T.PlaneGeometry(1,1,64,16);geometry.setAttribute('lane',new T.BufferAttribute(new Float32Array(65*17),1));
+  strip.land=new T.Mesh(geometry,material);
   strip.land.receiveShadow=true;strip.add(strip.land);scene.add(strip);strips.push(strip);
  }
- return (distance,base)=>{
+ function show(distance,base,far=1){
   const first=Math.floor(distance/length)-1;
   for(let id=first;id<first+count;id++){
    const strip=strips[T.MathUtils.euclideanModulo(id,count)];
    if(strip.segment!==id)fill(strip,id);
    strip.position.set(0,-base,distance-id*length);
    for(const [key,batch] of strip.batches)for(const mesh of batch){
-    mesh.visible=mesh.count>0&&strip.position.z>-(key==='grass'?32:key==='plant'?20:low?57:114);
-    mesh.castShadow=!low&&key!=='grass'&&strip.position.z>-22;
+    mesh.visible=mesh.count>0&&strip.position.z>-(key==='grass'?(far>2?0:32):key==='plant'?(far>2?0:20):(low?57:114)*Math.min(far,low?1.7:1.4));
+    mesh.castShadow=!low&&key!=='grass'&&strip.position.z>-22*Math.min(far,1.5);
    }
   }
- };
+ }
+ // A new run has a new road, so every strip is laid again.
+ show.reset=()=>{for(const strip of strips)strip.segment=undefined;};
+ return show;
 }
 
 
