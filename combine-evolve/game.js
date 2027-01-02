@@ -1,5 +1,6 @@
 import {fresh,pack,unpack,merge,toCode,fromCode,migrate,combine,tick,hint,promising,living,traits,catalog,ways,chapters,total} from './engine.js';
 import {makeWorld} from './world.js';
+import {small,large,flip,facedown,order,looks,currentLook,wear} from './cards.js';
 const $=id=>document.getElementById(id),KEY='combine-evolve-v2',OLD='combine-evolve-v1',still=matchMedia('(prefers-reduced-motion: reduce)');
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 // Never write over a save that cannot be read: put it aside first.
@@ -45,7 +46,7 @@ function join(aId,bId,a,b){
   if(!r?.item){pop([150,110],'triangle');say(catalog[aId].name+' and '+catalog[bId].name+' just bounce off each other.');for(const t of [a,b])if(t)shake(t.el);return null}
   const at=b||a,x=at?at.x+at.w/2:board.clientWidth/2,y=at?at.y+at.h/2:board.clientHeight/2;drop(a);drop(b);pick(null);
   const t=put(r.item.id,x,y);if(!still.matches)t.el.animate(['.4','1.18','1'].map(k=>({transform:`translate(${t.x}px,${t.y}px) scale(${k})`})),{duration:260,easing:'ease-out'});
-  if(r.fresh){keep();t.el.classList.add('fresh');newest.add(r.item.id);burst(t.x+t.w/2,t.y+t.h/2);pop([523,659,880]);clue=null;say('New! ',bold(r.item.icon+' '+r.item.name),living(r.item)?' It moved into your world.':'');renderTray(true)}
+  if(r.fresh){keep();t.el.classList.add('fresh');newest.add(r.item.id);burst(t.x+t.w/2,t.y+t.h/2);pop([523,659,880]);clue=null;const see=node('button',r.item.icon+' '+r.item.name);see.type='button';see.onclick=()=>showCard(r.item.id);say('New! ',see,living(r.item)?' It moved into your world.':'');renderTray(true)}
   else{pop([420,520]);say(r.item.icon+' '+r.item.name+' again.')}
   save();return t;
 }
@@ -107,17 +108,31 @@ let clue=null;$('hint').onclick=()=>{
 };
 
 // ---- the book
-function entry(id){
-  const x=s.items[id],box=$('entry');box.hidden=false;const h=node('h3');h.append(node('span',x.icon),x.name);box.replaceChildren(h);
-  const word=i=>{const b=face(node('button',undefined,'word'),i);b.type='button';b.onclick=()=>entry(i);return b};
-  if(x.parents){const eq=node('div',undefined,'eq shelf');eq.append(word(x.parents[0]),'+',word(x.parents[1]));box.append(node('p','You made it from'),eq)}else box.append(node('p',['water','fire','air','earth'].includes(id)?'One of the four you started with.':'This one came with you from an earlier game.'));
-  const other=ways[id].length-(x.parents?1:0);if(other>0)box.append(node('p',other===1?'There is 1 other way to make it.':'There are '+other+' other ways to make it.'));
-  const into=Object.values(s.items).filter(y=>y.parents?.includes(id));if(into.length){const row=node('div',undefined,'shelf');row.append(...into.map(y=>word(y.id)));box.append(node('p','You used it to make'),row)}
-  $('book').scrollTo({top:0,behavior:still.matches?'auto':'smooth'});
+// One card, full size. Tapping it turns it over; the words on it lead to their own cards.
+let shownCard='';
+const cardList=()=>order.filter(id=>s.items[id]);
+function showCard(id){
+  if(!s.items[id])return;shownCard=id;const card=large(s.items[id],s.items,i=>{const b=face(node('button',undefined,'word'),i);b.type='button';b.onclick=e=>{e.stopPropagation();showCard(i)};return b});
+  if(s.items[id].name.length>13)card.querySelectorAll('h3.name').forEach(h=>h.classList.add('long'));
+  card.onclick=turnCard;
+  card.onpointermove=e=>{if(still.matches||card.classList.contains('flipped'))return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;card.classList.add('tilting');card.style.setProperty('--rx',(x-.5)*16+'deg');card.style.setProperty('--ry',(.5-y)*12+'deg');card.style.setProperty('--mx',100-x*100+'%');card.style.setProperty('--my',100-y*100+'%')};
+  card.onpointerleave=card.onpointerup=()=>{card.classList.remove('tilting');for(const p of ['--rx','--ry','--mx','--my'])card.style.removeProperty(p)};
+  $('card').replaceChildren(card);$('flip').textContent='Flip';const list=cardList(),at=list.indexOf(id);$('prevCard').disabled=at<=0;$('nextCard').disabled=at>=list.length-1;
+  if(!$('cardView').open)$('cardView').showModal();if(!still.matches)card.animate([{transform:'scale(.86) rotate(-3deg)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.2,1.4,.4,1)'});
 }
+function turnCard(){const card=$('card').firstElementChild;if(card)$('flip').textContent=flip(card)?'Front':'Flip'}
+const stepCard=d=>{const list=cardList(),id=list[list.indexOf(shownCard)+d];if(id)showCard(id)};
+$('flip').onclick=turnCard;$('prevCard').onclick=()=>stepCard(-1);$('nextCard').onclick=()=>stepCard(1);
+$('cardView').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')stepCard(-1);if(e.key==='ArrowRight')stepCard(1)});
+$('cardView').addEventListener('click',e=>{if(e.target===$('cardView')||e.target.className==='stand')$('cardView').close()});
+$('toBoard').onclick=()=>{$('cardView').close();if($('book').open)$('book').close();pick(null);const [x,y]=clearSpot();put(shownCard,x,y,false);pop([330]);save()};
+// Looks: each one changes the board, the words and the cards.
+const remeasure=()=>{for(const t of stickers){t.w=t.el.offsetWidth;t.h=t.el.offsetHeight;place(t)}$('play').style.setProperty('--tray',$('tray').offsetHeight+'px')};
+function renderLooks(){document.querySelector('#look .samples').replaceChildren(...looks.map(([id,name])=>{const b=node('button',undefined,'sample');b.type='button';b.dataset.look=id;b.setAttribute('aria-pressed',String(id===currentLook()));const c=small('dragon');const card=node('span',undefined,c.className);card.append(...c.childNodes);b.append(card,node('strong',name),node('em',id===currentLook()?'Wearing it':''));b.onclick=()=>{wear(id);renderLooks();remeasure();document.fonts?.ready.then(remeasure);pop([440,554])};return b}))}
+$('openLook').onclick=()=>{renderLooks();$('look').showModal()};wear(currentLook());
 function renderBook(){
-  $('entry').hidden=true;$('pages').replaceChildren(...chapters.flatMap(([type,title])=>{const all=Object.values(catalog).filter(x=>x.type===type),have=Object.values(s.items).filter(x=>x.type===type);if(!all.length)return [];
-    const h=node('h3',title);h.append(node('small',have.length+' of '+all.length));const shelf=node('div',undefined,'shelf');shelf.append(...have.map(x=>{const b=face(node('button',undefined,'word'),x.id);b.type='button';b.onclick=()=>entry(x.id);return b}));return [h,shelf]}));
+  $('pages').replaceChildren(...chapters.flatMap(([type,title])=>{const all=Object.values(catalog).filter(x=>x.type===type),have=order.filter(id=>s.items[id]&&catalog[id].type===type);if(!all.length)return [];
+    const h=node('h3',title);h.append(node('small',have.length+' of '+all.length));const shelf=node('div',undefined,'binder');shelf.append(...have.map(id=>{const b=small(id);b.onclick=()=>showCard(id);return b}));if(have.length<all.length)shelf.append(facedown(all.length-have.length));return [h,shelf]}));
 }
 // Ask the browser not to clear this away when it tidies up. Once is enough.
 let asked=false;function keep(){if(asked)return;asked=true;navigator.storage?.persist?.().catch(()=>{})}
@@ -173,6 +188,6 @@ function fromLink(){if(!location.hash.startsWith('#words='))return;const text=lo
   const extra=got.found.filter(([id])=>!s.items[id]).length;if(!extra){say('You already have every word from that link.');return}
   if(confirm('Add '+extra+(extra===1?' word':' words')+' from this link? You keep everything you already have.'))say(bringIn(text))}
 addEventListener('hashchange',fromLink);setTimeout(fromLink,0);
-document.fonts?.ready.then(()=>{for(const t of stickers){t.w=t.el.offsetWidth;t.h=t.el.offsetHeight;place(t)}});
+document.fonts?.ready.then(remeasure);
 if(old&&Object.keys(s.items).length>4)say('Welcome back! ',bold(Object.keys(s.items).length+' words'),' came with you from the old game.');
 requestAnimationFrame(draw);

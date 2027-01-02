@@ -21,3 +21,7 @@ Fonts: Bagel Fat One and Gabarito, both under the SIL Open Font License (see `fo
 ## Saves
 
 Words are kept in `localStorage` after every find. Open copies of the game merge instead of overwriting each other; `era` goes up on "Start over" so that a reset is not undone. A save that cannot be read is put aside under `combine-evolve-v2-unreadable`. "Keep your words" in the Book makes a link that holds the whole collection after the `#`, so it is never sent to a server: three bytes a word, hashed from the word's id (`toCode`, `fromCode`). Renaming a word breaks its mark in old links.
+
+## Cards and looks
+
+The Book is a binder of cards (`cards.js`, `cards.css`). Steps, Recipes, Used in and the rank are all worked out from the recipe book, so new recipes can change them. A look is one block of variables in `cards.css` plus a line in `looks`; Candy is the original. Each look's fonts are bundled in `fonts/` with their Open Font Licences.
