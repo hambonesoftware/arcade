@@ -1,4 +1,4 @@
-import {clamp,newRun,advance,row,addScore} from './core.js';
+import {clamp,newRun,advance,stock,addScore} from './core.js';
 import {makeRenderer} from './renderer.js';
 const $=id=>document.getElementById(id),canvas=$('world');
 let ctx,renderer,breakTime=0;
@@ -58,7 +58,7 @@ function boardView(id){
 }
 function resize(){if(!renderer)return;W=canvas.clientWidth;H=canvas.clientHeight;if(ctx){DPR=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}renderer.resize(W,H);}
 window.addEventListener('resize',resize);resize();
-function seedHill(){state.objects=[];for(let z=7;z<48;z+=8.8)state.objects.push(...row(state,z));state.next=51;}
+function seedHill(){stock(state);}
 seedHill();boardView('menuBoard');
 function setMode(m){mode=m;$('toast').hidden=m!=='play';$('hud').hidden=m==='menu'||m==='over';for(const [id,name] of [['menu','menu'],['paused','paused'],['over','over']])$(id).hidden=m!==name;$('controls').hidden=m!=='play';$('pause').hidden=m!=='play';$('speed').hidden=m!=='play';$('zone').hidden=m!=='play';keys.clear();buttonDir=0;buttonPointer=null;pointer=null;drag=0;$('left').classList.remove('active');$('right').classList.remove('active');}
 function start(){state=newRun();seedHill();renderer.reset();toastTime=hitStop=0;lastScore=lastHealth=-1;lastZone='';saved=false;$('toast').textContent='';setMode('play');updateHUD();}
@@ -85,7 +85,7 @@ function steer(){return clamp(buttonDir+drag+(keys.has('arrowright')||keys.has('
 function zone(){return state.distance<160?'THE GARDEN':state.distance<380?'SUBURBAN CHAOS':state.distance<680?'FARM COUNTRY':'DILL VALLEY';}
 function pop(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
 function updateHUD(){
- if(state.score!==lastScore){$('score').textContent=state.score.toLocaleString();if(lastScore>=0&&!reduced)pop($('score'),'score-pop');lastScore=state.score;}
+ if(state.score!==lastScore){$('score').textContent=state.score.toLocaleString();$('score').classList.toggle('long',state.score>=1e5);if(lastScore>=0&&!reduced)pop($('score'),'score-pop');lastScore=state.score;}
  $('distance').textContent=Math.floor(state.distance)+' m';
  if(state.health!==lastHealth){$('health').textContent=state.health+'%';$('fill').style.width=state.health+'%';$('fill').style.background=state.health>55?'linear-gradient(90deg,#78b343,#d7ff87)':state.health>25?'linear-gradient(90deg,#c78b3b,#ffd16f)':'linear-gradient(90deg,#a43f39,#ff9476)';if(lastHealth>=0&&!reduced)pop($('health'),'damage-pop');lastHealth=state.health;}
  $('size').textContent=state.size.toFixed(1)+' m';$('combo').textContent=state.combo>1?'×'+state.combo+' combo':'Keep rolling';
@@ -95,8 +95,8 @@ function updateHUD(){
 function loop(now){const dt=Math.min(.045,(now-last)/1000||0);last=now;
  if(mode==='play'){
   hitStop=Math.max(0,hitStop-dt);const events=(hitStop>0?[]:advance(state,dt,steer()));
-  while(state.next-state.distance<48){state.objects.push(...row(state,state.next-state.distance));state.next+=Math.max(8,12-state.distance*.001);}
-  for(const e of events){const hit=e.kind==='hit';e.o.destroyed=!hit;renderer.impact(e.o,hit,state);hitStop=reduced?0:Math.max(hitStop,hit?.045:Math.min(.075,e.o.r*.018));toastTime=.95;$('toast').textContent=hit?'OUCH! −'+e.damage+'%':'+'+e.gain+' · '+e.o.name;$('toast').style.color=hit?'#ffbc9e':'#f0ff9d';if(!reduced)pop($('toast'),'impact-pop');}
+  stock(state);
+  for(const e of events){const hit=e.kind==='hit';e.o.destroyed=!hit;renderer.impact(e.o,hit,state);hitStop=reduced?0:Math.max(hitStop,hit?.045:Math.min(.075,e.o.r*.018));toastTime=e.fresh||e.never?1.5:.95;$('toast').textContent=hit?(e.never?'TOO BIG! −':'OUCH! −')+e.damage+'%':e.fresh?'NOW SMASH: '+e.fresh.toUpperCase():e.mend?'10 IN A ROW! +'+e.mend+'%':'+'+e.gain+' · '+e.o.name;$('toast').style.color=hit?'#ffbc9e':'#f0ff9d';if(!reduced)pop($('toast'),'impact-pop');}
   if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').textContent='';}
   updateHUD();if(state.dead){setMode('breaking');breakTime=.72;}
  }else if(mode==='breaking'){breakTime-=dt;if(breakTime<=0)end();}
