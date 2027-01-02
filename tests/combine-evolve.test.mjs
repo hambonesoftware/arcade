@@ -33,3 +33,10 @@ test('a link code holds any collection, adds without removing, and every word ha
   for(const bad of ['','hello','1!!!!!','#words=','1AAAA',null])assert.equal(fromCode(bad),null);
   assert.equal(merge(s,null),0);assert.equal(unpack(pack({...s,era:3})).era,3);
 });
+
+test('every word has a numbered card, a rank and a true step count',async()=>{
+  const {catalog,total,starter,ways}=await import('../combine-evolve/engine.js'),{order,steps,rarity,ranks}=await import('../combine-evolve/cards.js');
+  assert.equal(new Set(order).size,total);const count=[0,0,0,0];
+  for(const id of order){assert.ok(catalog[id]);count[rarity(id)]++;if(starter.includes(id))assert.equal(steps[id],0);else assert.equal(steps[id],1+Math.min(...ways[id].map(([a,b])=>Math.max(steps[a],steps[b]))),id)}
+  assert.equal(ranks.length,4);assert.ok(count[0]>count[1]&&count[1]>count[2]&&count[2]>count[3]&&count[3]>20,count.join());
+});
